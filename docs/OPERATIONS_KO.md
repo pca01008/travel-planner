@@ -445,6 +445,8 @@ node scripts/build-ui-preview.mjs
 
 ## Daylight 후보 검토와 운영 전환
 
+**2026-10-24 현재 추가 개발·운영 전환 보류.** 현재 작업 기준은 [기존 버전 UI 수정 계획](LEGACY_UI_REFINEMENT_PLAN_KO.md)이다. 아래 절차는 기존 병행 앱과 전환 방식의 참고로 보존한다. 보류 결정만으로 생성·배포·전환을 실행하거나 공개 Daylight를 삭제하지 않는다.
+
 <a id="daylight-live"></a>
 
 ### 실제 데이터에 연결한 병행 앱
