@@ -2,8 +2,14 @@
   <section class="panel day moneyday">
     <div class="day-head"><h2>가계부</h2><p>여행 경비 기록</p></div>
     <div class="money-totals">
-      <div class="money-total"><small>원화 합계</small><strong id="totalKrw">₩0</strong></div>
-      <div class="money-total"><small>달러 합계</small><strong id="totalUsd">$0.00</strong></div>
+      <div class="money-total">
+        <div class="money-total-head"><small class="money-total-title">총 지출 (원화 기준)</small><strong id="totalKrw">₩0</strong></div>
+        <div class="money-total-breakdown">
+          <span class="money-total-part"><span class="money-total-base-label">원화 결제</span> <b id="totalBaseOnly">₩0</b></span>
+          <span class="money-total-plus" aria-hidden="true">+</span>
+          <span class="money-total-part"><span class="money-total-quote-label">달러 결제</span> <b id="totalUsd">$0.00</b> <span class="money-total-equiv" id="totalQuoteBase"></span></span>
+        </div>
+      </div>
     </div>
     <div class="exchange-rate">
       <div class="exchange-rate-heading"><span class="exchange-rate-icon" aria-hidden="true">↔</span><div><strong>적용 환율</strong></div></div>

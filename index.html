@@ -803,7 +803,7 @@ header:before{content:"";position:absolute;top:-120px;right:-100px;width:360px;h
   --total-primary-bg:linear-gradient(135deg,#192f50,#294d71);
   --total-secondary-bg:linear-gradient(135deg,#235668,#347b83);
   --ledger-base:var(--heading-ink);--ledger-quote:#235e68;
-  --total-label:#d4e0ec;--total-text:#ffffff;
+  --total-label:#d4e0ec;--total-text:#ffffff;--total-divider:rgba(255,255,255,.18);
   /* Timetable category roles, independent of primary action/status roles. */
   --activity-line:#31735d;--activity-bg:#eef7f1;--activity-ink:#285b49;
   --food-line:#ad5a2d;--food-bg:#fff3e9;--food-ink:#85421f;
@@ -944,7 +944,7 @@ input:disabled,select:disabled{opacity:.7}
 @media print{
   .theme-toolbar{display:none}
   html,body{background:#fff}
-  header,header *,.money-total,.money-total:nth-child(2),.money-total strong,.money-total small{background:none;color:var(--ink);box-shadow:none;text-shadow:none;backdrop-filter:none}
+  header,header *,.money-total,.money-total *{background:none;color:var(--ink);box-shadow:none;text-shadow:none;backdrop-filter:none}
   header:before,header:after,.money-total:after{display:none}
   .panel,.timeline-row>.card{box-shadow:none}
 }
@@ -1272,12 +1272,20 @@ input:disabled,select:disabled{opacity:.7}
   .check-group-label{display:flex;align-items:center;gap:8px;margin:6px 2px 0;font-size:12px;font-weight:700;letter-spacing:.01em}
   .checklist label{border-radius:12px;font-size:14px;font-weight:500;line-height:1.45;box-shadow:none}
 
-  /* Ledger: calm totals, compact inline rate bar, mobile collapsible form, category share bars, inline row actions */
-  .money-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 18px 14px}
-  .money-total{min-height:92px;padding:16px 18px;border-radius:14px;box-shadow:none}
+  /* Ledger: single primary total card with breakdown, compact inline rate bar, mobile collapsible form, category share bars, inline row actions */
+  .money-totals{grid-template-columns:minmax(0,1fr);gap:12px;margin:18px 18px 14px}
+  .money-total{display:grid;gap:12px;min-height:0;padding:18px 20px;border-radius:14px;box-shadow:none}
   .money-total:after{display:none}
+  .money-total-head{display:grid;gap:4px;min-width:0}
   .money-total small{font-size:12px;font-weight:600;letter-spacing:.02em}
-  .money-total strong{min-width:0;margin-top:6px;font-size:clamp(22px,3.6vw,28px);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .money-total strong{min-width:0;margin-top:0;font-size:clamp(24px,3.8vw,30px);font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .money-total-breakdown{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;padding-top:12px;border-top:1px solid var(--total-divider);color:var(--total-label);font-size:13px;line-height:1.45;font-variant-numeric:tabular-nums}
+  .money-total-part{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;min-width:0;overflow-wrap:anywhere}
+  .money-total-base-label,.money-total-quote-label{color:var(--total-label);font-weight:500}
+  .money-total-part b{color:var(--total-text);font-size:14px;font-weight:700;overflow-wrap:anywhere}
+  .money-total-equiv{color:var(--total-label);font-size:12px;font-weight:500;overflow-wrap:anywhere}
+  .money-total-equiv:empty{display:none}
+  .money-total-plus{color:var(--total-label);font-weight:700}
   .exchange-rate{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 18px 14px;padding:10px 14px;border-radius:12px;box-shadow:none}
   .exchange-rate-icon{width:30px;height:30px;border-radius:8px;font-size:14px;font-weight:700}
   .exchange-rate-heading strong{font-size:13px;font-weight:600}
@@ -1405,7 +1413,10 @@ input:disabled,select:disabled{opacity:.7}
     .day-add-row-btn{width:calc(100% - 16px);margin:8px 8px 16px}
 
     .money-totals{margin:10px 12px;gap:8px}
-    .money-total{min-height:76px;padding:12px}
+    .money-total{gap:10px;min-height:0;padding:14px 15px}
+    .money-total strong{font-size:24px}
+    .money-total-breakdown{gap:4px 8px;padding-top:10px;font-size:12px}
+    .money-total-part b{font-size:13px}
     .exchange-rate{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px;margin:0 12px 10px;padding:10px 12px}
     .exchange-rate-heading{grid-column:1;grid-row:1;min-width:0}
     .exchange-rate-heading strong{white-space:nowrap}
@@ -1429,7 +1440,7 @@ input:disabled,select:disabled{opacity:.7}
     #toolsMenu{left:12px;right:12px;width:auto}
   }
   @media(forced-colors:active){#themeMenu input:checked{appearance:auto}.bottom-nav button[aria-current]{outline:2px solid Highlight}}
-  @media print{body{padding-left:0;padding-bottom:0}.bottom-nav,#expenseCsvExport,.tools-choice,.day-add-row-btn,.exchange-rate-settings-btn{display:none}}
+  @media print{body{padding-left:0;padding-bottom:0}.bottom-nav,#expenseCsvExport,.tools-choice,.day-add-row-btn,.exchange-rate-settings-btn{display:none}.money-total{border:1px solid var(--line)}.money-total,.money-total *{background:none;color:var(--ink)}.money-total-breakdown{border-top-color:var(--line)}}
   html[data-artifact-type="readonly"] body{padding-bottom:0}
 }
 </style>
@@ -1482,8 +1493,14 @@ input:disabled,select:disabled{opacity:.7}
   <section class="panel day moneyday">
     <div class="day-head"><h2>가계부</h2><p>여행 경비 기록</p></div>
     <div class="money-totals">
-      <div class="money-total"><small>원화 합계</small><strong id="totalKrw">₩0</strong></div>
-      <div class="money-total"><small>달러 합계</small><strong id="totalUsd">$0.00</strong></div>
+      <div class="money-total">
+        <div class="money-total-head"><small class="money-total-title">총 지출 (원화 기준)</small><strong id="totalKrw">₩0</strong></div>
+        <div class="money-total-breakdown">
+          <span class="money-total-part"><span class="money-total-base-label">원화 결제</span> <b id="totalBaseOnly">₩0</b></span>
+          <span class="money-total-plus" aria-hidden="true">+</span>
+          <span class="money-total-part"><span class="money-total-quote-label">달러 결제</span> <b id="totalUsd">$0.00</b> <span class="money-total-equiv" id="totalQuoteBase"></span></span>
+        </div>
+      </div>
     </div>
     <div class="exchange-rate">
       <div class="exchange-rate-heading"><span class="exchange-rate-icon" aria-hidden="true">↔</span><div><strong>적용 환율</strong></div></div>
@@ -1657,7 +1674,7 @@ const {createLedgerCurrencies,currencyMetadata,assertCurrencyPair,currencyLabel,
   const PREVIEW_NOW = PREVIEW_DATE_PARAM ? Date.parse(PREVIEW_DATE_PARAM) : NaN;
   const DELETED_CATEGORY_ID = 'deleted';
   const REQUIRED_CATEGORY_IDS = new Set(['misc',DELETED_CATEGORY_ID]);
-  const IMPORT_ALLOWED_MONEY_IDS = new Set(['expenseDate','expenseCategory','expenseName','expenseKrw','expenseUsd','expenseKrwHint','expenseUsdHint','addExpense','exchangeRate','exchangeRateUpdated','totalKrw','totalUsd','categorySummary','addCategoryBtn','categoryManagerList','expenseCsvExport','expenses']);
+  const IMPORT_ALLOWED_MONEY_IDS = new Set(['expenseDate','expenseCategory','expenseName','expenseKrw','expenseUsd','expenseKrwHint','expenseUsdHint','addExpense','exchangeRate','exchangeRateUpdated','totalKrw','totalBaseOnly','totalUsd','totalQuoteBase','categorySummary','addCategoryBtn','categoryManagerList','expenseCsvExport','expenses']);
   const TRANSIENT_MARKUP_SELECTOR = '.schedule-media-tools,.photo-actions,.row-actions,.photo-delete,.schedule-map-delete,.row-delete,.check-delete,.check-actions,.check-feedback,.warning-delete,.note-delete,.tour-costs-actions,.reference-link-actions,.prep-progress,.check-group-label,.schedule-kind-badge,.day-add-row-btn';
   const ICON_CANDIDATES = ['✈️','🏨','🍽️','☕','🚗','🚕','⛽','🅿️','🎟️','🎭','🏞️','🛍️','💆','🍸','🎁','💊','📱','💵','📦','🗑️'];
   const DEFAULT_CATEGORIES = (CONFIG.ledger?.categories||[]).map(item=>({...item}));
@@ -2689,14 +2706,30 @@ function normalizeExpenses(input,cats,rate,version){
     }
     return expenses;
   }
+function isQuotePaidExpense(item){return item?.amountSource==='usd'||item?.amountSource==='both';}
+
+function summarizeLedgerTotals(items){
+    const list=Array.isArray(items)?items:[];
+    const baseOnly=list.filter(item=>!isQuotePaidExpense(item));
+    const quotePaid=list.filter(isQuotePaidExpense);
+    return {
+      totalBase:formatLedgerSum(list,'krw'),
+      baseOnlyBase:formatLedgerSum(baseOnly,'krw'),
+      quotePaidQuote:formatLedgerSum(quotePaid,'usd'),
+      quotePaidBase:formatLedgerSum(quotePaid,'krw'),
+      hasBaseOnly:baseOnly.length>0,
+      hasQuotePaid:quotePaid.length>0
+    };
+  }
+
 function formatCurrencyAmount(value,slot){
     const part=decimalParts(Number(value)||0);
     return formatCurrencyMinor(roundRatio(part.n*LEDGER_CURRENCIES[slot].scale,part.d),slot);
   }
-return Object.freeze({decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount});
+return Object.freeze({decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,isQuotePaidExpense,summarizeLedgerTotals,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount});
 }
 
-function createLedgerController({$,CURRENCY_CODES,DEFAULT_BUDGET_KRW,DEFAULT_CATEGORIES,DEFAULT_EXCHANGE_RATE,DELETED_CATEGORY_ID,EXPORT_BASE_NAME,ICON_CANDIDATES,LEDGER_CURRENCIES,calculateExpenseInput,clone,currencyLabel,decorateButtonIcons,documentAdapter,documentSession,emptyExpenseInput,escapeHtml,finishMutation,formatKrw,formatLedgerSum,formatUsd,isOperationBusy,parseLedgerRate,requireEditor,resetInactivityTimer,setFieldError,setStatus,showChoice,showDialog,todayLocal,uid,updateDirtyState}) {
+function createLedgerController({$,CURRENCY_CODES,DEFAULT_BUDGET_KRW,DEFAULT_CATEGORIES,DEFAULT_EXCHANGE_RATE,DELETED_CATEGORY_ID,EXPORT_BASE_NAME,ICON_CANDIDATES,LEDGER_CURRENCIES,calculateExpenseInput,clone,currencyLabel,decorateButtonIcons,documentAdapter,documentSession,emptyExpenseInput,escapeHtml,finishMutation,formatKrw,formatUsd,isOperationBusy,isQuotePaidExpense,parseLedgerRate,requireEditor,resetInactivityTimer,setFieldError,setStatus,showChoice,showDialog,summarizeLedgerTotals,todayLocal,uid,updateDirtyState}) {
 let expenses = [];
 let categories = DEFAULT_CATEGORIES.map(item => ({...item}));
 let exchangeRate = DEFAULT_EXCHANGE_RATE;
@@ -2781,9 +2814,13 @@ function configureCurrencyLabels(){
         const label=document.querySelector('label[for="'+prefix+suffix+'"]>span');
         if(label)label.textContent=currency.label+' ('+currency.code+')';
       }
-      const total=document.getElementById('total'+suffix);
-      if(total)total.previousElementSibling.textContent=currency.label+' 합계';
     }
+    const baseTitle=document.querySelector('.money-total-title');
+    if(baseTitle)baseTitle.textContent='총 지출 ('+currencyLabel('krw')+' 기준)';
+    const baseOnlyLabel=document.querySelector('.money-total-base-label');
+    if(baseOnlyLabel)baseOnlyLabel.textContent=currencyLabel('krw')+' 결제';
+    const quoteLabel=document.querySelector('.money-total-quote-label');
+    if(quoteLabel)quoteLabel.textContent=currencyLabel('usd')+' 결제';
     const rate=document.querySelector('.exchange-rate-control');
     if(rate){rate.firstElementChild.textContent='1 '+CURRENCY_CODES.quote;rate.lastElementChild.textContent=CURRENCY_CODES.base;
       rate.querySelector('input').setAttribute('aria-label','1 '+CURRENCY_CODES.quote+' 기준 '+currencyLabel('krw')+' 환율');}
@@ -2797,18 +2834,28 @@ function configureCurrencyLabels(){
     const automatic=' <small>자동 계산</small>';
     const baseHtml='<span class="ledger-amount-base">'+escapeHtml(base)+(source==='usd'?automatic:'')+'</span>';
     if(quote===null||quote===undefined||quote==='')return baseHtml;
-    return baseHtml+' <span class="ledger-amount-quote">('+escapeHtml(quote)+(source==='krw'?automatic:'')+')</span>';
+    return baseHtml+' <span class="ledger-amount-quote">('+escapeHtml(quote)+')</span>';
+  }
+  function renderCategoryTotalAmount(items){
+    const summary=summarizeLedgerTotals(items);
+    if(!summary.hasQuotePaid)return renderLedgerAmounts(summary.totalBase,null);
+    const quoteText=summary.hasBaseOnly?currencyLabel('usd')+' '+summary.quotePaidQuote+' 포함':summary.quotePaidQuote;
+    return renderLedgerAmounts(summary.totalBase,quoteText);
   }
   function renderLedger() {
     configureCurrencyLabels();
-    $('#totalKrw').textContent=formatLedgerSum(expenses,'krw');$('#totalUsd').textContent=formatLedgerSum(expenses,'usd');
+    const totals=summarizeLedgerTotals(expenses);
+    $('#totalKrw').textContent=totals.totalBase;
+    const baseOnlyEl=$('#totalBaseOnly');if(baseOnlyEl)baseOnlyEl.textContent=totals.baseOnlyBase;
+    $('#totalUsd').textContent=totals.quotePaidQuote;
+    const quoteBaseEl=$('#totalQuoteBase');if(quoteBaseEl)quoteBaseEl.textContent=totals.hasQuotePaid?'('+totals.quotePaidBase+')':'';
     $('#exchangeRate').value=String(exchangeRate);$('#exchangeRateUpdated').textContent=exchangeRateUpdated?'수정 '+new Date(exchangeRateUpdated).toLocaleDateString('ko-KR'):'수동 환율';
     const select=$('#expenseCategory'),previous=select.value;setExpenseCategoryOptions(select,previous);
     const totalKrwSum=expenses.reduce((sum,item)=>sum+(Number(item.amountKrw)||0),0);
-    $('#categorySummary').innerHTML=categories.map(category=>{const items=expenses.filter(item=>item.categoryId===category.id);if(!items.length)return '';const catKrw=items.reduce((sum,item)=>sum+(Number(item.amountKrw)||0),0),pct=totalKrwSum>0?Math.max(0,Math.min(100,Math.round((catKrw/totalKrwSum)*100))):0,hasQuote=items.some(item=>item.amountUsd!==null&&item.amountUsd!==undefined);return '<div class="category-total"><div class="category-total-top"><span class="category-label">'+escapeHtml(category.icon+' '+category.name)+'</span><span class="category-share">'+items.length+'건 · '+pct+'%</span></div><b class="ledger-amount">'+renderLedgerAmounts(formatLedgerSum(items,'krw'),hasQuote?formatLedgerSum(items,'usd'):null)+'</b><div class="category-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div></div>';}).join('')||'<div class="diff-empty">아직 카테고리별 내역이 없습니다.</div>';
+    $('#categorySummary').innerHTML=categories.map(category=>{const items=expenses.filter(item=>item.categoryId===category.id);if(!items.length)return '';const catKrw=items.reduce((sum,item)=>sum+(Number(item.amountKrw)||0),0),pct=totalKrwSum>0?Math.max(0,Math.min(100,Math.round((catKrw/totalKrwSum)*100))):0;return '<div class="category-total"><div class="category-total-top"><span class="category-label">'+escapeHtml(category.icon+' '+category.name)+'</span><span class="category-share">'+items.length+'건 · '+pct+'%</span></div><b class="ledger-amount">'+renderCategoryTotalAmount(items)+'</b><div class="category-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div></div>';}).join('')||'<div class="diff-empty">아직 카테고리별 내역이 없습니다.</div>';
     if($('#settingsCategoryList'))$('#settingsCategoryList').innerHTML=categories.map(category=>'<span class="category-chip'+(category.system?' system':'')+'"><b>'+escapeHtml(category.icon)+'</b>'+escapeHtml(category.name)+(category.system?'':'<button data-category-edit="'+escapeHtml(category.id)+'" type="button">수정</button><button data-category-delete="'+escapeHtml(category.id)+'" type="button">삭제</button>')+'</span>').join('');
     if($('#ledgerSettingsDialog')&&!$('#ledgerSettingsDialog').hidden&&!settingsRateTouched){$('#settingsExchangeRate').value=String(exchangeRate);}
-    $('#expenses').innerHTML=expenses.length?expenses.map(item=>{const category=getCategory(item.categoryId),id=escapeHtml(item.id),name=escapeHtml(item.name),index=expenses.findIndex(entry=>entry.id===item.id);return '<div class="expense" data-expense-id="'+id+'"><div class="expense-copy"><div class="expense-primary"><b>'+name+'</b></div><div class="expense-meta"><time class="expense-date" datetime="'+escapeHtml(item.date||'')+'">'+escapeHtml(formatExpenseDate(item.date))+'</time><span class="expense-category-badge">'+escapeHtml(category.icon+' '+category.name)+'</span></div></div><div class="expense-side"><strong class="expense-amount ledger-amount">'+renderLedgerAmounts(formatKrw(item.amountKrw),item.amountUsd===null?null:formatUsd(item.amountUsd),item.amountSource)+'</strong><div class="expense-actions"><button class="expense-action" data-icon="up" data-move-expense="'+id+'" data-move-direction="-1" type="button" aria-label="'+name+' 위로 이동" title="위로 이동"'+(index===0?' disabled':'')+'></button><button class="expense-action" data-icon="down" data-move-expense="'+id+'" data-move-direction="1" type="button" aria-label="'+name+' 아래로 이동" title="아래로 이동"'+(index===expenses.length-1?' disabled':'')+'></button><button class="expense-action" data-edit-expense="'+id+'" data-icon="edit" type="button">수정</button><button class="expense-action delete" data-remove-expense="'+id+'" type="button">삭제</button></div></div></div>';}).join(''):'<div class="remark">'+'아직 기록된 경비가 없습니다.'+'</div>';
+    $('#expenses').innerHTML=expenses.length?expenses.map(item=>{const category=getCategory(item.categoryId),id=escapeHtml(item.id),name=escapeHtml(item.name),index=expenses.findIndex(entry=>entry.id===item.id);return '<div class="expense" data-expense-id="'+id+'"><div class="expense-copy"><div class="expense-primary"><b>'+name+'</b></div><div class="expense-meta"><time class="expense-date" datetime="'+escapeHtml(item.date||'')+'">'+escapeHtml(formatExpenseDate(item.date))+'</time><span class="expense-category-badge">'+escapeHtml(category.icon+' '+category.name)+'</span></div></div><div class="expense-side"><strong class="expense-amount ledger-amount">'+renderLedgerAmounts(formatKrw(item.amountKrw),isQuotePaidExpense(item)?formatUsd(item.amountUsd):null,item.amountSource)+'</strong><div class="expense-actions"><button class="expense-action" data-icon="up" data-move-expense="'+id+'" data-move-direction="-1" type="button" aria-label="'+name+' 위로 이동" title="위로 이동"'+(index===0?' disabled':'')+'></button><button class="expense-action" data-icon="down" data-move-expense="'+id+'" data-move-direction="1" type="button" aria-label="'+name+' 아래로 이동" title="아래로 이동"'+(index===expenses.length-1?' disabled':'')+'></button><button class="expense-action" data-edit-expense="'+id+'" data-icon="edit" type="button">수정</button><button class="expense-action delete" data-remove-expense="'+id+'" type="button">삭제</button></div></div></div>';}).join(''):'<div class="remark">'+'아직 기록된 경비가 없습니다.'+'</div>';
     if(documentAdapter.migrationNotice()){let notice=$('#ledgerMigrationNotice');if(!notice){notice=document.createElement('p');notice.id='ledgerMigrationNotice';notice.className='remark';$('.expense-entry').before(notice);}notice.textContent=documentAdapter.migrationNotice();}
     const moneyBadge=$('#tab-money .nav-badge');if(moneyBadge)moneyBadge.textContent=expenses.length?expenses.length+'건':'';
     drawExpenseInput();
@@ -5372,7 +5419,7 @@ const {parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue
 const cloneSnapshot=typeof structuredClone==='function'?structuredClone:clone;
 const draftStorage=createDraftStorage({DRAFT_DB_NAME:DRAFT_DB_NAME,DRAFT_RECORD_KEY:DRAFT_RECORD_KEY,DRAFT_SESSION_KEY:DRAFT_SESSION_KEY,LEGACY_CACHE_KEY:LEGACY_CACHE_KEY,LEGACY_DRAFT_RECORD_KEY:LEGACY_DRAFT_RECORD_KEY,PUBLIC_CACHE_RECORD_KEY:PUBLIC_CACHE_RECORD_KEY,TRIP_ID:TRIP_ID,clone:cloneSnapshot,showDraftStorageWarning:(...args)=>showDraftStorageWarning(...args)});
 const {draftCheckpointKey,readDraftCheckpoint,removeDraftCheckpoint,openDraftDatabase,acquireDraftLock,prepareDraftStorage,readDraftRecord,readPublicCache,invalidateWrites,retainDraft}=draftStorage;
-const {decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount} = createLedgerDomain({LEDGER_CURRENCIES,currencyLabel,formatCurrencyMinor,safeDataId,hashText,findCategoryId});
+const {decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,isQuotePaidExpense,summarizeLedgerTotals,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount} = createLedgerDomain({LEDGER_CURRENCIES,currencyLabel,formatCurrencyMinor,safeDataId,hashText,findCategoryId});
 const documentSession=createDocumentSession({clone:cloneSnapshot,historyDelay:()=>runtimeOptions.historyDelay(),normalize:(...args)=>normalizeState(...args),fingerprint:(...args)=>fingerprint(...args)});
 const draftWorkflow=createDraftWorkflow({OFFLINE_MODE:OFFLINE_MODE,
 SCHEMA_VERSION:SCHEMA_VERSION,
@@ -5456,9 +5503,9 @@ emptyExpenseInput:(...args)=>emptyExpenseInput(...args),
 escapeHtml:(...args)=>escapeHtml(...args),
 finishMutation:(...args)=>finishMutation(...args),
 formatKrw:(...args)=>formatKrw(...args),
-formatLedgerSum:(...args)=>formatLedgerSum(...args),
 formatUsd:(...args)=>formatUsd(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
+isQuotePaidExpense:(...args)=>isQuotePaidExpense(...args),
 parseLedgerRate:(...args)=>parseLedgerRate(...args),
 requireEditor:(...args)=>requireEditor(...args),
 resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
@@ -5466,6 +5513,7 @@ setFieldError:(...args)=>setFieldError(...args),
 setStatus:(...args)=>setStatus(...args),
 showChoice:(...args)=>showChoice(...args),
 showDialog:(...args)=>showDialog(...args),
+summarizeLedgerTotals:(...args)=>summarizeLedgerTotals(...args),
 todayLocal:(...args)=>todayLocal(...args),
 uid:(...args)=>uid(...args),
 updateDirtyState:(...args)=>updateDirtyState(...args)});

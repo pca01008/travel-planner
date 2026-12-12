@@ -140,7 +140,7 @@ The current site's navy/coral palette is the approved baseline (2026-10-25). Pro
 | Timeline markers | `--timeline-accent`, `--timeline-accent-hover` | Schedule dots and legacy coral treatments |
 | Header | `--header-*`, `--canvas-glow-*` | Composed navy header, clocks, progress and page glow |
 | Ledger amount pairs | `--ledger-base`, `--ledger-quote` | Base amount followed by the teal quote amount in parentheses; expense rows and category totals |
-| Ledger totals | `--total-*` | Navy KRW and teal USD cards |
+| Ledger totals | `--total-*` | Composed navy total card, labels and breakdown divider |
 | Status and links | `--red`, `--danger-*`, `--on-danger`, `--warning-*`, `--link-*`, `--link`, `--edit-bg`, `--overlay` | Errors, warnings, checklist deadline bars/tints, navigation and editing feedback |
 | Timetable categories | `--activity-*`, `--food-*`, `--transit-*`, `--stay-*`, `--other-*` | Each category's line, background and text |
 
@@ -307,7 +307,7 @@ Idle warning occurs at 29 minutes; at 30, `scheduleSessionTimers()` or expiry in
 
 Imported expenses normalize impossible dates to blank. ID repair reserves normalized IDs and assigns deterministic unused IDs to duplicates without changing expense amounts.
 
-`amountKrw`/`amountUsd` are fixed amounts (base/quote in schema 7; see [currency binding](#currency-binding)). New base-only entries (`amountSource=krw`) store `amountUsd: null` and `appliedExchangeRate: null`; earlier saved schema-6 `krw` entries with numeric auto-calculated `amountUsd` and positive `appliedExchangeRate` remain accepted and preserved until their amounts are edited. Quote-entered expenses (`amountSource=usd`) auto-calculate `amountKrw` and store the positive calculation rate; `both` means manual entry for both currencies with `appliedExchangeRate: null`. Old `amount`/`currency` are not written. Lists, totals (`ledgerSumParts` skips null quote amounts), CSV, and comparisons use these fields.
+`amountKrw`/`amountUsd` are fixed amounts (base/quote in schema 7; see [currency binding](#currency-binding)). New base-only entries (`amountSource=krw`) store `amountUsd: null` and `appliedExchangeRate: null`; earlier saved schema-6 `krw` entries with numeric auto-calculated `amountUsd` and positive `appliedExchangeRate` remain accepted and preserved until their amounts are edited. Quote-entered expenses (`amountSource=usd`) auto-calculate `amountKrw` and store the positive calculation rate; `both` means manual entry for both currencies with `appliedExchangeRate: null`. Old `amount`/`currency` are not written. Lists, totals (`summarizeLedgerTotals` classifies `usd`/`both` as quote-paid and `krw` as base-only, hiding quote amounts on `krw` rows and totals while preserving stored values), CSV, and comparisons use these fields.
 
 `decimalParts`/`roundRatio` use BigInt rational arithmetic and positive half-up rounding. They check safe currency minor units (KRW integers/USD cents in the current trip) and JSON Number round-trip precision. New input validation is separate from legacy reading: original decimal precision survives; only automatically calculated amounts round to their minor unit. Corrupt new amounts (such as `amountUsd: null` on `usd`/`both` or a non-null rate on base-only entries) throw errors instead of becoming zero or being recomputed at today's rate.
 
@@ -317,7 +317,7 @@ Each schema-5-or-earlier document, draft baseline, or version converts using its
 
 `assertSupportedSchema` rejects future formats before normalization. Compatibility errors reading shared documents/drafts set `documentWriteBlock`, blocking shared/PREP saves and draft write/delete. Daylight remains schema 5 and rejects loading and writing schema-6 shared data with a refresh notice. RPC locks the document/checks revision before rejecting lower-schema writes. Follow [deployment order](OPERATIONS.md#ledger-schema-6).
 
-The expense array holds ID, name, both amounts, source/rate, date/category; its order is display order. Both currencies total stored values. Category deletion moves entries to `deleted`. CSV includes unsaved data/current array order and escapes formula-like prefixes.
+The expense array holds ID, name, both amounts, source/rate, date/category; its order is display order. Total spending sums all stored base amounts and breaks them down into base-only (`krw`) plus quote-paid (`usd`/`both`) payments. Category deletion moves entries to `deleted`. CSV includes unsaved data/current array order and escapes formula-like prefixes.
 
 Ledger entry inputs/selects have a 44px minimum height. Row actions use at least 44×44px with 4px gaps across desktop/mobile; large amounts wrap above actions on narrow screens.
 

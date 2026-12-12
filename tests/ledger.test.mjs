@@ -62,6 +62,29 @@ test('legacy migration preserves original precision and is deterministic and ide
   assert.equal(api.formatLedgerSum([{amountKrw:15000,amountUsd:null}],'usd'),'$0.00');
 });
 
+test('ledger totals classify krw entries as base-only and usd/both entries as quote-paid', () => {
+  assert.deepEqual(plain(api.summarizeLedgerTotals([])), {
+    totalBase: '₩0', baseOnlyBase: '₩0', quotePaidQuote: '$0.00', quotePaidBase: '₩0', hasBaseOnly: false, hasQuotePaid: false
+  });
+  const krwOnly = { amountKrw: 2000000, amountUsd: null, amountSource: 'krw', appliedExchangeRate: null };
+  const legacyKrw = { amountKrw: 10000, amountUsd: 7.54, amountSource: 'krw', appliedExchangeRate: 1325.5 };
+  const usdAuto = { amountKrw: 145000, amountUsd: 100, amountSource: 'usd', appliedExchangeRate: 1450 };
+  const manualBoth = { amountKrw: 296000, amountUsd: 200, amountSource: 'both', appliedExchangeRate: null };
+  assert.equal(api.isQuotePaidExpense(krwOnly), false);
+  assert.equal(api.isQuotePaidExpense(legacyKrw), false);
+  assert.equal(api.isQuotePaidExpense(usdAuto), true);
+  assert.equal(api.isQuotePaidExpense(manualBoth), true);
+  assert.deepEqual(plain(api.summarizeLedgerTotals([krwOnly, legacyKrw])), {
+    totalBase: '₩2,010,000', baseOnlyBase: '₩2,010,000', quotePaidQuote: '$0.00', quotePaidBase: '₩0', hasBaseOnly: true, hasQuotePaid: false
+  });
+  assert.deepEqual(plain(api.summarizeLedgerTotals([usdAuto, manualBoth])), {
+    totalBase: '₩441,000', baseOnlyBase: '₩0', quotePaidQuote: '$300.00', quotePaidBase: '₩441,000', hasBaseOnly: false, hasQuotePaid: true
+  });
+  assert.deepEqual(plain(api.summarizeLedgerTotals([krwOnly, legacyKrw, usdAuto, manualBoth])), {
+    totalBase: '₩2,451,000', baseOnlyBase: '₩2,010,000', quotePaidQuote: '$300.00', quotePaidBase: '₩441,000', hasBaseOnly: true, hasQuotePaid: true
+  });
+});
+
 test('date normalization preserves blank and valid dates and clears invalid values',()=>{
   const dates=['',null,'bad','2027-02-29','2027-04-31','2027-13-01','0000-01-01','2028-02-29','0001-01-01'];
   const expenses=api.normalizeExpenses(dates.map(date=>({date,amount:10,currency:'USD'})),[],1400,5);
@@ -147,12 +170,12 @@ test('ledger settings and category dialogs detect concurrent remote changes whil
     documentSession: { snapshot: () => ({ pendingDraft: false, pendingRemoteState }) },
     emptyExpenseInput: api.emptyExpenseInput, escapeHtml: value => String(value ?? ''),
     finishMutation: () => { mutations++; },
-    formatKrw: value => '₩' + value, formatLedgerSum: () => '₩0', formatUsd: value => '$' + value,
-    isOperationBusy: () => false, parseLedgerRate: api.parseLedgerRate,
+    formatKrw: value => '₩' + value, formatUsd: value => '$' + value,
+    isOperationBusy: () => false, isQuotePaidExpense: api.isQuotePaidExpense, parseLedgerRate: api.parseLedgerRate,
     requireEditor: async (_purpose, fn) => fn?.(), resetInactivityTimer: () => {},
     setFieldError: () => {}, setStatus: msg => statuses.push(msg),
     showChoice: async opts => { choices.push(opts); return nextChoice; },
-    showDialog: el => { el.hidden = false; }, todayLocal: () => '2027-01-21',
+    showDialog: el => { el.hidden = false; }, summarizeLedgerTotals: api.summarizeLedgerTotals, todayLocal: () => '2027-01-21',
     uid: p => p + '-1', updateDirtyState: () => {}
   }, {
     document: {
