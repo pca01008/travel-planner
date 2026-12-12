@@ -266,6 +266,7 @@ layoutTimetableEvents:(...args)=>layoutTimetableEvents(...args),
 parseTimetableTime:(...args)=>parseTimetableTime(...args),
 showDialog:(...args)=>showDialog(...args),
 stripTransient:(...args)=>stripTransient(...args),
+syncDaySelection:id=>{rememberScheduleDay(id);syncSelectedPanel();revealSelectedTab('auto');},
 timetableKind:(...args)=>timetableKind(...args),
 timetableWindow:(...args)=>timetableWindow(...args),
 zonedDateKey:(...args)=>zonedDateKey(...args),
@@ -329,7 +330,9 @@ setStatus:(...args)=>setStatus(...args),
 resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
 setEditingUI:(...args)=>setEditingUI(...args),
 tripRepository:tripRepository,
-updateDirtyState:(...args)=>updateDirtyState(...args)});
+updateDirtyState:(...args)=>updateDirtyState(...args),
+updateTripProgress:(...args)=>updateTripProgress(...args),
+updateWorldClocks:(...args)=>updateWorldClocks(...args)});
 let {closePreview,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls}=documentController;
 const photoService=createPhotoService({client,TRIP_ID,MEDIA_BUCKET,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,operationSignal:()=>currentOperationSignal(),requestTimeout:value=>runtimeOptions.photoTimeout(value)});
 let {blobToDataUrl,dataUrlToBlob,photoExtension,compressImage,hashBlob,publicMediaUrl,isDuplicateUpload,withPhotoRequest,immutableBlobExists,uploadImmutableBlob,uploadPhotoBlobs,fetchAsDataUrl}=photoService;

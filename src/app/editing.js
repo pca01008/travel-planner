@@ -83,8 +83,13 @@ function bindAuthentication(){
     if(saveInFlight||isOperationBusy()||isChecklistSaving()||pendingCheckCount()){setStatus('다른 작업이 끝난 뒤 저장해 주세요.');return false;}
     let normalized=normalizeState(state);
     if(OFFLINE_MODE){
+      const durable=await writeDraftRecord(currentDraftRecord(normalized));
+      if(!durable){draftStorage.retainDraft(currentDraftRecord(normalized));return false;}
+      setStatus('오프라인 작업본 생성 중');
+      const exported=await exportOfflineHtml(normalized);
+      if(!exported)return false;
       const saved=await writeDraftRecord({tripId:TRIP_ID,schemaVersion:SCHEMA_VERSION,state:normalized,baseState:normalized,baseRevision:documentSession.snapshot().publishedRevision,baseUpdatedAt:documentSession.snapshot().publishedUpdatedAt,savedAt:new Date().toISOString(),dirty:false});
-      if(!saved){draftStorage.retainDraft(currentDraftRecord());return false;}
+      if(!saved){draftStorage.retainDraft(currentDraftRecord(normalized));return false;}
       documentSession.acceptOfflineSave(normalized);
       return {offline:true};
     }
@@ -124,7 +129,7 @@ function bindAuthentication(){
     setStatus(failure?.message||'저장할 수 없습니다. 초안은 유지됩니다.');return false;
   }
 
-  async function saveAndFinish(note='수동 저장'){const state=captureState(),wasEditing=body.classList.contains('editing');setEditingUI(false);const saved=await persistState(state,{note});if(!saved){const message=$('#status').textContent;updateDirtyState();if(wasEditing)setEditingUI(true);setStatus(message);return false;}initializeHistory();updateDirtyState();resetInactivityTimer();setStatus(OFFLINE_MODE?'오프라인 작업본 생성 중':'공유 저장 완료');if(OFFLINE_MODE)await exportOfflineHtml(documentSession.snapshot().lastSavedState);return true;}
+  async function saveAndFinish(note='수동 저장'){const state=captureState(),wasEditing=body.classList.contains('editing');setEditingUI(false);const saved=await persistState(state,{note});if(!saved){const message=$('#status').textContent;updateDirtyState();if(wasEditing)setEditingUI(true);setStatus(message);return false;}initializeHistory();updateDirtyState();resetInactivityTimer();setStatus(OFFLINE_MODE?'오프라인 작업본을 만들었습니다.':'공유 저장 완료');return true;}
   async function requestFinishEditing(){documentSession.cancelHistory();recordHistory();if(!isDirty()){setEditingUI(false);resetInactivityTimer();return;}setEditingUI(false);const choice=await showChoice({title:'편집을 완료할까요?',message:OFFLINE_MODE?'저장하면 수정된 오프라인 작업본을 새 파일로 내려받습니다.':'저장해야 공개 링크에 변경 내용이 반영됩니다.',input:OFFLINE_MODE?null:{label:'버전 메모 (선택)','placeholder':'예: 라스베이거스 일정 확정'},choices:[{label:'저장하고 종료',value:'save',className:'action-primary'},{label:'계속 편집',value:'continue'},{label:'변경사항 폐기',value:'discard',className:'action-danger'}]});if(choice==='save')await saveAndFinish(dialogs.inputValue()||'편집 완료');else if(choice==='continue'){setEditingUI(true);resetInactivityTimer();}else if(choice==='discard')discardDraft();}
   async function beginEditing(generation=editorEntryGeneration){
     if(!entryIsCurrent(generation))return;

@@ -140,3 +140,48 @@ test('여행 시작·마지막·짧은 여행에서도 표시 범위가 벗어�
   assert.deepEqual(plain(windowRange(11, 7, 'all')), { start: 0, count: 11, end: 11 });
   assert.deepEqual(plain(windowRange(11, 10, '1')), { start: 10, count: 1, end: 11 });
 });
+
+test('여행 진행률은 분 단위 타이머로 출발·도착 경계를 새로고침 없이 반영한다', () => {
+  const start = Date.parse('2027-01-21T21:00:00+09:00');
+  const end = Date.parse('2027-01-31T05:10:00+09:00');
+  let now = start - 1000;
+  const timers = [];
+  const makeEl = () => ({ textContent: '', innerHTML: '', dataset: {}, style: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
+  const elements = new Map();
+  const $ = selector => { if (!elements.has(selector)) elements.set(selector, makeEl()); return elements.get(selector); };
+  const FakeDate = class extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return now; }
+    static parse = Date.parse;
+    static UTC = Date.UTC;
+  };
+  const clocks = loadFactory('clocks', {
+    $, CONFIG: { progress: { before: '인천 출발까지', during: '여행 중', after: '귀국 완료' } },
+    DESTINATION_REFERENCE_LABEL: '미국 서부', DESTINATION_TIME_ZONE: 'America/Los_Angeles',
+    HOME_REFERENCE_LABEL: '한국', HOME_TIME_ZONE: 'Asia/Seoul', PREVIEW_NOW: NaN,
+    TRIP_DAYS: [{ date: '2027-01-21' }, { date: '2027-01-31' }],
+    TRIP_END: end, TRIP_FIRST_DATE: '2027-01-21', TRIP_LAST_DATE: '2027-01-31',
+    TRIP_START: start, VISITOR_TIME_ZONE: 'Asia/Seoul',
+    configEscape: value => value, rememberScheduleDay: () => {}
+  }, {
+    Date: FakeDate,
+    Intl,
+    setInterval: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    clearInterval: () => {}
+  });
+  clocks.updateTripProgress();
+  assert.equal($('#tripProgressLabel').textContent, 'D-DAY');
+  assert.equal($('#tripProgressMeta').textContent, '인천 출발까지');
+  clocks.startTripClocks();
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].ms, 60_000);
+  now = start + 60_000;
+  timers[0].fn();
+  assert.equal($('#tripProgressLabel').textContent, '0% 진행');
+  assert.equal($('#tripProgressMeta').textContent, '여행 중');
+  now = end + 60_000;
+  timers[0].fn();
+  assert.equal($('#tripProgressLabel').textContent, '여행 종료 D-DAY');
+  assert.equal($('#tripProgressMeta').textContent, '귀국 완료');
+  clocks.disposeTripClocks();
+});

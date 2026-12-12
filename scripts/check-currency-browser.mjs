@@ -84,6 +84,10 @@ try {
         await copy.waitForFunction(()=>!document.body.classList.contains('hydrating'));
         const restored=await copy.evaluate(()=>window.__currencyTest.captureState());
         assert.deepEqual(restored.currencyCodes,{base,quote});assert.deepEqual(restored.expenses,state.expenses);
+      }else{
+        assert.equal(await copy.locator('#exchangeRate').inputValue(),String(rate),'Read-only currency export preserves displayed rate');
+        const controlText=await copy.locator('.exchange-rate-control').innerText();
+        assert.ok(controlText.includes('1 '+quote)&&controlText.includes(base),`Read-only currency labels missing: ${controlText}`);
       }
       assert.equal(await copy.locator('#totalUsd').textContent(),quoteTotal);
       await copy.close();

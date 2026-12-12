@@ -50,6 +50,11 @@ test('photo captions, alt text, order, additions and deletions remain visible',(
   }
 });
 
+test('unused legacy budgetKrw metadata is intentionally omitted from comparison diffs',()=>{
+  const before={...summary([]),budgetKrw:1000000},after={...summary([]),budgetKrw:2000000};
+  assert.deepEqual(Array.from(api.compareSummaries(before,after)),[]);
+});
+
 test('ledger comparison omits null quote on base-only expenses and reports quote transitions',()=>{
   const krwOnly={id:'e1',name:'공항 리무진',date:'2027-01-21',categoryId:'misc',amountKrw:17000,amountUsd:null,amountSource:'krw',appliedExchangeRate:null};
   const withUsd={...krwOnly,amountUsd:12,amountSource:'both'};

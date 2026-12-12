@@ -110,3 +110,123 @@ test('server incremental migration matches installed RPC and checks schema under
   assert.match(body(setup),/for update;[\s\S]*incoming_schema_version < stored_schema_version[\s\S]*insert into public.trip_document_versions/);
   assert.match(body(setup),/is_trip_editor/);assert.match(body(setup),/p_expected_revision <> current_revision/);
 });
+
+test('ledger settings and category dialogs detect concurrent remote changes while allowing unrelated edits', async () => {
+  const nodes = new Map();
+  const makeNode = id => {
+    const listeners = new Map();
+    return {
+      id, value: '', textContent: '', innerHTML: '', hidden: true, disabled: false,
+      classList: { toggle(){}, add(){}, remove(){} },
+      setAttribute(){}, focus(){}, click(){ this.onclick?.(); },
+      querySelector: () => null, querySelectorAll: () => [],
+      addEventListener(type, fn){ listeners.set(type, fn); },
+      trigger(type, event = {}){ listeners.get(type)?.(event); }
+    };
+  };
+  const $ = selector => {
+    const key = selector.replace(/^#/, '');
+    if (!nodes.has(key)) nodes.set(key, makeNode(key));
+    return nodes.get(key);
+  };
+  let pendingRemoteState = null, nextChoice = 'cancel', mutations = 0;
+  const choices = [], statuses = [];
+  const docListeners = new Map();
+  const controller = loadFactory('ledgerController', {
+    $, CURRENCY_CODES: { base: 'KRW', quote: 'USD' }, DEFAULT_BUDGET_KRW: 0,
+    DEFAULT_CATEGORIES: [
+      { id: 'food', name: '식비', icon: '🍽️', system: false },
+      { id: 'misc', name: '기타', icon: '📦', system: true },
+      { id: 'deleted', name: '삭제된 카테고리', icon: '🗑️', system: true }
+    ],
+    DEFAULT_EXCHANGE_RATE: 1300, DELETED_CATEGORY_ID: 'deleted', EXPORT_BASE_NAME: 'TEST',
+    ICON_CANDIDATES: ['🍽️', '☕', '📦'], LEDGER_CURRENCIES: currency.LEDGER_CURRENCIES,
+    calculateExpenseInput: api.calculateExpenseInput, clone: structuredClone,
+    currencyLabel: currency.currencyLabel, decorateButtonIcons: () => {},
+    documentAdapter: { migrationNotice: () => '' },
+    documentSession: { snapshot: () => ({ pendingDraft: false, pendingRemoteState }) },
+    emptyExpenseInput: api.emptyExpenseInput, escapeHtml: value => String(value ?? ''),
+    finishMutation: () => { mutations++; },
+    formatKrw: value => '₩' + value, formatLedgerSum: () => '₩0', formatUsd: value => '$' + value,
+    isOperationBusy: () => false, parseLedgerRate: api.parseLedgerRate,
+    requireEditor: async (_purpose, fn) => fn?.(), resetInactivityTimer: () => {},
+    setFieldError: () => {}, setStatus: msg => statuses.push(msg),
+    showChoice: async opts => { choices.push(opts); return nextChoice; },
+    showDialog: el => { el.hidden = false; }, todayLocal: () => '2027-01-21',
+    uid: p => p + '-1', updateDirtyState: () => {}
+  }, {
+    document: {
+      querySelector: () => null, getElementById: () => null,
+      addEventListener(type, fn){ docListeners.set(type, fn); }
+    }
+  });
+  controller.bindLedgerControls();
+
+  // 1. Exchange rate conflict: A opens at 1300, types 1400; B delivers 1500.
+  controller.openLedgerSettings();
+  $('#settingsExchangeRate').value = '1400';
+  $('#settingsExchangeRate').trigger('input');
+  controller.restoreLedgerState({ ...controller.readLedgerState(), exchangeRate: 1500 });
+  controller.renderLedger();
+  assert.equal($('#settingsExchangeRate').value, '1400');
+
+  nextChoice = 'cancel';
+  assert.equal(await controller.updateExchangeRate(), false);
+  assert.equal(choices.length, 1);
+  assert.match(choices[0].message, /1500/);
+  assert.match(choices[0].message, /1400/);
+  assert.equal(controller.readLedgerState().exchangeRate, 1500);
+  assert.equal(mutations, 0);
+
+  nextChoice = 'remote';
+  assert.equal(await controller.updateExchangeRate(), true);
+  assert.equal(controller.readLedgerState().exchangeRate, 1500);
+  assert.equal($('#settingsExchangeRate').value, '1500');
+  assert.equal(mutations, 0);
+
+  // Dirty-tab pendingRemoteState rate conflict with overwrite choice.
+  controller.openLedgerSettings();
+  $('#settingsExchangeRate').value = '1420';
+  $('#settingsExchangeRate').trigger('input');
+  pendingRemoteState = { state: { exchangeRate: 1550, categories: controller.readLedgerState().categories } };
+  nextChoice = 'overwrite';
+  assert.equal(await controller.updateExchangeRate(), true);
+  assert.equal(controller.readLedgerState().exchangeRate, 1420);
+  assert.equal(mutations, 1);
+  pendingRemoteState = null;
+
+  // Unrelated remote edit (rate stays 1420) proceeds without prompt.
+  const choicesBefore = choices.length;
+  controller.openLedgerSettings();
+  $('#settingsExchangeRate').value = '1460';
+  $('#settingsExchangeRate').trigger('input');
+  controller.restoreLedgerState({ ...controller.readLedgerState(), expenses: [{ id: 'e1', name: 'remote', amountKrw: 1000, amountUsd: null, amountSource: 'krw', appliedExchangeRate: null, date: '', categoryId: 'food' }] });
+  assert.equal(await controller.updateExchangeRate(), true);
+  assert.equal(choices.length, choicesBefore);
+  assert.equal(controller.readLedgerState().exchangeRate, 1460);
+
+  // 2. Category rename conflict and remote deletion guard.
+  controller.openCategoryDialog('food');
+  $('#categoryName').value = '식사·간식';
+  controller.restoreLedgerState({
+    ...controller.readLedgerState(),
+    categories: controller.readLedgerState().categories.map(c => c.id === 'food' ? { ...c, name: '외식' } : c)
+  });
+  nextChoice = 'cancel';
+  await controller.saveCategory();
+  assert.equal(choices.length, choicesBefore + 1);
+  assert.match(choices.at(-1).message, /외식/);
+  assert.match(choices.at(-1).message, /식사·간식/);
+  assert.equal(controller.readLedgerState().categories.find(c => c.id === 'food').name, '외식');
+
+  // Remote category deletion must not fall back to misc.
+  controller.openCategoryDialog('food');
+  $('#categoryName').value = '새 이름';
+  controller.restoreLedgerState({
+    ...controller.readLedgerState(),
+    categories: controller.readLedgerState().categories.filter(c => c.id !== 'food')
+  });
+  await controller.saveCategory();
+  assert.match(statuses.at(-1), /삭제되었습니다/);
+  assert.equal(controller.readLedgerState().categories.find(c => c.id === 'misc').name, '기타');
+});

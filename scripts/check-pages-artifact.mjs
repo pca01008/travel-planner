@@ -1,8 +1,33 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import vm from 'node:vm';
 const root=path.resolve(import.meta.dirname,'..'),site=path.resolve(process.argv[2]||'_site');
-for(const name of ['index.html','trip-config.js','sw.js','pwa.js','manifest.webmanifest','assets/PretendardVariable-1.3.9.woff2','icons/icon-192.png','daylight/index.html']){
+function normalizeRelative(prefix,entry){
+  const normalized=path.posix.normalize((prefix?prefix+'/':'')+String(entry).replace(/^\.\//,''));
+  assert.ok(!normalized.startsWith('..')&&!path.posix.isAbsolute(normalized),`Invalid required asset path: ${entry}`);
+  return normalized;
+}
+async function collectAppAssets(prefix=''){
+  const base=prefix?path.join(root,prefix):root;
+  const swSource=await readFile(path.join(base,'sw.js'),'utf8');
+  const shellMatch=swSource.match(/const\s+SHELL_PATHS\s*=\s*(\[[\s\S]*?\]);/);
+  assert.ok(shellMatch,`Missing SHELL_PATHS in ${normalizeRelative(prefix,'sw.js')}`);
+  const shellPaths=vm.runInNewContext(`(${shellMatch[1]})`,{},{filename:normalizeRelative(prefix,'sw.js')});
+  const manifest=JSON.parse(await readFile(path.join(base,'manifest.webmanifest'),'utf8'));
+  const iconPaths=(manifest.icons||[]).map(icon=>icon.src).filter(Boolean);
+  return [
+    normalizeRelative(prefix,'sw.js'),
+    ...shellPaths.map(entry=>normalizeRelative(prefix,entry)),
+    ...iconPaths.map(entry=>normalizeRelative(prefix,entry))
+  ];
+}
+const required=new Set([
+  ...await collectAppAssets(''),
+  'assets/OFL-Pretendard.txt',
+  ...await collectAppAssets('daylight')
+]);
+for(const name of required){
   const actual=await readFile(path.join(site,name)),expected=await readFile(path.join(root,name));
   // A deep-assertion diff on a large binary can exhaust the runner on mismatch.
   assert.ok(actual.equals(expected),`Published asset differs: ${name} (${actual.length}/${expected.length} bytes)`);
@@ -10,4 +35,4 @@ for(const name of ['index.html','trip-config.js','sw.js','pwa.js','manifest.webm
 const forbidden=new Set(['docs','src','scripts','tests','node_modules','vendor','migrations','supabase','AGENTS.md','PRODUCT.md','package.json','package-lock.json','trip-config.template.js','supabase_setup.sql','register_trip.sql']);
 async function inspect(dir){for(const entry of await readdir(dir,{withFileTypes:true})){assert.ok(!entry.isSymbolicLink()&&!forbidden.has(entry.name)&&!entry.name.startsWith('.')&&!entry.name.endsWith('.log'),`Unexpected publication: ${path.join(dir,entry.name)}`);if(entry.isDirectory())await inspect(path.join(dir,entry.name));}}
 await inspect(site);
-console.log('Pages artifact: required asset bytes match; authoring/test/private paths excluded.');
+console.log(`Pages artifact: ${required.size} required asset bytes match; authoring/test/private paths excluded.`);

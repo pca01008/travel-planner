@@ -446,6 +446,8 @@ try {
       await editDate.fill('');await activate(page.locator('#expenseEditSave'));
       const exportedExpenses=await saved();assert.equal(exportedExpenses[0].date,'');
       const renderedAmounts=await page.locator('.expense-amount').allTextContents();
+      const exportedRate=await page.locator('#exchangeRate').inputValue();
+      assert.equal(exportedRate,'1800');
       for(const kind of ['editable','readonly']){
         const pending=page.waitForEvent('download');
         await page.evaluate(kind=>kind==='editable'?window.__ledgerTest.exportOfflineHtml():window.__ledgerTest.exportStaticHtml(),kind);
@@ -455,6 +457,9 @@ try {
           await artifact.waitForFunction(()=>!document.body.classList.contains('hydrating'));await selectTripTab(artifact,'money');
           assert.deepEqual(await artifact.evaluate(()=>JSON.parse(document.querySelector('#offlineEmbeddedState').textContent).expenses),exportedExpenses);
           await artifact.reload();await artifact.waitForFunction(()=>!document.body.classList.contains('hydrating'));await selectTripTab(artifact,'money');
+        }else{
+          assert.equal(await artifact.locator('#exchangeRate').inputValue(),exportedRate,'Read-only export must display the captured exchange rate');
+          assert.match(await artifact.locator('.exchange-rate-control').innerText(),/1 USD[\s\S]*KRW/);
         }
         assert.deepEqual(await artifact.locator('.expense-amount').allTextContents(),renderedAmounts);
         await artifact.close();

@@ -13,6 +13,8 @@ const modules = {
   repository: ['trip-repository.js', 'createTripRepository'],
   currency: ['currency.js', 'createCurrencyPolicy'],
   ledger: ['ledger-domain.js', 'createLedgerDomain'],
+  ledgerController: ['ledger.js', 'createLedgerController'],
+  clocks: ['trip-clock.js', 'createClocksController'],
   checklist: ['checklist.js', 'createChecklistController']
 };
 
