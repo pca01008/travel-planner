@@ -11,7 +11,7 @@ Work now focuses on the existing app. Further Daylight development and productio
 | Itinerary, timetable, PREP, ledger, draft recovery, installation, exports | [User guide](docs/USER_GUIDE.md) |
 | Architecture, data, saving, permissions, SQL, source map, palette, typography | [Project guide](docs/PROJECT_GUIDE.md) · [Source map](docs/PROJECT_GUIDE.md#source-modules) · [Color roles](docs/PROJECT_GUIDE.md#color-palette) · [Typography](docs/PROJECT_GUIDE.md#typography) |
 | Setup, new trips, testing, deployment, local AI itinerary CLI, DB checks | [Operations guide](docs/OPERATIONS.md) · [New trips](docs/OPERATIONS.md#new-trip) · [Validation](docs/OPERATIONS.md#validation) · [AI itinerary CLI](docs/OPERATIONS.md#ai-itinerary-cli) |
-| Latest project review and resolution status | [2026-12-04 project review](docs/archive/2026-12-04-project-review.md) |
+| Latest project review and resolution status | [2026-12-12 project review](docs/archive/2026-12-12-project-review.md) |
 | Remaining manual and environment validation items | [Validation TODO](docs/VALIDATION_TODO.md) |
 | Separate research from website files | [Directory guide](docs/DIRECTORY_PLAN.md) |
 | Codex Cloud setup, local handoff, and PR review | [Cloud workflow guide (Korean)](docs/CODEX_CLOUD_GUIDE.ko.md) |
@@ -22,6 +22,7 @@ Work now focuses on the existing app. Further Daylight development and productio
 
 | Topic | Reference |
 |---|---|
+| December 4 audit and fixes | [2026-12-04 project review](docs/archive/2026-12-04-project-review.md) |
 | November 14 audit and fixes | [Project review](docs/archive/2026-11-14-project-review.md) · [Checkpoint](docs/REVIEW_2026-11-14_PROGRESS.md) |
 | November 6 audit and fixes | [Project review](docs/archive/2026-11-06-project-review.md) · [Fixes and verification](docs/archive/2026-11-06-review-fixes.md) · [Checkpoint](docs/REVIEW_2026-11-06_PROGRESS.md) |
 | October 28 audit and fixes | [Project review](docs/archive/2026-10-28-project-review.md) · [Fixes and verification](docs/archive/2026-10-28-review-fixes.md) · [Checkpoint](docs/REVIEW_2026-10-28_PROGRESS.md) |
@@ -31,7 +32,7 @@ Work now focuses on the existing app. Further Daylight development and productio
 | Historical DB health verification | [2026-10-05 verification](docs/archive/2026-10-05-db-health-verification.md) |
 | UI concept & palette comparisons | [Online comparison](https://pca01008.github.io/us-west-2027-trip/ui-preview/) · [Local source](docs/ui-concepts/index.html) · [Review](docs/archive/2026-10-21-ui-concepts.md) · [Run and publish](docs/OPERATIONS.md#ui-concepts) · [Palette comparison](docs/ui-concepts/palettes-2026-10-24/index.html) · [Preview record](docs/archive/2026-10-24-color-palettes.md) |
 | Paused Daylight candidate history | [Implementation plan](docs/DAYLIGHT_IMPLEMENTATION_PLAN.md) · [Candidate record](docs/archive/2026-10-23-daylight-implementation.md) · [Latest handoff](docs/archive/2026-10-22-daylight-handoff.md) · [Refined prototype](docs/ui-concepts/a.html) · [First refinement](docs/archive/2026-10-21-daylight-refinement.md) · [Usability changes](docs/archive/2026-10-22-daylight-usability.md) |
-| Daylight previews and shared-data links | [Side-by-side](https://pca01008.github.io/us-west-2027-trip/ui-preview/daylight-compare.html) ([record](docs/archive/2026-10-23-daylight-comparison.md)) · [Before](https://pca01008.github.io/us-west-2027-trip/ui-preview/daylight-before.html) · [After](https://pca01008.github.io/us-west-2027-trip/ui-preview/daylight-after.html) ([record](docs/archive/2026-10-23-daylight-standalone.md)) · [Existing app](https://pca01008.github.io/us-west-2027-trip/) · [Daylight](https://pca01008.github.io/us-west-2027-trip/daylight/) ([shared guide](docs/USER_GUIDE.md#shared-daylight)) · [Readiness](docs/archive/2026-10-23-daylight-readiness.md) ([rollout](docs/OPERATIONS.md#daylight-rollout)) |
+| Daylight previews and paused schema-5 links | [Side-by-side](https://pca01008.github.io/us-west-2027-trip/ui-preview/daylight-compare.html) ([record](docs/archive/2026-10-23-daylight-comparison.md)) · [Before](https://pca01008.github.io/us-west-2027-trip/ui-preview/daylight-before.html) · [After](https://pca01008.github.io/us-west-2027-trip/ui-preview/daylight-after.html) ([record](docs/archive/2026-10-23-daylight-standalone.md)) · [Main app](https://pca01008.github.io/us-west-2027-trip/) · [Daylight (schema 5 only, paused)](https://pca01008.github.io/us-west-2027-trip/daylight/) ([compatibility note](docs/USER_GUIDE.md#shared-daylight)) · [Readiness](docs/archive/2026-10-23-daylight-readiness.md) ([rollout](docs/OPERATIONS.md#daylight-rollout)) |
 
 </details>
 

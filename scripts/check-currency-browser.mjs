@@ -56,8 +56,13 @@ try {
     assert.equal(await page.locator('#expenseKrw').inputValue(),String(expected));
     await page.locator('#addExpense').click();
     await page.waitForFunction(()=>window.__currencyTest.captureState().expenses.length===1);
+    assert.equal(await page.locator('.money-total-title').innerText(),base==='EUR'?'총 지출 (유로 기준)':'총 지출 (원화 기준)');
+    assert.equal(await page.locator('.money-total-base-label').innerText(),base==='EUR'?'유로 결제':'원화 결제');
+    assert.equal(await page.locator('.money-total-quote-label').innerText(),quote==='JPY'?'엔화 결제':'달러 결제');
     assert.equal(await page.locator('#totalKrw').innerText(),baseTotal);
+    assert.equal(await page.locator('#totalBaseOnly').innerText(),base==='EUR'?'€0.00':'₩0');
     assert.equal(await page.locator('#totalUsd').innerText(),quoteTotal);
+    assert.equal(await page.locator('#totalQuoteBase').innerText(),'('+baseTotal+')');
     let state=await page.evaluate(()=>window.__currencyTest.captureState());
     assert.deepEqual(state.currencyCodes,{base,quote});
     assert.equal(state.expenses[0].amountKrw,expected);
@@ -84,8 +89,14 @@ try {
         await copy.waitForFunction(()=>!document.body.classList.contains('hydrating'));
         const restored=await copy.evaluate(()=>window.__currencyTest.captureState());
         assert.deepEqual(restored.currencyCodes,{base,quote});assert.deepEqual(restored.expenses,state.expenses);
+      }else{
+        assert.equal(await copy.locator('#exchangeRate').inputValue(),String(rate),'Read-only currency export preserves displayed rate');
+        const controlText=await copy.locator('.exchange-rate-control').innerText();
+        assert.ok(controlText.includes('1 '+quote)&&controlText.includes(base),`Read-only currency labels missing: ${controlText}`);
       }
+      assert.equal(await copy.locator('#totalKrw').textContent(),baseTotal);
       assert.equal(await copy.locator('#totalUsd').textContent(),quoteTotal);
+      assert.equal(await copy.locator('#totalQuoteBase').textContent(),'('+baseTotal+')');
       await copy.close();
     }
     // Reusing the same trip with another currency must block saving its draft.

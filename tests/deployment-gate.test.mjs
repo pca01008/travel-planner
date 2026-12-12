@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, mkdir, copyFile, writeFile } from 'node:fs/promises';
+import { readFile, mkdtemp, mkdir, copyFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,8 +28,28 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
   const root=fileURLToPath(new URL('../',import.meta.url)),site=await mkdtemp(path.join(tmpdir(),'westbound-pages-artifact-'));
   const check=()=>spawnSync(process.execPath,[path.join(root,'scripts/check-pages-artifact.mjs'),site],{stdio:'ignore'}).status;
   assert.notEqual(check(),0);
-  for(const name of ['index.html','trip-config.js','sw.js','pwa.js','manifest.webmanifest','assets/PretendardVariable-1.3.9.woff2','icons/icon-192.png','daylight/index.html']){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
-  assert.equal(check(),0);await writeFile(path.join(site,'index.html'),'wrong commit');assert.notEqual(check(),0);await copyFile(path.join(root,'index.html'),path.join(site,'index.html'));
+  // The old 8-file fixture omits offline icons, precached maps and daylight config.
+  const minimal=['index.html','trip-config.js','sw.js','pwa.js','manifest.webmanifest','assets/PretendardVariable-1.3.9.woff2','icons/icon-192.png','daylight/index.html'];
+  for(const name of minimal){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
+  assert.notEqual(check(),0,'Incomplete 8-file package must be rejected');
+
+  const complete=[
+    ...minimal,
+    'assets/OFL-Pretendard.txt','icons/icon.svg','icons/icon-512.png','icons/apple-touch-icon.png',
+    'assets/airbnb.webp','assets/map-airbnb.9f74cd61fac3.webp','assets/map-alexis-park.bb487c54e63d.webp','assets/map-waldorf-astoria.40158ebf193c.webp',
+    'daylight/trip-config.js','daylight/sw.js','daylight/pwa.js','daylight/manifest.webmanifest',
+    'daylight/icons/icon.svg','daylight/icons/icon-192.png','daylight/icons/icon-512.png','daylight/icons/apple-touch-icon.png',
+    'daylight/assets/airbnb.webp','daylight/assets/map-airbnb.9f74cd61fac3.webp','daylight/assets/map-alexis-park.bb487c54e63d.webp','daylight/assets/map-waldorf-astoria.40158ebf193c.webp'
+  ];
+  for(const name of complete){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
+  assert.equal(check(),0);
+
+  for(const critical of ['icons/icon-512.png','assets/map-airbnb.9f74cd61fac3.webp','assets/OFL-Pretendard.txt','daylight/trip-config.js']){
+    await rm(path.join(site,critical));
+    assert.notEqual(check(),0,`Omitting ${critical} must fail deployment gate`);
+    await copyFile(path.join(root,critical),path.join(site,critical));
+  }
+  await writeFile(path.join(site,'index.html'),'wrong commit');assert.notEqual(check(),0);await copyFile(path.join(root,'index.html'),path.join(site,'index.html'));
   await mkdir(path.join(site,'docs'));await writeFile(path.join(site,'docs/private.md'),'fixture');assert.notEqual(check(),0);
 });
 

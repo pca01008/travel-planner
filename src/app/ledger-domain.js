@@ -132,9 +132,25 @@ function normalizeExpenses(input,cats,rate,version){
     }
     return expenses;
   }
+function isQuotePaidExpense(item){return item?.amountSource==='usd'||item?.amountSource==='both';}
+
+function summarizeLedgerTotals(items){
+    const list=Array.isArray(items)?items:[];
+    const baseOnly=list.filter(item=>!isQuotePaidExpense(item));
+    const quotePaid=list.filter(isQuotePaidExpense);
+    return {
+      totalBase:formatLedgerSum(list,'krw'),
+      baseOnlyBase:formatLedgerSum(baseOnly,'krw'),
+      quotePaidQuote:formatLedgerSum(quotePaid,'usd'),
+      quotePaidBase:formatLedgerSum(quotePaid,'krw'),
+      hasBaseOnly:baseOnly.length>0,
+      hasQuotePaid:quotePaid.length>0
+    };
+  }
+
 function formatCurrencyAmount(value,slot){
     const part=decimalParts(Number(value)||0);
     return formatCurrencyMinor(roundRatio(part.n*LEDGER_CURRENCIES[slot].scale,part.d),slot);
   }
-return Object.freeze({decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount});
+return Object.freeze({decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,isQuotePaidExpense,summarizeLedgerTotals,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount});
 }

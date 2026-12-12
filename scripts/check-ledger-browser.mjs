@@ -79,7 +79,7 @@ try {
     let downloadIndex = 0;
     const text = selector => page.locator(selector).textContent();
     const activate = locator => mobile ? locator.tap() : locator.click();
-    const totals = async expected => assert.deepEqual(await Promise.all(['#totalKrw', '#totalUsd'].map(text)), expected, scenario);
+    const totals = async expected => assert.deepEqual(await Promise.all(['#totalKrw', '#totalBaseOnly', '#totalUsd', '#totalQuoteBase'].map(text)), expected, scenario);
     const fixture = async (expenses, options = {}) => {
       await page.evaluate(({ expenses, options, categories }) => {
         const api = window.__ledgerTest;
@@ -151,8 +151,8 @@ try {
       }
       scenario = 'mixed currency and unset budget'; diagnostics.scenario(`${mode} / ${scenario}`);
       await fixture(mixed);
-      await totals(['₩28,370', '$21.40']);
-      assert.deepEqual(await page.locator('#categorySummary .category-total b').allTextContents(), ['₩26,357 ($19.88)', '₩2,013 ($1.52)']);
+      await totals(['₩28,370', '₩12,000', '$12.35', '(₩16,370)']);
+      assert.deepEqual(await page.locator('#categorySummary .category-total b').allTextContents(), ['₩26,357 (달러 $12.34 포함)', '₩2,013 (달러 $0.01 포함)']);
       assert.deepEqual(await page.locator('#categorySummary small').allTextContents(), []);
       await csv(mixedCsv);
 
@@ -219,7 +219,7 @@ try {
 
       scenario = 'rate and budget changes through settings'; diagnostics.scenario(`${mode} / ${scenario}`);
       await settings(1400);
-      await totals(['₩28,370', '$21.40']);
+      await totals(['₩28,370', '₩12,000', '$12.35', '(₩16,370)']);
       assert.deepEqual(await page.locator('#categorySummary small').allTextContents(), []);
       await csv([mixedCsv[0], '"2027-03-03","저녁 CAFE","식비","16357","12.34","KRW","1325.5"', mixedCsv[2], '"","팁","교통","13","0.01","KRW","1325.5"']);
       scenario = 'rounding at half won and aggregate before rounding'; diagnostics.scenario(`${mode} / ${scenario}`);
@@ -228,8 +228,9 @@ try {
         expense('half', '반 원화', 1.5, 'KRW', '2027-03-02'),
         expense('usd-half', '센트', 0.01, 'USD', '2027-03-02')
       ], { exchangeRate: 1350, budgetKrw: 16.49 });
-      await totals(['₩17', '$0.01']);
-      assert.deepEqual(await page.locator('.expense-amount').allTextContents(), ['₩1 ($0.00 자동 계산)', '₩2 ($0.00 자동 계산)', '₩14 자동 계산 ($0.01)']);
+      await totals(['₩17', '₩3', '$0.01', '(₩14)']);
+      assert.deepEqual(await page.locator('.expense-amount').allTextContents(), ['₩1', '₩2', '₩14 자동 계산 ($0.01)']);
+      assert.deepEqual(await page.locator('#categorySummary .category-total b').allTextContents(), ['₩17 (달러 $0.01 포함)']);
       await csv(['"2027-03-02","소수 원화","식비","1.49","0","USD","1350"', '"2027-03-02","반 원화","식비","1.5","0","USD","1350"', '"2027-03-02","센트","식비","14","0.01","KRW","1350"']);
 
       await fixture(mixed, { budgetKrw: 987654 });
@@ -266,7 +267,7 @@ try {
       await activate(page.locator('#ledgerSettingsClose'));
       assert.equal(await page.locator('#expenseCategory option[value="deleted"]').count(), 0);
       assert.deepEqual(await page.locator('#expenses .expense-category-badge').allTextContents(), ['🗑️ 삭제된 카테고리', '🗑️ 삭제된 카테고리', '🚗 교통', '🚗 교통']);
-      await totals(['₩28,370', '$21.40']);
+      await totals(['₩28,370', '₩12,000', '$12.35', '(₩16,370)']);
       await csv(['"2027-03-02","점심 Cafe","삭제된 카테고리","10000","7.54","USD","1325.5"', '"2027-03-03","저녁 CAFE","삭제된 카테고리","16357","12.34","KRW","1325.5"', mixedCsv[2], mixedCsv[3]]);
 
       scenario = 'CSV punctuation, multiline Korean and formula prefixes'; diagnostics.scenario(`${mode} / ${scenario}`);
@@ -291,7 +292,7 @@ try {
 
       scenario = 'empty ledger'; diagnostics.scenario(`${mode} / ${scenario}`);
       await fixture([]);
-      await totals(['₩0', '$0.00']);
+      await totals(['₩0', '₩0', '$0.00', '']);
       assert.equal(await text('#expenses .remark'), '아직 기록된 경비가 없습니다.');
       assert.equal(await text('#categorySummary'), '아직 카테고리별 내역이 없습니다.');
       await csv([]);
@@ -301,6 +302,8 @@ try {
         expense('invalid-date','잘못된 날짜',10,'USD','2027-02-30'),
         expense('dated','날짜 있음',10,'USD','2027-02-28')
       ]);
+      await totals(['₩39,765', '₩0', '$30.00', '(₩39,765)']);
+      assert.deepEqual(await page.locator('#categorySummary .category-total b').allTextContents(), ['₩39,765 ($30.00)']);
       const editDate=page.locator('#expenseEditDate');
       for(const id of ['undated','invalid-date','dated']){
         const date=id==='dated'?'2027-02-28':'';
@@ -338,7 +341,7 @@ try {
       assert.equal(await autoEntryBtn.isVisible(),false);
       await activate(page.locator('#addExpense'));
       assert.deepEqual((await saved()).map(({amountKrw,amountUsd,amountSource,appliedExchangeRate})=>({amountKrw,amountUsd,amountSource,appliedExchangeRate})),[{amountKrw:14000,amountUsd:null,amountSource:'krw',appliedExchangeRate:null}]);
-      await totals(['₩14,000','$0.00']);
+      await totals(['₩14,000','₩14,000','$0.00','']);
       assert.deepEqual(await page.locator('#expenses .expense-amount').allTextContents(),['₩14,000']);
       assert.deepEqual(await page.locator('#categorySummary .category-total b').allTextContents(),['₩14,000']);
       await csv([`"${await page.locator('#expenseDate').inputValue()}","원화 단독","식비","14000","","",""`]);
@@ -370,10 +373,11 @@ try {
       assert.equal(await krw.inputValue(),'');assert.equal(await usd.inputValue(),'');
       // USD first, then clear KRW and manually type actual billed KRW.
       await page.locator('#expenseName').fill('실제 결제');await usd.fill('10');await krw.fill('');assert.equal(await krw.inputValue(),'');await krw.fill('14500');await activate(page.locator('#addExpense'));
-      await totals(['₩42,500','$20.00']);
+      await totals(['₩42,500','₩14,000','$20.00','(₩28,500)']);
+      assert.deepEqual(await page.locator('#categorySummary .category-total b').allTextContents(),['₩42,500 (달러 $20.00 포함)']);
       assert.equal((await saved())[2].amountSource,'both');
       assert.equal(await page.locator('#expenses .expense').nth(2).locator('small').count(),0);
-      await settings(1500);await totals(['₩42,500','$20.00']);
+      await settings(1500);await totals(['₩42,500','₩14,000','$20.00','(₩28,500)']);
       // Editing name-only on USD auto item preserves its original rate; editing USD recalculates with current rate.
       await activate(page.locator('[data-edit-expense]').nth(1));
       assert.equal(await page.locator('#expenseEditKrw').inputValue(),'14000');
@@ -403,8 +407,10 @@ try {
       await page.locator('#expenseEditUsd').fill('10');assert.equal(await page.locator('#expenseEditKrw').inputValue(),'14500');
       await activate(page.locator('#expenseEditSave'));
       assert.equal((await saved())[2].amountSource,'both');
-      // 1-A preservation: existing schema-6 KRW entry with numeric amountUsd survives name-only edit and can clear USD smoothly.
+      // 1-A preservation: existing schema-6 KRW entry with numeric amountUsd survives name-only edit, hides quote in list/totals, and can clear USD smoothly.
       await page.evaluate(()=>{const api=window.__ledgerTest,s=api.captureState();s.expenses.push({id:'legacy-krw-auto',name:'기존 원화 자동',date:'2027-03-05',categoryId:'food',amountKrw:14000,amountUsd:10,amountSource:'krw',appliedExchangeRate:1400});api.applyState(api.normalizeState(s));});
+      await totals(['₩59,000','₩28,000','$21.00','(₩31,000)']);
+      assert.equal(await page.locator('[data-expense-id="legacy-krw-auto"] .expense-amount').textContent(),'₩14,000');
       await activate(page.locator('[data-edit-expense="legacy-krw-auto"]'));
       assert.equal(await page.locator('#expenseEditUsd').inputValue(),'10');
       assert.equal(await text('#expenseEditUsdHint'),'수동 환율로 자동 계산');
@@ -446,6 +452,8 @@ try {
       await editDate.fill('');await activate(page.locator('#expenseEditSave'));
       const exportedExpenses=await saved();assert.equal(exportedExpenses[0].date,'');
       const renderedAmounts=await page.locator('.expense-amount').allTextContents();
+      const exportedRate=await page.locator('#exchangeRate').inputValue();
+      assert.equal(exportedRate,'1800');
       for(const kind of ['editable','readonly']){
         const pending=page.waitForEvent('download');
         await page.evaluate(kind=>kind==='editable'?window.__ledgerTest.exportOfflineHtml():window.__ledgerTest.exportStaticHtml(),kind);
@@ -455,6 +463,9 @@ try {
           await artifact.waitForFunction(()=>!document.body.classList.contains('hydrating'));await selectTripTab(artifact,'money');
           assert.deepEqual(await artifact.evaluate(()=>JSON.parse(document.querySelector('#offlineEmbeddedState').textContent).expenses),exportedExpenses);
           await artifact.reload();await artifact.waitForFunction(()=>!document.body.classList.contains('hydrating'));await selectTripTab(artifact,'money');
+        }else{
+          assert.equal(await artifact.locator('#exchangeRate').inputValue(),exportedRate,'Read-only export must display the captured exchange rate');
+          assert.match(await artifact.locator('.exchange-rate-control').innerText(),/1 USD[\s\S]*KRW/);
         }
         assert.deepEqual(await artifact.locator('.expense-amount').allTextContents(),renderedAmounts);
         await artifact.close();

@@ -1,4 +1,4 @@
-function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
+function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
 let timetableActive = false;
 let timetableStart = 0;
 let timetableRange = window.matchMedia('(max-width:620px)').matches ? '1' : 'all';
@@ -140,23 +140,30 @@ let timetableDayScrollTop = 0;
     $('#timetableDetailTiming').textContent=event.time+' · '+(event.zone||timetableZoneName(TRIP_DAYS[event.sourceDay].date))+(event.end===null&&event.start!==null?' · 종료 시각 미정':'')+(event.end>1440?' · 다음 날까지':'')+(event.foreign?' · 시간축과 다른 시간대로, 입력된 원래 시각입니다.':'');
     $('#timetableDetailContent').replaceChildren(card);showDialog($('#timetableDetail'));
   }
+  function syncSelectedDay(dayIndex){
+    const clamped=Math.max(0,Math.min(TRIP_DAYS.length-1,dayIndex));
+    const id='d'+(clamped+1),radio=document.getElementById(id);
+    if(!radio||radio.checked)return;
+    radio.checked=true;
+    syncDaySelection(id);
+  }
   let listenerController=null;
   function initializeTimetable() {
     if(listenerController)return;listenerController=new AbortController();
     $('#listViewBtn').onclick=()=>setScheduleView('list');$('#timetableViewBtn').onclick=()=>setScheduleView('timetable');
     $('#timetableView').addEventListener('click',event=>{
-      const day=event.target.closest('[data-tt-open-day]');if(day){timetableStart=Number(day.dataset.ttOpenDay);timetableRange='1';renderTimetable({resetScroll:true});$('#timetableStart').focus({preventScroll:true});return;}
+      const day=event.target.closest('[data-tt-open-day]');if(day){timetableStart=Number(day.dataset.ttOpenDay);timetableRange='1';syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});$('#timetableStart').focus({preventScroll:true});return;}
       const range=event.target.closest('[data-tt-range]');if(range){timetableRange=range.dataset.ttRange;renderTimetable({resetScroll:true});return;}
       const item=event.target.closest('[data-tt-event]');if(item)openTimetableDetail(item.dataset.ttEvent);
     },{signal:listenerController.signal});
-    $('#timetablePrev').onclick=()=>{timetableStart--;renderTimetable({resetScroll:true});};
-    $('#timetableNext').onclick=()=>{timetableStart++;renderTimetable({resetScroll:true});};
-    $('#timetableStart').onchange=event=>{timetableStart=Number(event.target.value);renderTimetable({resetScroll:true});};
+    $('#timetablePrev').onclick=()=>{timetableStart=Math.max(0,timetableStart-1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
+    $('#timetableNext').onclick=()=>{timetableStart=Math.min(TRIP_DAYS.length-1,timetableStart+1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
+    $('#timetableStart').onchange=event=>{timetableStart=Number(event.target.value);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableDetailClose').onclick=()=>{$('#timetableDetail').hidden=true;};
     window.addEventListener('beforeprint',()=>{$('main').hidden=false;},{signal:listenerController.signal});
     window.addEventListener('afterprint',syncScheduleView,{signal:listenerController.signal});
     window.addEventListener('resize',()=>{if(!timetableActive||timetableRange!=='all')return;cancelAnimationFrame(timetableOverviewResizeFrame);timetableOverviewResizeFrame=requestAnimationFrame(()=>renderTimetable());},{signal:listenerController.signal});
-    document.addEventListener('change',event=>{if(!event.target.matches('.day-radio')||!timetableActive)return;if(/^d\d+$/.test(event.target.id)){timetableStart=Number(event.target.id.slice(1))-1;renderTimetable({resetScroll:true});}},{signal:listenerController.signal});
+    document.addEventListener('change',event=>{if(!event.target.matches('.day-radio')||!timetableActive)return;if(/^d\d+$/.test(event.target.id)){timetableStart=Number(event.target.id.slice(1))-1;if(timetableRange==='all')timetableRange='1';renderTimetable({resetScroll:true});}},{signal:listenerController.signal});
   }
 
 function isTimetableActive(){return timetableActive;}

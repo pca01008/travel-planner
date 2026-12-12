@@ -24,7 +24,7 @@ Source for setup, reuse, testing, deployment, DB health, and troubleshooting. Se
 
 1. Back up current JSON or an old-app offline copy separately. First conversion also retains localStorage `<tripId>_ledger_v5_backup`; browser storage does not replace backup. Root `*_EDITABLE_*.html` exports remain Git-ignored, never committed/deployed.
 2. **Apply server SQL first:** `migrations/20261024_ledger_schema_guard.sql` for existing servers, `supabase_setup.sql` for new ones. RPC retains editor/revision locking and rejects lower-schema saves. No new tables/authorization model.
-3. Deploy the updated existing app and minimally compatible Daylight. Daylight remains schema 5 and blocks editing/PREP saves against schema 6. Shared data may remain old until the new app saves.
+3. Deploy the updated existing app and minimally compatible Daylight. Daylight remains schema 5 and rejects loading and saving schema-6 shared data; travelers on schema-6 trips use the main app. Shared data may remain old until the new app saves.
 4. Check dual amounts, recovery, and old-version restore, then save. Separately verify old open tabs cannot overwrite through full/PREP saves. Distinguish real-server evidence from mocks.
 5. Keep network-first PWA updating. No precache/strategy change means no worker-version bump for this change. Server protection must cover old tabs/cache; preserve drafts before refresh.
 
@@ -276,7 +276,7 @@ git diff --check
 
 Commit/push only within authorization. Verify tracking state/intended remote before claiming a push. Save trip content in the app.
 
-Pages publication uses the Validate workflow: `required` → `pages-build` → main-push-only `deploy`. Checkout/build use the validated SHA; the artifact checker verifies asset bytes and excluded authoring/test paths. Workflow concurrency cancels superseded runs and deploy checks that its SHA is still main. Pages source must be `workflow`; inspect actual source before activation. Work-branch/manual runs cannot publish. `_config.yml` excludes `docs`, `src`, scripts/tests, packages and SQL from HTML deployment; repository access remains. Deploy manifest/PWA scripts/icons/assets with HTML/config. Keep relative install paths; omit manifest `id` so deployment-specific `start_url` identifies the app. Do not add `id: "./"`. Update names/description/Apple title for another trip.
+Pages publication uses the Validate workflow: `required` → `pages-build` → main-push-only `deploy`. Checkout/build use the validated SHA; the artifact checker derives required local assets from both shipped workers and manifests plus `assets/OFL-Pretendard.txt`, verifying exact bytes and excluded authoring/test paths. Workflow concurrency cancels superseded runs and deploy checks that its SHA is still main. Pages source must be `workflow`; inspect actual source before activation. Work-branch/manual runs cannot publish. `_config.yml` excludes `docs`, `src`, scripts/tests, packages and SQL from HTML deployment; repository access remains. Deploy manifest/PWA scripts/icons/assets with HTML/config. Keep relative install paths; omit manifest `id` so deployment-specific `start_url` identifies the app. Do not add `id: "./"`. Update names/description/Apple title for another trip.
 
 Recover by reverting the faulty release on a work branch, validating that candidate, then updating main through the same gate; never bypass validation or roll back live trip data. Branch protection capabilities and local Linux/device gaps remain in the dated evidence.
 
@@ -457,7 +457,7 @@ Rebuild snapshots and screenshots from the current local app with `node docs/ui-
 
 ### Parallel app with actual data
 
-Root keeps existing UI; `/daylight/` shares real documents. See [usage/auth/drafts](USER_GUIDE.md#shared-daylight)/[compatibility](PROJECT_GUIDE.md). Replacing root is a separate decision. Candidate scripts generate/check; main publishes output/legacy compatibility:
+Root keeps existing UI; `/daylight/` was previously published for schema-5 parallel checks (for current schema-6 trips, `/daylight/` rejects loading shared documents and travelers must use the main app). See [usage/auth/drafts](USER_GUIDE.md#shared-daylight)/[compatibility](PROJECT_GUIDE.md). Replacing root is a separate decision. Candidate scripts generate/check; main publishes output/legacy compatibility:
 
 - `node scripts/build-daylight-live.mjs`: regenerate `daylight/` after candidate/config/PWA/assets change; never hand-edit. `daylight-live-source` records LF source hash.
 - `node scripts/check-daylight-live-browser.mjs`: mock shared saves/importance/stay preservation/concurrent-list conflicts using patched baseline `22ecee3`; CI needs full history. No real writes.

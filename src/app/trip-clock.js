@@ -64,9 +64,9 @@ function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATIO
     if(/^d\d+$/.test(target))rememberScheduleDay(target);
   }
 
-let progressTimer=null,worldTimer=null;
-function startTripClocks(){progressTimer=setInterval(updateTripProgress,60*60*1000);worldTimer=setInterval(updateWorldClocks,60*1000);}
-function disposeTripClocks(){clearInterval(progressTimer);clearInterval(worldTimer);}
+let worldTimer=null;
+function startTripClocks(){clearInterval(worldTimer);worldTimer=setInterval(()=>{updateWorldClocks();updateTripProgress();},60*1000);}
+function disposeTripClocks(){clearInterval(worldTimer);worldTimer=null;}
 
 return Object.freeze({dateKeyNumber,zonedDateNumber,updateTripProgress,zonedParts,zonedDateKey,timeZoneOffsetMinutes,updateWorldClocks,selectInitialTab,startTripClocks,disposeTripClocks});
 }

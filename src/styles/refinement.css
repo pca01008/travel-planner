@@ -192,12 +192,20 @@
   .check-group-label{display:flex;align-items:center;gap:8px;margin:6px 2px 0;font-size:12px;font-weight:700;letter-spacing:.01em}
   .checklist label{border-radius:12px;font-size:14px;font-weight:500;line-height:1.45;box-shadow:none}
 
-  /* Ledger: calm totals, compact inline rate bar, mobile collapsible form, category share bars, inline row actions */
-  .money-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 18px 14px}
-  .money-total{min-height:92px;padding:16px 18px;border-radius:14px;box-shadow:none}
+  /* Ledger: single primary total card with breakdown, compact inline rate bar, mobile collapsible form, category share bars, inline row actions */
+  .money-totals{grid-template-columns:minmax(0,1fr);gap:12px;margin:18px 18px 14px}
+  .money-total{display:grid;gap:12px;min-height:0;padding:18px 20px;border-radius:14px;box-shadow:none}
   .money-total:after{display:none}
+  .money-total-head{display:grid;gap:4px;min-width:0}
   .money-total small{font-size:12px;font-weight:600;letter-spacing:.02em}
-  .money-total strong{min-width:0;margin-top:6px;font-size:clamp(22px,3.6vw,28px);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .money-total strong{min-width:0;margin-top:0;font-size:clamp(24px,3.8vw,30px);font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .money-total-breakdown{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;padding-top:12px;border-top:1px solid var(--total-divider);color:var(--total-label);font-size:13px;line-height:1.45;font-variant-numeric:tabular-nums}
+  .money-total-part{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;min-width:0;overflow-wrap:anywhere}
+  .money-total-base-label,.money-total-quote-label{color:var(--total-label);font-weight:500}
+  .money-total-part b{color:var(--total-text);font-size:14px;font-weight:700;overflow-wrap:anywhere}
+  .money-total-equiv{color:var(--total-label);font-size:12px;font-weight:500;overflow-wrap:anywhere}
+  .money-total-equiv:empty{display:none}
+  .money-total-plus{color:var(--total-label);font-weight:700}
   .exchange-rate{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 18px 14px;padding:10px 14px;border-radius:12px;box-shadow:none}
   .exchange-rate-icon{width:30px;height:30px;border-radius:8px;font-size:14px;font-weight:700}
   .exchange-rate-heading strong{font-size:13px;font-weight:600}
@@ -325,7 +333,10 @@
     .day-add-row-btn{width:calc(100% - 16px);margin:8px 8px 16px}
 
     .money-totals{margin:10px 12px;gap:8px}
-    .money-total{min-height:76px;padding:12px}
+    .money-total{gap:10px;min-height:0;padding:14px 15px}
+    .money-total strong{font-size:24px}
+    .money-total-breakdown{gap:4px 8px;padding-top:10px;font-size:12px}
+    .money-total-part b{font-size:13px}
     .exchange-rate{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px;margin:0 12px 10px;padding:10px 12px}
     .exchange-rate-heading{grid-column:1;grid-row:1;min-width:0}
     .exchange-rate-heading strong{white-space:nowrap}
@@ -349,6 +360,6 @@
     #toolsMenu{left:12px;right:12px;width:auto}
   }
   @media(forced-colors:active){#themeMenu input:checked{appearance:auto}.bottom-nav button[aria-current]{outline:2px solid Highlight}}
-  @media print{body{padding-left:0;padding-bottom:0}.bottom-nav,#expenseCsvExport,.tools-choice,.day-add-row-btn,.exchange-rate-settings-btn{display:none}}
+  @media print{body{padding-left:0;padding-bottom:0}.bottom-nav,#expenseCsvExport,.tools-choice,.day-add-row-btn,.exchange-rate-settings-btn{display:none}.money-total{border:1px solid var(--line)}.money-total,.money-total *{background:none;color:var(--ink)}.money-total-breakdown{border-top-color:var(--line)}}
   html[data-artifact-type="readonly"] body{padding-bottom:0}
 }

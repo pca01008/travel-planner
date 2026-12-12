@@ -108,7 +108,7 @@ input:disabled,select:disabled{opacity:.7}
 @media print{
   .theme-toolbar{display:none}
   html,body{background:#fff}
-  header,header *,.money-total,.money-total:nth-child(2),.money-total strong,.money-total small{background:none;color:var(--ink);box-shadow:none;text-shadow:none;backdrop-filter:none}
+  header,header *,.money-total,.money-total *{background:none;color:var(--ink);box-shadow:none;text-shadow:none;backdrop-filter:none}
   header:before,header:after,.money-total:after{display:none}
   .panel,.timeline-row>.card{box-shadow:none}
 }

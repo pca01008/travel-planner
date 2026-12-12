@@ -28,9 +28,7 @@ These instructions describe this branch's existing-app refinement. See the [impl
 
 <a id="shared-daylight"></a>
 
-The [existing app](https://pca01008.github.io/us-west-2027-trip/) and [Daylight](https://pca01008.github.io/us-west-2027-trip/daylight/) share actual trip data and editor accounts. Saved itineraries, checks, expenses, and photos appear in both. Unsaved drafts and display preferences are separate. Authentication is shared in the same browser, so signing out of one affects the other.
-
-Before first using both, close browser/installed-app windows and reopen online. The existing app also needs the metadata-preserving update. Resolve concurrent edits by checking the latest document and saving again. `ui-preview` examples do not connect to actual data.
+Use the [main app](https://pca01008.github.io/us-west-2027-trip/) for the current trip. The active trip uses schema 6, while paused [Daylight](https://pca01008.github.io/us-west-2027-trip/daylight/) remains pinned to schema 5 and rejects loading or editing schema-6 shared documents (showing only a refresh notice). Unsaved drafts and display preferences are separate; same-browser authentication is shared, so signing out of one affects the other. `ui-preview` examples do not connect to actual data.
 
 Viewing requires no login; editing requires a designated Supabase editor account. Login distinguishes password errors from server connection failures. Retry later after connection failures; failed login does not delete drafts.
 
@@ -55,7 +53,7 @@ Start editing enables itinerary edits. Finishing with changes offers Save and ex
 
 If someone saves first, compare the latest document and draft before reapplying. Drafts are not backups across devices. Save important changes or export an offline working copy.
 
-Draft-storage failure means recent edits may exist only in the current tab. Save to the server or export before refreshing/closing. Editing again retries storage after the issue is resolved; refresh recovers only the last successfully stored draft. Draft-deletion failure prevents discard and discard/sign-out from completing: check storage and retry. Server saving may succeed while old local-draft cleanup fails. Offline saves do not report success when browser storage fails; Export can still retain the current content in a file.
+Draft-storage failure means recent edits may exist only in the current tab. Save to the server or export before refreshing/closing. Editing again retries storage after the issue is resolved; refresh recovers only the last successfully stored draft. Draft-deletion failure prevents discard and discard/sign-out from completing: check storage and retry. Server saving may succeed while old local-draft cleanup fails. Offline saves do not report success when browser storage or file export fails or is canceled; the local draft and Save remain available to retry, and Export can still retain the current content in a file.
 
 ## PREP checklist
 
@@ -77,7 +75,7 @@ Draft-storage failure means recent edits may exist only in the current tab. Save
 
 ## Timetable
 
-- Timetable is a read-only date-by-time view of the loaded itinerary. Desktop defaults to All days; mobile to One day. Date navigation works in One day and retains its date after visiting All days. Selecting an event opens its original description, cautions, photos, and maps.
+- Timetable is a read-only date-by-time view of the loaded itinerary. Desktop defaults to All days; mobile to One day. Date navigation in One day synchronizes the selected date tab, daily list, and editing destination; choosing a date tab while in All days opens that day in One day. Selecting an event opens its original description, cautions, photos, and maps.
 - All days shows every date column and a fixed left time axis with readable horizontally scrollable columns across desktop and mobile. Names/times remain visible. Unspecified, all-day, and other-zone events appear above with sample names/counts. During active travel, today's column is highlighted and a live local-time line (**현재 HH:MM**) marks the current destination time. Select events for details or date headings for One day.
 - Dashed cards have start-only times; no duration is inferred. Only explicit ranges such as `09:00~11:00` scale with duration. Overlaps appear side by side; overnight ranges continue on the next date.
 - Morning, unspecified, all-day, and non-destination-zone events such as KST stay above the grid with original labels. Automatic title/tag categories refresh on opening: sightseeing green, food orange, transport blue, accommodation/rest purple, other gray. Generic titles or bare place names may remain Other. One day summarizes registered check-in/stays and transport; missing transport duration is unspecified.
@@ -106,8 +104,9 @@ The current trip uses KRW/USD. Other trips may show a different configured pair;
 - New expenses default to today. Editing an undated expense keeps its date blank until you choose one. Clearing a date marks the expense as undated.
 - Move an expense with its up/down buttons. Keyboard focus follows the expense and switches direction at the first or last row. After deletion, focus moves to the nearest remaining expense or the new expense field.
 - Ledger settings manages the manual rate and categories. Rate edits apply only with Apply and close (also Enter/Esc). Invalid input keeps the dialog open with a field error; correct it or use Revert rate to restore the current rate. Category deletion moves its expenses to Deleted category. Empty category names or expense descriptions in editing dialogs show an error beside the input; correct the field and apply again.
-- KRW totals sum every expense's KRW amount (total trip spending). USD totals sum only expenses with a recorded USD amount; KRW-only entries are excluded from the USD total. Category totals follow the same rule and omit parentheses when a category has no USD entries. Budget controls and expense filters are absent.
-- Expense rows and category totals display KRW alone for KRW-only items, or KRW (USD) with the second amount in teal when USD is present. Currency symbols and parentheses distinguish amounts in both themes and print; automatic-calculation labels remain beside the relevant amount.
+- The ledger summary shows one base-currency (KRW) total-spending card with a breakdown below it: base-only payments (`krw`) plus quote-currency payments (`usd` and manual `both`, showing the quote total and its base equivalent). Earlier KRW entries that retain an auto-calculated USD value count as KRW payments in totals and lists while preserving their stored USD value for CSV and name-only edits. Budget controls and expense filters are absent.
+- Category totals follow the same rule: base-only categories display KRW alone, quote-only categories display `KRW (USD)`, and mixed categories display `KRW (달러 USD 포함)` (using the configured quote currency label) so subset inclusion is explicit.
+- Expense rows display KRW alone for KRW-paid items (`krw`), and `KRW (USD)` with the quote amount in teal for USD/manual-pair items (`usd`/`both`), keeping automatic-calculation labels beside calculated KRW amounts. Currency symbols and parentheses distinguish amounts in both themes and print.
 - CSV exports all entries, including unsaved changes, in screen order. Columns: date, description, category, KRW amount, USD amount, calculated currency, applied exchange rate. USD amount, calculated currency, and applied rate are empty for KRW-only items; the last two are empty for manual pairs. Empty ledgers export headers only.
 - Rates affect **new calculations only**. Added amounts stay fixed. Editing name/date/category preserves amounts (including earlier saved KRW entries with auto-calculated USD) and the applied rate; editing amounts uses the current rule and rate. If the entry changes remotely during editing, cancel and inspect the latest entry.
 - Remote rate changes update only automatic KRW results (or empty-KRW fallback previews) in unadded input; manual entries remain unchanged.

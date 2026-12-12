@@ -38,7 +38,7 @@
   --total-primary-bg:linear-gradient(135deg,#192f50,#294d71);
   --total-secondary-bg:linear-gradient(135deg,#235668,#347b83);
   --ledger-base:var(--heading-ink);--ledger-quote:#235e68;
-  --total-label:#d4e0ec;--total-text:#ffffff;
+  --total-label:#d4e0ec;--total-text:#ffffff;--total-divider:rgba(255,255,255,.18);
   /* Timetable category roles, independent of primary action/status roles. */
   --activity-line:#31735d;--activity-bg:#eef7f1;--activity-ink:#285b49;
   --food-line:#ad5a2d;--food-bg:#fff3e9;--food-ink:#85421f;
