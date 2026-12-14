@@ -7,7 +7,7 @@ function createCurrencyPolicy(CONFIG) {
     const codes=[pair.base,pair.quote];
     if(codes.some(code=>!Intl.supportedValuesOf('currency').includes(code))||codes[0]===codes[1])throw new Error('서로 다른 올바른 통화 코드를 설정해 주세요.');
     if(Number(config.schemaVersion)<7&&(codes[0]!=='KRW'||codes[1]!=='USD'))throw new Error('다른 통화는 새 여행의 schemaVersion 7 설정을 사용해 주세요.');
-    const labels={KRW:'원화',USD:'달러',JPY:'엔화',EUR:'유로',GBP:'파운드',CNY:'위안'};
+    const labels={KRW:'원화',USD:'달러',JPY:'엔화',EUR:'유로',GBP:'파운드',CNY:'위안',IDR:'루피아'};
     return Object.fromEntries(codes.map((code,index)=>{
       const formatter=new Intl.NumberFormat('en-US',{style:'currency',currency:code});
       const digits=formatter.resolvedOptions().maximumFractionDigits;

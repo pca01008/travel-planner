@@ -1,6 +1,10 @@
-# US West 2027 Trip
+# Travel Planner (Multi-Trip)
 
-A shared travel web app for Las Vegas and Los Angeles, January 21–31, 2027. View the itinerary, PREP checklist, expenses, and photos; designated editors can make changes.
+A single-source shared travel web app publishing multiple independent trips from one repository:
+- **US West 2027** (`us-west-2027/`, schema 6, KRW/USD): Las Vegas and Los Angeles, January 21–31, 2027.
+- **Bali 2027** (`bali-2027/`, schema 7, KRW/IDR): Ubud and Uluwatu, October 2–7, 2027 (provisional dates).
+
+The root page (`index.html`) serves a lightweight trip selector hub. Each trip has its own itinerary, PREP checklist, dual-currency ledger, photos, color palette, and standalone PWA installation. Viewers need no login; designated editors can make changes.
 
 Work now focuses on the existing app. Further Daylight development and production migration are on hold. See the [refinement plan](docs/LEGACY_UI_REFINEMENT_PLAN.md) and [implementation and validation record](docs/archive/2026-10-24-legacy-ui-refinement.md).
 
@@ -10,7 +14,7 @@ Work now focuses on the existing app. Further Daylight development and productio
 |---|---|
 | Itinerary, timetable, PREP, ledger, draft recovery, installation, exports | [User guide](docs/USER_GUIDE.md) |
 | Architecture, data, saving, permissions, SQL, source map, palette, typography | [Project guide](docs/PROJECT_GUIDE.md) · [Source map](docs/PROJECT_GUIDE.md#source-modules) · [Color roles](docs/PROJECT_GUIDE.md#color-palette) · [Typography](docs/PROJECT_GUIDE.md#typography) |
-| Setup, new trips, testing, deployment, local AI itinerary CLI, DB checks | [Operations guide](docs/OPERATIONS.md) · [New trips](docs/OPERATIONS.md#new-trip) · [Validation](docs/OPERATIONS.md#validation) · [AI itinerary CLI](docs/OPERATIONS.md#ai-itinerary-cli) |
+| Setup, new trips, testing, deployment, local AI itinerary CLI, DB checks | [Operations guide](docs/OPERATIONS.md) · [New trips](docs/OPERATIONS.md#new-trip) · [Multi-trip rollout](docs/MULTI_TRIP_ROLLOUT.md) · [Validation](docs/OPERATIONS.md#validation) · [AI itinerary CLI](docs/OPERATIONS.md#ai-itinerary-cli) |
 | Latest project review and resolution status | [2026-12-12 project review](docs/archive/2026-12-12-project-review.md) |
 | Remaining manual and environment validation items | [Validation TODO](docs/VALIDATION_TODO.md) |
 | Separate research from website files | [Directory guide](docs/DIRECTORY_PLAN.md) |
@@ -46,7 +50,7 @@ Trip data: browser ↔ Supabase Database / Auth / Storage / Realtime
 Unsaved drafts: IndexedDB in the current browser
 ```
 
-- `src/` owns editable app and trip sources. `npm run build` generates `index.html` and `trip-config.js`; commit both source and output. See the [source map](docs/PROJECT_GUIDE.md#source-modules).
+- `src/` owns editable shared app code, hub template, per-trip palettes, and per-trip configurations. `npm run build` generates the root hub `index.html` and each trip directory (`us-west-2027/`, `bali-2027/`, etc.); commit both source and output. See the [source map](docs/PROJECT_GUIDE.md#source-modules).
 - The Supabase document for the same `tripId` takes precedence over defaults.
 - Git push deploys code; saving in the app updates trip data.
 - SQL, Edge Functions, and external scheduled jobs require separate application or deployment.
@@ -55,15 +59,16 @@ Unsaved drafts: IndexedDB in the current browser
 
 | File or directory | Purpose |
 |---|---|
-| `src/`, `scripts/build-app.mjs` | Editable app modules, palette, trip settings/itinerary, deterministic build |
-| `index.html` | Generated standalone app: itinerary, PREP, ledger |
-| `trip-config.js`, `trip-config.template.js` | Generated current configuration and new-trip starting point |
-| `supabase_setup.sql`, `register_trip.sql` | Server structure and trip/editor registration |
+| `src/`, `scripts/build-app.mjs` | Editable shared app modules, trip registry (`src/trips/registry.mjs`), palettes, hub template, deterministic multi-trip build |
+| `index.html` | Generated root trip-selector hub |
+| `<slug>/index.html`, `<slug>/trip-config.js` | Generated standalone trip app and trip configuration (`us-west-2027/`, `bali-2027/`) |
+| `<slug>/pwa.js`, `<slug>/sw.js`, `<slug>/manifest.webmanifest`, `<slug>/icons/` | Generated per-trip PWA installation and directory-scoped offline cache |
+| `trip-config.template.js` | Schema-7 new-trip configuration template |
+| `supabase_setup.sql`, `register_trip.sql` | Shared server schema and per-trip editor registration |
 | `migrations/`, `supabase/` | DB changes and health function |
-| `pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/` | Installed app and caching |
-| `assets/` | Accommodation photos and map captures |
+| `assets/`, `<slug>/assets/` | Shared UI font (`PretendardVariable-1.3.9.woff2`) and per-trip static photos/maps |
 | `scripts/`, `tests/`, `.github/workflows/validate.yml` | Automated validation |
-| `test.html`, `test2.html` | Header previews during and after travel |
+| `test.html`, `test2.html` | Header previews during and after US West travel |
 
 ## Getting started
 

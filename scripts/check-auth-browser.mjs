@@ -14,7 +14,8 @@ import { readBrowserFixture } from './browser-fixtures.mjs';
 const diagnostics = await createBrowserDiagnostics('auth');
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
 const root = new URL('../', import.meta.url);
-const source = await readFile(new URL('index.html', root), 'utf8');
+const tripRoot = new URL('../us-west-2027/', import.meta.url);
+const source = await readFile(new URL('index.html', tripRoot), 'utf8');
 const sdkPackage = JSON.parse(await readFile(new URL('node_modules/@supabase/supabase-js/package.json', root), 'utf8'));
 const sdkURL = source.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"\s]+/)[0];
 assert.ok(sdkURL.endsWith('@' + sdkPackage.version), 'Auth fixture must use the deployed SDK version');
@@ -72,7 +73,7 @@ const server = createServer(async (req, res) => {
     }
     const file = url.pathname.slice(1) || 'index.html';
     if (!/^(index\.html|trip-config\.js|(?:icons|assets)\/[\w.-]+)$/.test(file)) { res.writeHead(404).end(); return; }
-    let content = await readBrowserFixture(new URL(file, root));
+    let content = await readBrowserFixture(new URL(file, tripRoot));
     if (file === 'trip-config.js') content += `\nObject.assign(window.TRIP_CONFIG,{editorEmail:'${email}',cacheNamespace:'auth_fixture',supabase:{url:location.origin,publishableKey:'sb_publishable_test'}});`;
     if (file === 'index.html') content = injectBrowserFixture(source
       .replace(/<script id="pwaRegistration"[^>]*><\/script>/, '')

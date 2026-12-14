@@ -6,10 +6,18 @@ import { parseEnv } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { buildJob, jobSummary } from './configure-db-health-cron.mjs';
 
+async function readPublicConfig(root) {
+  for (const relative of ['us-west-2027/trip-config.js', 'trip-config.js']) {
+    try { return await readFile(path.join(root, relative), 'utf8'); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  throw new Error('trip-config.js not found');
+}
+
 export async function prepareHealthSecrets(root) {
   const context = { window: {} };
   vm.createContext(context);
-  vm.runInContext(await readFile(path.join(root, 'trip-config.js'), 'utf8'), context, { timeout: 1_000 });
+  vm.runInContext(await readPublicConfig(root), context, { timeout: 1_000 });
   const config = context.window.TRIP_CONFIG?.supabase;
   if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/.test(config?.url ?? '') ||
       !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config?.publishableKey ?? '')) {

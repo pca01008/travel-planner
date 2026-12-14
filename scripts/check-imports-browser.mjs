@@ -12,7 +12,8 @@ import { readBrowserFixture } from './browser-fixtures.mjs';
 const diagnostics = await createBrowserDiagnostics('imports');
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
 const root = new URL('../', import.meta.url);
-const source = await readFile(process.env.IMPORTS_FIXTURE_HTML || new URL('index.html', root), 'utf8');
+const tripRoot = new URL('../us-west-2027/', import.meta.url);
+const source = await readFile(process.env.IMPORTS_FIXTURE_HTML || new URL('index.html', tripRoot), 'utf8');
 const legacy = JSON.parse(await readFile(new URL('tests/fixtures/import-v4.json', root), 'utf8'));
 let row, saves, reads;
 const readPlans=[];
@@ -44,7 +45,7 @@ const server = createServer(async (req, res) => {
     }
     const file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
     if (!/^(index\.html|trip-config\.js|(?:assets|icons)\/[\w.-]+)$/.test(file)) { res.writeHead(404).end();return; }
-    let body=await readBrowserFixture(new URL(file,root));
+    let body=await readBrowserFixture(new URL(file,tripRoot));
     if(file==='index.html') body=injectBrowserFixture(source
       .replace(/<script id="pwaRegistration"[^>]*><\/script>/,'')
       .replace(/<script src="[^"]*supabase[^"]*"[^>]*><\/script>/,stub), 'window.__importTest={captureState,normalizeState,stateSummary,buildDiff,embedPhotos,migratePublishedState,applyImportSnapshot,applyImportedDraft,recordHistory,moveHistory,flushDraftPersistence,readDraftRecord,handleExternalSignOut,setEditorSession,snapshot:()=>documentSession.snapshot(),isApplying:()=>documentAdapter.isApplying(),pending:()=>pendingImportSnapshot()};');

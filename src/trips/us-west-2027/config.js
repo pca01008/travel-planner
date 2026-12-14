@@ -1,8 +1,8 @@
 /*
  * 여행별 설정 파일
  *
- * Editable trip settings. Initial events are in src/trip/days.js.
- * For a new trip, copy trip-config.template.js here and run npm run build.
+ * Editable trip settings. Initial events are in src/trips/us-west-2027/days.js.
+ * Register additional trips in src/trips/registry.mjs and run npm run build.
  */
 window.TRIP_CONFIG = {
   schemaVersion: 6,
@@ -71,5 +71,5 @@ window.TRIP_CONFIG = {
       { id: 'deleted', name: '삭제된 카테고리', icon: '🗑️', system: true }
     ]
   },
-// @include trip/days.js
+// @include trips/us-west-2027/days.js
 };

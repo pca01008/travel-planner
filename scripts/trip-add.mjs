@@ -8,28 +8,39 @@ import { runEditorHelper } from './trip-add-editor.mjs';
 import { printItineraryResult, publishItinerary } from './trip-add-publish.mjs';
 import { createRequestAttempts } from './trip-add-attempts.mjs';
 
+import { DEFAULT_TRIP_SLUG, findTrip } from '../src/trips/registry.mjs';
+
 const root = new URL('../', import.meta.url);
-const configUrl = new URL('trip-config.js', root);
 const timeUrl = new URL('src/app/timetable-core.js', root);
 const usage = [
-  'npm run trip:add -- --date YYYY-MM-DD --title "제목" --request-id UUID',
+  'npm run trip:connect [-- --trip <slug>]',
+  'npm run trip:add -- [--trip <slug>] --date YYYY-MM-DD --title "제목" --request-id UUID',
   '  [--start HH:MM [--end HH:MM] | --label "미정"] [--zone "PST"] [--detail "메모"] [--apply]'
 ].join('\n');
 
-export async function loadTripConfiguration() {
+export async function loadTripConfiguration(slug = DEFAULT_TRIP_SLUG) {
+  const trip = findTrip(slug);
+  const configUrl = new URL(`${trip.slug}/trip-config.js`, root);
   const context = { window: {} };
   vm.runInNewContext(await readFile(configUrl, 'utf8'), context, { filename: fileURLToPath(configUrl), timeout: 1000 });
   const config = context.window.TRIP_CONFIG;
+  const schemaVersion = Number(config?.schemaVersion);
+  const currencies = config?.ledger?.currencies || (schemaVersion === 6 ? { base: 'KRW', quote: 'USD' } : null);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config?.tripId ?? '') ||
-      config.schemaVersion !== 6 || !Array.isArray(config.days) ||
+      ![6, 7].includes(schemaVersion) ||
+      (schemaVersion === 7 && (!currencies?.base || !currencies?.quote || currencies.base === currencies.quote)) ||
+      !Array.isArray(config.days) ||
       !config.days.length || !config.days.every(day => /^\d{4}-\d{2}-\d{2}$/.test(day.date)) ||
       new Set(config.days.map(day => day.date)).size !== config.days.length ||
       !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(config.supabase?.url ?? '') ||
       !/^sb_publishable_[\w-]+$/.test(config.supabase?.publishableKey ?? '')) {
-    throw new Error('trip-config.js에서 스키마 6 여행과 Supabase 공개 설정을 확인해 주세요.');
+    throw new Error(`${trip.slug}/trip-config.js에서 스키마 6/7 여행과 Supabase 공개 설정을 확인해 주세요.`);
   }
   return {
+    slug: trip.slug,
     tripId: config.tripId,
+    schemaVersion,
+    currencies: currencies ? { base: currencies.base, quote: currencies.quote } : null,
     dates: Array.from(config.days, day => day.date),
     editorEmail: config.editorEmail,
     origin: new URL(config.supabase.url).origin,
@@ -44,7 +55,7 @@ const timeCore = vm.runInNewContext(
 
 export function parseRequest(args, dates) {
   const options = Object.fromEntries(
-    ['date', 'title', 'detail', 'start', 'end', 'label', 'zone', 'request-id'].map(name => [name, { type: 'string' }])
+    ['trip', 'date', 'title', 'detail', 'start', 'end', 'label', 'zone', 'request-id'].map(name => [name, { type: 'string' }])
   );
   let values;
   try {
@@ -138,7 +149,7 @@ export function createTripApi(settings, { fetcher = fetch, accessToken } = {}) {
         select: 'content,revision,updated_at', trip_id: 'eq.' + settings.tripId
       });
       if (!Array.isArray(rows) || rows.length > 1) throw new Error('여행 공유본 조회 결과가 올바르지 않습니다.');
-      return validatePublished(rows[0]);
+      return validatePublished(rows[0], settings.schemaVersion ?? 6, settings.currencies ?? null);
     },
     save(content, revision, note) {
       if (!accessToken) throw new Error('일정 저장에는 편집자 세션이 필요합니다.');
@@ -170,15 +181,38 @@ export function createTripApi(settings, { fetcher = fetch, accessToken } = {}) {
   };
 }
 
-export function validatePublished(document) {
+export function validatePublished(document, expectedSchema = 6, expectedCurrencies = null) {
   if (!document || typeof document.content?.html !== 'string' || !document.content.html.trim() ||
       !Number.isSafeInteger(document.revision) || document.revision < 1) {
     throw new Error('여행 공유본이 없습니다. 웹 편집기에서 먼저 일정을 저장해 주세요.');
   }
-  if (document.content.schemaVersion !== 6) {
-    throw new Error('스키마 6 공유본이 필요합니다. 웹 편집기에서 공유본의 버전을 확인해 주세요.');
+  if (![6, 7].includes(document.content.schemaVersion) || document.content.schemaVersion !== expectedSchema) {
+    throw new Error(`스키마 ${expectedSchema} 공유본이 필요합니다. 웹 편집기에서 공유본의 버전을 확인해 주세요.`);
+  }
+  if (expectedSchema >= 7 && expectedCurrencies) {
+    const codes = document.content.currencyCodes;
+    if (!codes || codes.base !== expectedCurrencies.base || codes.quote !== expectedCurrencies.quote) {
+      throw new Error('공유본의 통화 설정이 여행 설정과 다릅니다. 웹 편집기에서 확인해 주세요.');
+    }
   }
   return document;
+}
+
+function extractTripSlug(args) {
+  let slug = DEFAULT_TRIP_SLUG;
+  const rest = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === '--trip') {
+      if (i + 1 >= args.length) throw new Error('--trip 뒤에 여행 경로명을 입력해 주세요.\n' + usage);
+      slug = args[++i];
+    } else if (arg.startsWith('--trip=')) {
+      slug = arg.slice('--trip='.length);
+    } else {
+      rest.push(arg);
+    }
+  }
+  return { slug, rest };
 }
 
 async function main(args) {
@@ -186,13 +220,14 @@ async function main(args) {
     console.log(usage);
     return;
   }
-  const settings = await loadTripConfiguration();
-  if (args.length === 1 && args[0] === '--connect') {
+  const { slug, rest } = extractTripSlug(args);
+  const settings = await loadTripConfiguration(slug);
+  if (rest.length === 1 && rest[0] === '--connect') {
     await runEditorHelper(settings, 'Connect');
     console.log(settings.tripId + ' · 편집자 연결 확인');
     return;
   }
-  const event = parseRequest(args, settings.dates);
+  const event = parseRequest(rest, settings.dates);
   const { readPublished } = createTripApi(settings);
   if (event.apply) {
     const result = await publishItinerary({

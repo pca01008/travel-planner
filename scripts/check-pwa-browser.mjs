@@ -13,9 +13,10 @@ import { readBrowserFixture } from './browser-fixtures.mjs';
 const diagnostics = await createBrowserDiagnostics('pwa');
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
 const root = new URL('../', import.meta.url);
+const tripRoot = new URL('../us-west-2027/', import.meta.url);
 // npm ci supplies the same SDK version locally. jsDelivr may reformat its UMD
 // response, so only this fixture gets an integrity hash for the local bytes.
-const htmlSource = await readFile(new URL('index.html', root), 'utf8');
+const htmlSource = await readFile(new URL('index.html', tripRoot), 'utf8');
 const sdkURL = htmlSource.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"\s]+/)[0];
 const sdkIntegrity = htmlSource.match(/integrity="(sha384-[^"]+)"/)[1];
 const sdkPackage = JSON.parse(await readFile(new URL('node_modules/@supabase/supabase-js/package.json', root), 'utf8'));
@@ -41,7 +42,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(404); res.end(); return;
   }
   try {
-    let body = await readBrowserFixture(new URL(relative, root));
+    let body = await readBrowserFixture(new URL(relative, tripRoot));
     if (relative === 'index.html' || relative === 'sw.js') body = Buffer.from(body.toString()
       .replaceAll(sdkURL, `http://127.0.0.1:${server.address().port}/fixture-supabase.js`)
       .replaceAll(sdkIntegrity, localIntegrity));

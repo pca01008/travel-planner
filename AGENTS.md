@@ -48,6 +48,6 @@ For one user-authorized addition, follow the [local CLI workflow](docs/OPERATION
 
 ## Generated app sources
 
-- Search and edit `src/`, not generated `index.html` or `trip-config.js`. The source map is in `docs/PROJECT_GUIDE.md#source-modules`.
+- Search and edit `src/`, not generated root `index.html` or `<slug>/` outputs (`index.html`, `trip-config.js`, `manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/`, `assets/`). The source map is in `docs/PROJECT_GUIDE.md#source-modules`.
 - Run `npm run build` after source edits and commit source plus output. `npm test` rejects stale generated files.
-- Keep the current trip on schema 6/KRW/USD. Use a fresh trip ID/cache and the schema-7 template for another currency pair; never relabel existing expenses.
+- Keep `us-west-2027` on schema 6/KRW/USD. Use a fresh `slug`/`tripId`/`cacheNamespace` and schema 7 for another currency pair; never relabel existing expenses.

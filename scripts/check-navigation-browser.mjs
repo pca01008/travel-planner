@@ -10,7 +10,7 @@ import { createBrowserDiagnostics } from './browser-diagnostics.mjs';
 const playwright = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
 const engine = process.env.TRIP_BROWSER_ENGINE || 'chromium';
 assert.ok(['chromium', 'firefox', 'webkit'].includes(engine), `Unsupported browser: ${engine}`);
-const root = new URL('../', import.meta.url);
+const root = new URL('../us-west-2027/', import.meta.url);
 const diagnostics = await createBrowserDiagnostics(`navigation-${engine}`);
 const output = diagnostics.output;
 await mkdir(output, { recursive: true });

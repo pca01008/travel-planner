@@ -28,7 +28,7 @@ These instructions describe this branch's existing-app refinement. See the [impl
 
 <a id="shared-daylight"></a>
 
-Use the [main app](https://pca01008.github.io/us-west-2027-trip/) for the current trip. The active trip uses schema 6, while paused [Daylight](https://pca01008.github.io/us-west-2027-trip/daylight/) remains pinned to schema 5 and rejects loading or editing schema-6 shared documents (showing only a refresh notice). Unsaved drafts and display preferences are separate; same-browser authentication is shared, so signing out of one affects the other. `ui-preview` examples do not connect to actual data.
+Use the [US West app](https://pca01008.github.io/travel-planner/us-west-2027/) for the US West trip (schema 6) and the [Bali app](https://pca01008.github.io/travel-planner/bali-2027/) for Bali (schema 7); the root hub links to each trip. Separate trips have isolated data, versions, photos, drafts, theme preferences, and PWA installations, while sharing same-browser authentication when signed in (so signing out of one affects the other). Paused [Daylight](https://pca01008.github.io/travel-planner/daylight/) remains pinned to schema 5 and rejects loading or editing schema-6 shared documents (showing only a refresh notice). `ui-preview` examples do not connect to actual data.
 
 Viewing requires no login; editing requires a designated Supabase editor account. Login distinguishes password errors from server connection failures. Retry later after connection failures; failed login does not delete drafts.
 
@@ -142,7 +142,7 @@ Undo is temporary editing history; versions are server history. Restore saves th
 
 ## Installation and offline use
 
-Install from HTTPS for the configured name/icon and standalone mode in supported browsers.
+Install from HTTPS for the configured name/icon and standalone mode in supported browsers. Open a specific trip page (such as `/us-west-2027/` or `/bali-2027/`) rather than the root hub before installing so each trip installs as its own separate home-screen app.
 
 - Android Chrome: menu → Add to Home screen → Install; names vary by version.
 - iPhone Safari: Share → Add to Home Screen; enable Open as Web App if offered.

@@ -7,7 +7,8 @@ import { chromium } from 'playwright';
 import { fixtureConfig, readBrowserFixture } from './browser-fixtures.mjs';
 
 const root=new URL('../',import.meta.url);
-const sources=await Promise.all(['index.html','daylight/index.html'].map(file=>readFile(new URL(file,root),'utf8')));
+const tripRoot=new URL('../us-west-2027/',import.meta.url);
+const sources=await Promise.all(['us-west-2027/index.html','daylight/index.html'].map(file=>readFile(new URL(file,root),'utf8')));
 const server=createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://localhost'),daylight=url.pathname.startsWith('/daylight/');
@@ -18,7 +19,7 @@ const server=createServer(async(req,res)=>{
       .replace(/<script id="pwaRegistration"[^>]*><\/script>/,'')
       .replace(/<script src="[^"]*supabase[^"]*"[^>]*><\/script>/,''), 'window.__compat={captureState,normalizeState,writeDraftRecord,readDraftRecord,clearDraftRecord,persistState};');
     else if(file==='trip-config.js')body=`window.TRIP_CONFIG=${JSON.stringify({...fixtureConfig,schemaVersion:daylight?5:6})};`;
-    else if(/^(?:assets|icons)\/[\w.-]+$/.test(file))body=await readBrowserFixture(new URL(file,root));
+    else if(/^(?:assets|icons)\/[\w.-]+$/.test(file))body=await readBrowserFixture(new URL(file,tripRoot));
     else {res.writeHead(404).end();return;}
     res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':'image/png'}).end(body);
   }catch(error){res.writeHead(500).end(error.message);}

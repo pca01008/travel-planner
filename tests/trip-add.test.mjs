@@ -12,8 +12,16 @@ const published = { content: { schemaVersion: 6, html: '<section class="day2"></
 test('reads only command settings from trusted trip configuration', async () => {
   const settings = await loadTripConfiguration();
   assert.equal(settings.tripId, 'us-west-2027');
+  assert.equal(settings.schemaVersion, 6);
   assert.ok(settings.dates.includes('2027-01-24'));
   assert.equal(Object.hasOwn(settings, 'days'), false);
+
+  const bali = await loadTripConfiguration('bali-2027');
+  assert.equal(bali.tripId, 'bali-2027');
+  assert.equal(bali.schemaVersion, 7);
+  assert.deepEqual(bali.currencies, { base: 'KRW', quote: 'IDR' });
+  assert.ok(bali.dates.includes('2027-10-02'));
+  assert.equal(Object.hasOwn(bali, 'days'), false);
 });
 
 test('validates the requested day, title, request ID and web time rules before reads', () => {
@@ -54,6 +62,10 @@ test('reads the configured published document with anonymous GET and rejects una
   assert.deepEqual(await api.readPublished(), published);
   assert.throws(() => validatePublished(null), /먼저 일정을 저장/);
   assert.throws(() => validatePublished({ ...published, content: { ...published.content, schemaVersion: 5 } }), /스키마 6/);
+  const schema7 = { content: { schemaVersion: 7, currencyCodes: { base: 'KRW', quote: 'IDR' }, html: '<section class="day1"></section>' }, revision: 2 };
+  assert.deepEqual(validatePublished(schema7, 7, { base: 'KRW', quote: 'IDR' }), schema7);
+  assert.throws(() => validatePublished(schema7, 7, { base: 'KRW', quote: 'JPY' }), /통화 설정/);
+  assert.throws(() => validatePublished(published, 7, { base: 'KRW', quote: 'IDR' }), /스키마 7/);
 });
 
 const panel = (day, rows = '') => '<section class="panel day day' + day + '"><div class="day-head"></div>' + rows + '</section>';

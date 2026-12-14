@@ -1,17 +1,11 @@
-// Bump VERSION when changing the precache list, icons/images or caching behavior.
+// Bump VERSION in src/trips/registry.mjs when changing precache entries, icons/images or caching behavior.
 // Updates activate after existing app windows close; never reload unsaved edits.
-const VERSION = 'v4';
+const VERSION = '{{swVersion}}';
 const CACHE_PREFIX = 'westbound-pwa:' + encodeURIComponent(self.registration.scope) + ':';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const localURL = path => new URL(path, self.registration.scope).href;
 const INDEX_URL = localURL('./index.html');
-const SHELL_PATHS = [
-  './index.html', './trip-config.js', './pwa.js', './manifest.webmanifest',
-  './assets/PretendardVariable-1.3.9.woff2',
-  './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
-  './assets/airbnb.webp', './assets/map-airbnb.9f74cd61fac3.webp',
-  './assets/map-alexis-park.bb487c54e63d.webp', './assets/map-waldorf-astoria.40158ebf193c.webp'
-];
+const SHELL_PATHS = {{shellPaths}};
 const LOCAL_URLS = new Set(SHELL_PATHS.map(localURL));
 const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4';
 const SDK_INTEGRITY = 'sha384-yiVMs0R/Jyz7OhoXa/DsEMUSBLjEhr/QJta2ONO+zB6I8/GmNg/7AUFrZmAJV7KV';

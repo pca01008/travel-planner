@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko" data-offline="false">
+<html lang="ko" data-offline="false" data-theme-color-light="{{lightThemeColor}}" data-theme-color-dark="{{darkThemeColor}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#142b3d">
+<meta name="theme-color" content="{{lightThemeColor}}">
 <meta name="color-scheme" content="only light">
 <script id="tripThemeBootstrap">
 // @include theme.js
@@ -11,12 +11,12 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="서부여행 2027">
+<meta name="apple-mobile-web-app-title" content="{{appleTitle}}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script id="pwaRegistration" src="./pwa.js" defer></script>
-<title>여행 일정</title>
+<title>{{pageTitle}}</title>
 <link id="tripFontPreload" rel="preload" href="./assets/PretendardVariable-1.3.9.woff2" as="font" type="font/woff2" crossorigin>
 <style id="trip-app-styles">
 /* @include styles.css */

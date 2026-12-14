@@ -14,7 +14,7 @@ import { readBrowserFixture } from './browser-fixtures.mjs';
 
 const diagnostics = await createBrowserDiagnostics('ledger');
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
-const root = new URL('../', import.meta.url);
+const root = new URL('../us-west-2027/', import.meta.url);
 const output = await mkdtemp(path.join(tmpdir(), 'westbound-ledger-'));
 const source = await readFile(process.env.LEDGER_FIXTURE_HTML || new URL('index.html', root), 'utf8');
 const server = createServer(async (req, res) => {

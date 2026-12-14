@@ -10,7 +10,7 @@ import { createBrowserDiagnostics } from './browser-diagnostics.mjs';
 
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
 const diagnostics=await createBrowserDiagnostics('currency');
-const source=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const source=await readFile(new URL('../us-west-2027/index.html',import.meta.url),'utf8');
 const output=await mkdtemp(path.join(tmpdir(),'westbound-currency-'));
 const origin='http://127.0.0.1:37899';
 const html=injectBrowserFixture(source.replace('data-offline="false"','data-offline="true"')

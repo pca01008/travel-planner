@@ -42,7 +42,7 @@ async function selectTheme(page,value){
   await page.waitForFunction(value=>document.documentElement.dataset.themePreference===value&&document.querySelector(`input[name="themePreference"][value="${value}"]`).checked&&document.querySelector('#themeMenu').hidden,value);
 }
 if(engine==='webkit')console.log('WebKit theme fixtures use keyboard activation with applied/checked/closed assertions; pointer theme coverage belongs to Chromium/Firefox.');
-const root = new URL('../', import.meta.url);
+const root = new URL('../us-west-2027/', import.meta.url);
 const output = await mkdtemp(path.join(tmpdir(), 'westbound-inputs-'));
 const source = await readFile(new URL('index.html', root), 'utf8');
 const server = createServer(async (req, res) => {

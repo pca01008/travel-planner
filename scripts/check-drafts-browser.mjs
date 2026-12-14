@@ -12,7 +12,7 @@ import { readBrowserFixture } from './browser-fixtures.mjs';
 
 const diagnostics = await createBrowserDiagnostics('drafts');
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
-const root = new URL('../', import.meta.url);
+const root = new URL('../us-west-2027/', import.meta.url);
 const original = await readFile(new URL('index.html', root), 'utf8');
 let row,saveMode,saveCalls,readFailures,versions;
 let photoMode='normal',photoCalls=[],photoAborts=0;
