@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
   if (!/^(index\.html|trip-config\.js|(?:assets|icons)\/[\w.-]+)$/.test(file)) { res.writeHead(404).end(); return; }
   try {
     const content = file === 'index.html' ? source : await readBrowserFixture(new URL(file, root));
-    res.writeHead(200, { 'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.woff2') ? 'font/woff2' : 'image/png' }); res.end(content);
+    res.writeHead(200, { 'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.woff2') ? 'font/woff2' : file.endsWith('.webp') ? 'image/webp' : 'image/png' }); res.end(content);
   } catch { res.writeHead(404).end(); }
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -118,6 +118,8 @@ try {
         const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
         const heading=bounds('.hero-copy .title'),theme=bounds('#themeToggle'),clocks=bounds('.world-clocks'),dday=bounds('#tripProgress');
         return {sameRow:heading.top<theme.bottom&&heading.right<=theme.left,
+          cover:getComputedStyle(document.querySelector('.hero-top')).backgroundImage,
+          height:bounds('header').height,
           ddayVisible:dday.width>0&&dday.height>0&&dday.bottom<=bounds('header').bottom+1,
           clocksBelow:clocks.top>=bounds('.hero-meta').bottom,
           clockText:['#homeClock','#destinationClock'].map(selector=>document.querySelector(selector).textContent),
@@ -126,6 +128,8 @@ try {
       assert.equal(geometry.sameRow,true,`theme beside heading / ${width}px`);
       assert.equal(geometry.ddayVisible,true,`header D-Day visible / ${width}px`);
       assert.equal(geometry.clocksBelow,true);
+      assert.match(geometry.cover,/canyon-sunset\.webp/);
+      assert.ok(geometry.height<=245,`compact canyon header / ${width}px: ${geometry.height}`);
       for(const clock of geometry.clockText)assert.match(clock,/^\d{2}:\d{2}$/);
       assert.ok(geometry.control<=geometry.nav,`${section} first control visible above navigation / ${width}px`);
     }

@@ -28,6 +28,7 @@ function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATIO
       phase = 'after';
     }
     if (progress) progress.dataset.phase = phase;
+    label.title = meta.textContent;
     const sidebarDday = $('.sidebar-dday');
     if (sidebarDday) sidebarDday.textContent = label.textContent;
     fill.style.width = percent + '%';
@@ -53,7 +54,7 @@ function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATIO
     $('#homeClock').textContent=home.hour+':'+home.minute;$('#destinationClock').textContent=destination.hour+':'+destination.minute;
     $('#homeDate').textContent=home.month+'.'+home.day+' '+home.weekday;$('#destinationDate').textContent=destination.month+'.'+destination.day+' '+destination.weekday;
     const difference=timeZoneOffsetMinutes(now,HOME_TIME_ZONE)-timeZoneOffsetMinutes(now,DESTINATION_TIME_ZONE),absolute=Math.abs(difference),hours=Math.floor(absolute/60),minutes=absolute%60,amount=(hours?hours+'시간':'')+(minutes?' '+minutes+'분':'');
-    $('#timeGap').innerHTML=difference===0?configEscape(DESTINATION_REFERENCE_LABEL)+'와 '+configEscape(HOME_REFERENCE_LABEL)+'의 시차 없음':configEscape(DESTINATION_REFERENCE_LABEL)+'는 '+configEscape(HOME_REFERENCE_LABEL)+'보다 <b>'+amount+(difference>0?' 느림':' 빠름')+'</b>';
+    $('#timeGap').innerHTML=difference===0?configEscape(DESTINATION_REFERENCE_LABEL)+'와 '+configEscape(HOME_REFERENCE_LABEL)+'의 시차 없음':configEscape(DESTINATION_REFERENCE_LABEL)+'<span class="gap-reference">는 '+configEscape(HOME_REFERENCE_LABEL)+'보다</span> <b>'+amount+(difference>0?' 느림':' 빠름')+'</b>';
   }
   function selectInitialTab() {
     const now=Number.isFinite(PREVIEW_NOW)?PREVIEW_NOW:Date.now(),dateKey=zonedDateKey(now,VISITOR_TIME_ZONE);

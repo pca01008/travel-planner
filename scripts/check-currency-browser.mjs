@@ -37,7 +37,7 @@ try {
       if(url.origin!==origin)return route.abort();
       if(url.pathname==='/index.html')return route.fulfill({body:html,contentType:'text/html; charset=utf-8'});
       if(url.pathname==='/trip-config.js')return route.fulfill({body:'window.TRIP_CONFIG='+JSON.stringify(config),contentType:'text/javascript'});
-      if(/^\/(assets|icons)\/[\w.-]+$/.test(url.pathname))return route.fulfill({body:await readBrowserFixture(new URL('..'+url.pathname,import.meta.url))});
+      if(/^\/(assets|icons)\/[\w.-]+$/.test(url.pathname))return route.fulfill({body:await readBrowserFixture(new URL('../us-west-2027'+url.pathname,import.meta.url))});
       return route.abort();
     });
     const page=await context.newPage();page.setDefaultTimeout(10000);

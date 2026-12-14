@@ -49,7 +49,7 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
   for(const name of complete){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
   assert.equal(check(),0);
 
-  for(const critical of ['us-west-2027/icons/icon-512.png','us-west-2027/assets/map-airbnb.9f74cd61fac3.webp','bali-2027/index.html','assets/OFL-Pretendard.txt','daylight/trip-config.js']){
+  for(const critical of ['us-west-2027/icons/icon-512.png','us-west-2027/assets/map-airbnb.9f74cd61fac3.webp','us-west-2027/assets/canyon-sunset.webp','bali-2027/index.html','assets/OFL-Pretendard.txt','daylight/trip-config.js']){
     await rm(path.join(site,critical));
     assert.notEqual(check(),0,`Omitting ${critical} must fail deployment gate`);
     await copyFile(path.join(root,critical),path.join(site,critical));

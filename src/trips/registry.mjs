@@ -21,11 +21,13 @@ export const TRIPS = [
     schemaVersion: 6,
     configEntry: 'trips/us-west-2027/config.js',
     palette: 'styles/palettes/us-west.css',
-    swVersion: 'v4',
+    swVersion: 'v5',
+    iconVersion: 'canyon',
+    headerArt: 'canyon',
     chrome: {
       lightThemeColor: '#142b3d',
       darkThemeColor: '#101923',
-      backgroundColor: '#f7f3eb'
+      backgroundColor: '#f3f6fa'
     },
     manifest: {
       name: '미국 서부 여행 2027',
@@ -46,6 +48,7 @@ export const TRIPS = [
     },
     assets: [
       'airbnb.webp',
+      'canyon-sunset.webp',
       'map-airbnb.9f74cd61fac3.webp',
       'map-alexis-park.bb487c54e63d.webp',
       'map-waldorf-astoria.40158ebf193c.webp'

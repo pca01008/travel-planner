@@ -73,6 +73,7 @@ try {
 
     const manifest = await page.evaluate(async () => (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
     assert.equal(new URL(manifest.start_url, startURL).href, startURL);
+    assert.ok(manifest.icons.every(icon => new URL(icon.src, startURL).searchParams.has('v')), 'Updated install artwork has a new URL');
     const cdp = await context.newCDPSession(page);
     const { errors: manifestErrors, manifest: parsedManifest } = await cdp.send('Page.getAppManifest');
     assert.deepEqual(manifestErrors, []);
@@ -127,6 +128,15 @@ try {
     await page.waitForFunction(() => !document.body.classList.contains('hydrating'));
     assert.equal(await page.evaluate(() => typeof window.supabase), 'undefined');
     assert.ok(await page.evaluate(async () => (await document.fonts.load('700 16px "Pretendard Variable"', '여행 ABC 0123')).length > 0), 'PWA font loads from precache with HTTP cache cleared and network disconnected');
+    for (const path of ['./assets/canyon-sunset.webp', manifest.icons.find(icon => icon.sizes === '192x192').src]) {
+      const width = await page.evaluate(async path => {
+        const image = new Image();
+        image.src = path;
+        await image.decode();
+        return image.naturalWidth;
+      }, path);
+      assert.ok(width >= 192, 'Offline artwork decodes from the app cache: ' + path);
+    }
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light', 'Theme bootstrap has no SDK dependency');
     assert.match(await page.locator('main').textContent(), /PWA 저장본 검증/);
     assert.match(await page.locator('#status').textContent(), /오프라인 캐시 표시/);
