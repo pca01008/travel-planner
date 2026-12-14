@@ -1,5 +1,5 @@
 @layer theme {
-/* @include styles/palette.css */
+/* @include {{palette}} */
 .theme-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 16px;margin:0 0 20px}
 #themeStorageStatus{flex-basis:100%;margin:8px 0 0;color:var(--header-storage-warning);font-size:12px;text-align:right;line-height:1.5}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[contenteditable="true"]:focus-visible,.tabs [role="tab"]:focus-visible{outline-color:var(--focus)}

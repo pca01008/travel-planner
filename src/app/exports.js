@@ -25,7 +25,7 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
     // Never copy the author's personal preference into a shared/exported document.
     root.removeAttribute('data-theme');root.removeAttribute('data-theme-preference');
     root.querySelector('meta[name="color-scheme"]').content='only light';
-    root.querySelector('meta[name="theme-color"]').content='#142b3d';
+    root.querySelector('meta[name="theme-color"]').content=root.dataset.themeColorLight||'#142b3d';
     root.querySelectorAll('input[name="themePreference"]').forEach(input=>input.removeAttribute('checked'));
     const menu=root.querySelector('#themeMenu');if(menu)menu.hidden=true;
     root.querySelector('#themeToggle')?.setAttribute('aria-expanded','false');

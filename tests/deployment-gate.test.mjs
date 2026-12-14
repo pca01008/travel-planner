@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { TRIPS, ICON_FILES } from '../src/trips/registry.mjs';
 const workflow=await readFile(new URL('../.github/workflows/validate.yml',import.meta.url),'utf8');
 test('the actual aggregate command rejects failure, cancellation, missing and skipped checks',()=>{
   const command=workflow.match(/run: node (scripts\/require-validation\.mjs)/)[1];
@@ -28,7 +29,8 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
   const root=fileURLToPath(new URL('../',import.meta.url)),site=await mkdtemp(path.join(tmpdir(),'westbound-pages-artifact-'));
   const check=()=>spawnSync(process.execPath,[path.join(root,'scripts/check-pages-artifact.mjs'),site],{stdio:'ignore'}).status;
   assert.notEqual(check(),0);
-  for(const name of ['index.html','trip-config.js','sw.js','pwa.js','manifest.webmanifest','assets/PretendardVariable-1.3.9.woff2','icons/icon-192.png','daylight/index.html']){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
+  const required=['index.html','assets/PretendardVariable-1.3.9.woff2','daylight/index.html',...TRIPS.flatMap(trip=>[`${trip.slug}/index.html`,`${trip.slug}/trip-config.js`,`${trip.slug}/sw.js`,`${trip.slug}/pwa.js`,`${trip.slug}/manifest.webmanifest`,`${trip.slug}/assets/PretendardVariable-1.3.9.woff2`,...ICON_FILES.map(icon=>`${trip.slug}/icons/${icon}`),...(trip.assets||[]).map(asset=>`${trip.slug}/assets/${asset}`)])];
+  for(const name of required){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
   assert.equal(check(),0);await writeFile(path.join(site,'index.html'),'wrong commit');assert.notEqual(check(),0);await copyFile(path.join(root,'index.html'),path.join(site,'index.html'));
   await mkdir(path.join(site,'docs'));await writeFile(path.join(site,'docs/private.md'),'fixture');assert.notEqual(check(),0);
 });

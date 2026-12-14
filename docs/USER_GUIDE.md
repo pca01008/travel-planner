@@ -28,7 +28,7 @@ These instructions describe this branch's existing-app refinement. See the [impl
 
 <a id="shared-daylight"></a>
 
-The [existing app](https://pca01008.github.io/us-west-2027-trip/) and [Daylight](https://pca01008.github.io/us-west-2027-trip/daylight/) share actual trip data and editor accounts. Saved itineraries, checks, expenses, and photos appear in both. Unsaved drafts and display preferences are separate. Authentication is shared in the same browser, so signing out of one affects the other.
+The [US West app](https://pca01008.github.io/travel-planner/us-west-2027/) and [Daylight](https://pca01008.github.io/travel-planner/daylight/) share US West trip data and editor accounts. Separate trips (such as [Bali](https://pca01008.github.io/travel-planner/bali-2027/)) have isolated data, versions, photos, drafts, theme preferences, and PWA installations, while sharing same-origin browser authentication when signed in. Saved itineraries, checks, expenses, and photos for US West appear in both US West and Daylight. Unsaved drafts and display preferences are separate. Authentication is shared in the same browser, so signing out of one affects the other.
 
 Before first using both, close browser/installed-app windows and reopen online. The existing app also needs the metadata-preserving update. Resolve concurrent edits by checking the latest document and saving again. `ui-preview` examples do not connect to actual data.
 
@@ -138,7 +138,7 @@ Undo is temporary editing history; versions are server history. Restore saves th
 
 ## Installation and offline use
 
-Install from HTTPS for the configured name/icon and standalone mode in supported browsers.
+Install from HTTPS for the configured name/icon and standalone mode in supported browsers. Open a specific trip page (such as `/us-west-2027/` or `/bali-2027/`) rather than the root hub before installing so each trip installs as its own separate home-screen app.
 
 - Android Chrome: menu → Add to Home screen → Install; names vary by version.
 - iPhone Safari: Share → Add to Home Screen; enable Open as Web App if offered.

@@ -12,7 +12,7 @@ import { readBrowserFixture } from './browser-fixtures.mjs';
 
 const diagnostics = await createBrowserDiagnostics('versions');
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
-const root = new URL('../', import.meta.url);
+const root = new URL('../us-west-2027/', import.meta.url);
 const source = await readFile(process.env.VERSIONS_FIXTURE_HTML || new URL('index.html', root), 'utf8');
 const injectVersionFixture=process.env.VERSIONS_FIXTURE_HTML&&!source.includes('// @browser-fixture')?injectArchivedFixture:injectBrowserFixture;
 const output = await mkdtemp(path.join(tmpdir(), 'westbound-versions-'));

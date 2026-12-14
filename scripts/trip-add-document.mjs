@@ -56,8 +56,8 @@ function rowId(event) {
 }
 
 export function inspectItinerary(content, event) {
-  if (content?.schemaVersion !== 6 || typeof content.html !== 'string' || !content.html.trim()) {
-    throw new Error('일정 추가에 사용할 스키마 6 공유본을 확인해 주세요.');
+  if (![6, 7].includes(content?.schemaVersion) || typeof content.html !== 'string' || !content.html.trim()) {
+    throw new Error('일정 추가에 사용할 스키마 6/7 공유본을 확인해 주세요.');
   }
   const root = parseFragment(content.html, { sourceCodeLocationInfo: true });
   const dayClass = 'day' + (event.dayIndex + 1);

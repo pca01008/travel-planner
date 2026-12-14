@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { injectBrowserFixture, readBrowserFixture, selectTripTab } from './browser-fixtures.mjs';
 
-const root=new URL('../',import.meta.url),errors=[],outbound=[];
+const root=new URL('../us-west-2027/',import.meta.url),errors=[],outbound=[];
 const source=await readFile(new URL('index.html',root),'utf8');
 const html=injectBrowserFixture(source.replace('data-offline="false"','data-offline="true"')
   .replace(/<script id="pwaRegistration"[^>]*><\/script>/,'')

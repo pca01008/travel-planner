@@ -2,24 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { DEFAULT_TRIP_SLUG, TRIPS } from '../src/trips/registry.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
+const appHtmlPath = path.join(root, DEFAULT_TRIP_SLUG, 'index.html');
+const appConfigPath = path.join(root, DEFAULT_TRIP_SLUG, 'trip-config.js');
 
 test('핵심 배포 파일이 존재한다', async () => {
-  const files = ['index.html', 'trip-config.js', 'supabase_setup.sql', 'register_trip.sql'];
+  const files = [
+    'index.html', 'supabase_setup.sql', 'register_trip.sql',
+    ...TRIPS.flatMap(trip => [`${trip.slug}/index.html`, `${trip.slug}/trip-config.js`, `${trip.slug}/manifest.webmanifest`, `${trip.slug}/sw.js`])
+  ];
   const contents = await Promise.all(files.map(file => readFile(path.join(root, file), 'utf8')));
   contents.forEach((content, index) => assert.ok(content.length > 0, `${files[index]}가 비어 있습니다.`));
 });
 
-test('테스트 미리보기는 실제 index.html을 참조한다', async () => {
+test('테스트 미리보기는 실제 미국 서부 index.html을 참조한다', async () => {
   for (const file of ['test.html', 'test2.html']) {
     const html = await readFile(path.join(root, file), 'utf8');
-    assert.match(html, /src="index\.html\?previewDate=/);
+    assert.match(html, /src="us-west-2027\/index\.html\?previewDate=/);
   }
 });
 
 test('스키마 마이그레이션은 저장된 일정 섹션을 기본값으로 교체하지 않는다', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   const migration = html.match(/function migratePublishedState\(raw\) \{([\s\S]*?)\n  \}/)?.[1] || '';
   assert.ok(migration, 'migratePublishedState 함수를 찾을 수 없습니다.');
   assert.doesNotMatch(migration, /replaceWith|BASELINE_MAIN_HTML|PUBLISHED_MIGRATION_SELECTORS/);
@@ -51,7 +57,7 @@ test('Supabase 저장은 비공개 편집자 매핑과 낙관적 잠금을 사�
 });
 
 test('브라우저 초안은 IndexedDB에 보존되고 저장 시 revision을 확인한다', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   assert.match(html, /indexedDB\.open\(DRAFT_DB_NAME/);
   assert.match(html, /recoverOnlineDraft/);
   // Editor-entry transitions are covered by real-SDK auth and draft recovery tests.
@@ -69,7 +75,7 @@ test('브라우저 초안은 IndexedDB에 보존되고 저장 시 revision을 �
 });
 
 test('초기 기본 일정은 최신 공유본 확인이 끝날 때까지 노출하지 않는다', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   assert.match(html, /<body class="viewing hydrating">/);
   assert.match(html, /id="appLoading" role="status" aria-live="polite"/);
   assert.match(html, /\.hydrating>\.tabs,[^\n]+\.hydrating>main\{display:none\}/);
@@ -82,14 +88,14 @@ test('초기 기본 일정은 최신 공유본 확인이 끝날 때까지 노출
 });
 
 test('current trip preserves schema 6; new trips use currency-aware schema 7', async () => {
-  for (const [file,version] of [['trip-config.js',6], ['trip-config.template.js',7]]) {
+  for (const [file,version] of [['us-west-2027/trip-config.js',6], ['bali-2027/trip-config.js',7], ['trip-config.template.js',7]]) {
     const source = await readFile(path.join(root, file), 'utf8');
     assert.match(source, new RegExp('schemaVersion:\\s*'+version));
   }
 });
 
 test('편집 세션은 탭 간에 동기화되고 재연결 시 최신본을 확인한다', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   assert.match(html, /new BroadcastChannel\(channelName\)/);
   assert.match(html, /requestManualLogout/);
   assert.match(html, /handleExternalSignOut/);
@@ -105,7 +111,7 @@ test('편집 세션은 탭 간에 동기화되고 재연결 시 최신본을 확
 });
 
 test('사진은 초안에 스테이징되고 최종 저장에서만 업로드된다', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   const attach = html.match(/async function attachPhotos\(files\)\{([\s\S]*?)\n  \}/)?.[1] || '';
   assert.ok(attach);
   assert.match(attach, /staged:true/);
@@ -117,7 +123,7 @@ test('사진은 초안에 스테이징되고 최종 저장에서만 업로드된
 });
 
 test('공유용 HTML은 사진 포함과 독립 탭 런타임을 제공한다', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   assert.match(html, /appendReadonlyRuntime/);
   assert.match(html, /id='readonlyRuntime'/);
   assert.match(html, /panel\.hidden=!active/);
@@ -131,7 +137,7 @@ test('공유용 HTML은 사진 포함과 독립 탭 런타임을 제공한다', 
 });
 
 test('offline import keeps document validation and stable ID contracts', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   // Revision reconfirmation and failed or canceled applications are behavioral import regressions.
   assert.match(html, /IMPORT_ALLOWED_MONEY_IDS/);
   assert.match(html, /seenCheckIds\.has\(label\.dataset\.checkId\)/);
@@ -142,7 +148,7 @@ test('offline import keeps document validation and stable ID contracts', async (
 });
 
 test('버전 목록은 메타데이터만 받고 본문은 선택 시 지연 로딩한다', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   const versions = html.match(/async function openVersions\(\)\{([\s\S]*?)\n  \}/)?.[1] || '';
   assert.ok(versions);
   assert.match(versions, /tripRepository\.readVersionMetadata\(signal\)/);
@@ -157,8 +163,8 @@ test('버전 목록은 메타데이터만 받고 본문은 선택 시 지연 로
 
 test('가계부는 예산 호환 필드를 보존하고 전체 CSV와 필수 카테고리 보호를 제공한다', async () => {
   const [html, config] = await Promise.all([
-    readFile(path.join(root, 'index.html'), 'utf8'),
-    readFile(path.join(root, 'trip-config.js'), 'utf8')
+    readFile(appHtmlPath, 'utf8'),
+    readFile(appConfigPath, 'utf8')
   ]);
   assert.doesNotMatch(html, /id="budgetOverview"/);
   assert.doesNotMatch(html, /id="expenseFilterCategory"/);
@@ -174,7 +180,7 @@ test('가계부는 예산 호환 필드를 보존하고 전체 CSV와 필수 카
 });
 
 test('탭·모달은 키보드 접근성을 제공하고 CSS는 단일 cascade로 정리된다', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   assert.match(html, /setAttribute\('role','tablist'\)/);
   assert.match(html, /ArrowRight/);
   assert.match(html, /initializeDialogAccessibility/);
@@ -189,7 +195,7 @@ test('탭·모달은 키보드 접근성을 제공하고 CSS는 단일 cascade�
 });
 
 test('외부 SDK는 고정 버전과 SRI를 사용하고 설정 뒤에 로드된다', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const html = await readFile(appHtmlPath, 'utf8');
   const configIndex = html.indexOf('id="tripConfigScript"');
   const sdkIndex = html.indexOf('@supabase/supabase-js@2.112.4');
   const appIndex = html.indexOf('id="tripAppV4"');
@@ -199,8 +205,8 @@ test('외부 SDK는 고정 버전과 SRI를 사용하고 설정 뒤에 로드된
 
 test('기본 일정은 자유 HTML 대신 구조화된 링크와 비용 데이터를 사용한다', async () => {
   const [html, config] = await Promise.all([
-    readFile(path.join(root, 'index.html'), 'utf8'),
-    readFile(path.join(root, 'trip-config.js'), 'utf8')
+    readFile(appHtmlPath, 'utf8'),
+    readFile(appConfigPath, 'utf8')
   ]);
   assert.doesNotMatch(config, /extraHtml\s*:/);
   assert.match(html, /Object\.hasOwn\(event,'extraHtml'\)/);

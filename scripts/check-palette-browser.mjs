@@ -8,7 +8,7 @@ import { readBrowserFixture, selectTripTab, selectTheme } from './browser-fixtur
 import { createBrowserDiagnostics } from './browser-diagnostics.mjs';
 
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
-const root = new URL('../', import.meta.url);
+const root = new URL('../us-west-2027/', import.meta.url);
 const source = await readFile(new URL('index.html', root), 'utf8');
 const baseline = process.env.PALETTE_BASELINE_HTML ? await readFile(process.env.PALETTE_BASELINE_HTML, 'utf8') : null;
 const output = process.env.PALETTE_OUTPUT_DIR ? path.resolve(process.env.PALETTE_OUTPUT_DIR) : await mkdtemp(path.join(tmpdir(), 'westbound-palette-'));

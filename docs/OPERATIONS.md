@@ -49,12 +49,14 @@ Checks: `npm test`, `node scripts/check-ledger-browser.mjs`, `node scripts/check
 
 ## Local AI itinerary CLI
 
-Run `npm ci` from the checkout to install the pinned CLI dependencies. For the US West schema-6 trip, run `npm run trip:connect` in a regular PowerShell window under the Windows user who will run the agent. Enter the designated web editor's password at the secure prompt. Setup checks login and the trip's editor role before replacing a credential.
+Run `npm ci` from the checkout to install the pinned CLI dependencies. Run `npm run trip:connect` (default `us-west-2027`) or `npm run trip:connect -- --trip bali-2027` in a regular PowerShell window under the Windows user who will run the agent. Enter the designated web editor's password at the secure prompt. Setup checks login and the trip's editor role before replacing a credential.
 
 ```powershell
 $requestId = [guid]::NewGuid().ToString()
 npm run trip:add -- --date 2027-01-24 --start 18:00 --title '저녁 식사' --request-id $requestId
 npm run trip:add -- --date 2027-01-24 --start 18:00 --title '저녁 식사' --request-id $requestId --apply
+# For another registered trip (schema 7 supported):
+npm run trip:add -- --trip bali-2027 --date 2027-10-03 --start 18:00 --title '저녁 식사' --request-id $requestId
 ```
 
 Use the example only as a command template. Match a configured local date and clarify the zone when it could change the day. Use `--end` with `--start` for a range, `--label` for a text time, `--zone` for an explicit zone, and `--detail` for a note. Leaving out the time displays **미정**. Preview is anonymous and warns when the target day has a similar event. Run with `--apply` after the user authorizes the addition.
@@ -79,13 +81,13 @@ Each request uses one UUID. Reuse the exact UUID and fields to check or retry th
 
 ## Reuse for another trip
 
-Generated `index.html` uses `trip-config.js`; edit the source configuration and rebuild. The current US West app stays schema 6. New-trip template schema 7 supports configurable currencies; see [currency binding](PROJECT_GUIDE.md#currency-binding).
+This repository publishes multiple trips from one shared `src/` codebase. The root `index.html` serves a trip selector hub, and each registered trip is built to `<slug>/` (`us-west-2027/`, `bali-2027/`, etc.). US West stays on schema 6 (KRW/USD); new trips use schema 7 with configurable currencies; see [currency binding](PROJECT_GUIDE.md#currency-binding).
 
-1. Clone/copy under the normal user outside the elevated sandbox.
-2. Copy `trip-config.template.js` to `src/trip/config.js`; fill title/dates/zones/checklist/ledger/events. Its inline days replace the current include. For larger trips, move the `days` property into `src/trip/days.js` and include it with `// @include trip/days.js`.
-3. Assign unique identifiers and connection/editor settings.
-4. Follow [setup](#setup) for a new project, or register another trip on the existing project.
-5. Update manifest name/description and `src/index.html` Apple title. Update `sw.js` `SHELL_PATHS` to match all local `assets/` photos referenced in `src/trip/` and bump `sw.js` `VERSION`. Set palette roles in `src/styles/palette.css` when needed. Run `npm run build` and `npm run check`; see [deployment](#deployment).
+1. Create `src/trips/<slug>/config.js` (starting from `trip-config.template.js`), `src/trips/<slug>/days.js`, and optional `src/trips/<slug>/assets/`.
+2. Add a palette file under `src/styles/palettes/<name>.css` (or reuse an existing palette) and generate trip icons in `src/trips/<slug>/icons/` (`scripts/generate-icons.ps1`).
+3. Register the trip in `src/trips/registry.mjs` (`slug`, `tripId`, `schemaVersion`, `palette`, `chrome`, `manifest`, `hub`, `assets`).
+4. Assign unique `tripId`, `cacheNamespace`, and `exportBaseName`, and run [register_trip.sql](../register_trip.sql) once on the shared Supabase project (or follow [setup](#setup) for a separate project).
+5. Run `npm run build` and `npm test` to generate the hub, `<slug>/index.html`, `<slug>/trip-config.js`, `<slug>/manifest.webmanifest`, `<slug>/sw.js`, `<slug>/pwa.js`, `<slug>/icons/`, and `<slug>/assets/`.
 6. Complete validation and the checklist below.
 
 | Unique setting | Purpose | Example |
@@ -157,13 +159,13 @@ Without local prerequisites, push the work branch and dispatch Validate there. R
 
 ### GitHub email classification
 
-Gmail label **GitHub/작업 브랜치 CI** classifies failed workflow mail for this repository outside main. Match sender `notifications@github.com` with `subject:"pca01008/us-west-2027-trip" subject:"Run failed" -subject:"- main"`. Apply the label only; retain inbox and unread state. Main failures and security/account notices do not match. The separately named Gate probe makes deliberate failures recognizable in Actions and email. Gmail filters are account settings, not deployed repository configuration.
+Gmail label **GitHub/작업 브랜치 CI** classifies failed workflow mail for this repository outside main. Update the repository filter (`pca01008/travel-planner` after renaming from `pca01008/us-west-2027-trip`) with `subject:"Run failed" -subject:"- main"`. Apply the label only; retain inbox and unread state. Main failures and security/account notices do not match. The separately named Gate probe makes deliberate failures recognizable in Actions and email. Gmail filters are account settings, not deployed repository configuration.
 
 ### Source editing and build
 
-Edit `src/` using the [source map](PROJECT_GUIDE.md#source-modules), then run `npm run build`. Commit source and generated `index.html`/`trip-config.js` together. `npm run build:check`, `npm run check`, and `npm test` reject stale output. Pages packages the committed output through Jekyll and excludes `src/`; it does not regenerate app sources. No watch server or new dependencies are required. Keep include order unless changing initialization intentionally.
+Edit `src/` using the [source map](PROJECT_GUIDE.md#source-modules), then run `npm run build`. Commit source and generated outputs (root `index.html` and each `<slug>/` directory) together. `npm run build:check`, `npm run check`, and `npm test` reject stale output. Pages packages the committed output through Jekyll and excludes `src/`; it does not regenerate app sources. No watch server or new dependencies are required. Keep include order unless changing initialization intentionally.
 
-`trip-config.template.js` is the reusable template, not the current generated configuration. Edit `src/styles/` and rebuild; the historical one-time `consolidate-styles.mjs` script and `styles:consolidate` shortcut have been removed.
+`trip-config.template.js` is the reusable schema-7 template, not a generated trip configuration. Edit `src/styles/` and `src/styles/palettes/` and rebuild.
 
 ### Save/permission SQL execution
 

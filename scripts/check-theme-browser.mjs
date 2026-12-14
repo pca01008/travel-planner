@@ -13,7 +13,7 @@ import { readBrowserFixture } from './browser-fixtures.mjs';
 
 const diagnostics = await createBrowserDiagnostics('theme');
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
-const root = new URL('../', import.meta.url);
+const root = new URL('../us-west-2027/', import.meta.url);
 const output = await mkdtemp(path.join(tmpdir(), 'westbound-theme-'));
 const source = await readFile(new URL('index.html', root), 'utf8');
 const server = createServer(async (req, res) => {

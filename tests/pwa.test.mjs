@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { DEFAULT_TRIP_SLUG, TRIPS } from '../src/trips/registry.mjs';
 
 const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
-const source = await read('sw.js');
-const scope = 'https://example.com/us-west-2027-trip/';
+const source = await read(`${DEFAULT_TRIP_SLUG}/sw.js`);
+const scope = `https://example.com/travel-planner/${DEFAULT_TRIP_SLUG}/`;
 
-function worker() {
+function worker(swSource = source, workerScope = scope) {
   const handlers = {}, stores = new Map(), requests = [];
   const key = request => typeof request === 'string' ? request : request.url;
   const caches = {
@@ -28,45 +29,53 @@ function worker() {
   const context = vm.createContext({
     URL, Request, Response, AbortController, setTimeout, clearTimeout, caches,
     console: { warn() {} },
-    self: { registration: { scope }, location: { origin: new URL(scope).origin }, clients: { async claim() {} },
+    self: { registration: { scope: workerScope }, location: { origin: new URL(workerScope).origin }, clients: { async claim() {} },
       addEventListener(type, fn) { handlers[type] = fn; } },
     fetch: async request => { requests.push(key(request)); return new Response('fresh'); }
   });
-  vm.runInContext(source, context);
+  vm.runInContext(swSource, context);
   return {
     context, stores, requests, caches,
     async install() { let done; handlers.install({ waitUntil(promise) { done = promise; } }); await done; },
     async activate() { let done; handlers.activate({ waitUntil(promise) { done = promise; } }); await done; },
     dispatch(path, options = {}) {
       let result;
-      handlers.fetch({ request: { url: new URL(path, scope).href, method: 'GET', mode: 'cors', ...options },
+      handlers.fetch({ request: { url: new URL(path, workerScope).href, method: 'GET', mode: 'cors', ...options },
         respondWith(promise) { result = promise; } });
       return result;
     }
   };
 }
 
-test('설치 리소스는 하위 경로에서 해석되고 PNG 크기와 SDK 해시가 일치한다', async () => {
-  const manifest = JSON.parse(await read('manifest.webmanifest'));
-  assert.equal(new URL(manifest.start_url, scope).href, scope);
-  assert.equal(new URL(manifest.scope, scope).href, scope);
-  // Unlike start_url, relative id values resolve against the origin, not the directory.
-  const resolvedId = manifest.id ? new URL(manifest.id, new URL(scope).origin).href : new URL(manifest.start_url, scope).href;
-  assert.equal(resolvedId, scope, '앱 식별자가 도메인 루트가 아닌 여행 경로여야 합니다.');
-  assert.equal(manifest.display, 'standalone');
-  for (const icon of manifest.icons) {
-    assert.ok(new URL(icon.src, scope).href.startsWith(scope));
-    const png = await readFile(new URL('../' + icon.src, import.meta.url));
-    assert.equal(png.subarray(1, 4).toString(), 'PNG');
-    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes);
-  }
-  const html = await read('index.html');
-  const sdk = html.match(/<script src="([^"]*supabase[^"]*)" integrity="([^"]+)"/);
-  assert.ok(source.includes(sdk[1]) && source.includes(sdk[2]));
-  const app = worker();
-  await app.install();
-  for (const url of [...app.stores.values()][0].keys()) {
-    if (url.startsWith(scope)) await readFile(new URL('../' + url.slice(scope.length), import.meta.url));
+test('모든 여행의 설치 리소스는 하위 경로에서 독립 해석되고 PNG 크기와 SDK 해시가 일치한다', async () => {
+  const resolvedIds = new Set();
+  for (const trip of TRIPS) {
+    const tripScope = `https://example.com/travel-planner/${trip.slug}/`;
+    const manifest = JSON.parse(await read(`${trip.slug}/manifest.webmanifest`));
+    assert.equal(new URL(manifest.start_url, tripScope).href, tripScope);
+    assert.equal(new URL(manifest.scope, tripScope).href, tripScope);
+    // Unlike start_url, relative id values resolve against the origin, not the directory.
+    const resolvedId = manifest.id ? new URL(manifest.id, new URL(tripScope).origin).href : new URL(manifest.start_url, tripScope).href;
+    assert.equal(resolvedId, tripScope, `${trip.slug}: 앱 식별자가 도메인 루트가 아닌 여행 경로여야 합니다.`);
+    assert.ok(!resolvedIds.has(resolvedId), `${trip.slug}: 여행별 설치 식별자가 중복됩니다.`);
+    resolvedIds.add(resolvedId);
+    assert.equal(manifest.display, 'standalone');
+    assert.equal(manifest.theme_color, trip.chrome.lightThemeColor);
+    for (const icon of manifest.icons) {
+      assert.ok(new URL(icon.src, tripScope).href.startsWith(tripScope));
+      const png = await readFile(new URL(`../${trip.slug}/${icon.src.replace(/^\.\//, '')}`, import.meta.url));
+      assert.equal(png.subarray(1, 4).toString(), 'PNG');
+      assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes);
+    }
+    const html = await read(`${trip.slug}/index.html`);
+    const sw = await read(`${trip.slug}/sw.js`);
+    const sdk = html.match(/<script src="([^"]*supabase[^"]*)" integrity="([^"]+)"/);
+    assert.ok(sw.includes(sdk[1]) && sw.includes(sdk[2]));
+    const app = worker(sw, tripScope);
+    await app.install();
+    for (const url of [...app.stores.values()][0].keys()) {
+      if (url.startsWith(tripScope)) await readFile(new URL(`../${trip.slug}/${url.slice(tripScope.length)}`, import.meta.url));
+    }
   }
 });
 

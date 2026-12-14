@@ -14,7 +14,9 @@
     root.dataset.theme = theme;
     root.dataset.themePreference = preference;
     document.querySelector('meta[name="color-scheme"]').content = theme === 'dark' ? 'dark' : 'only light';
-    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#101923' : '#142b3d';
+    const lightChrome = root.dataset.themeColorLight || '#142b3d';
+    const darkChrome = root.dataset.themeColorDark || '#101923';
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? darkChrome : lightChrome;
     document.querySelectorAll('input[name="themePreference"]').forEach(input => { input.checked = input.value === preference; });
     const button = document.getElementById('themeToggle');
     if (button) {

@@ -11,7 +11,7 @@ import { fixtureConfig, readBrowserFixture } from './browser-fixtures.mjs';
 
 if (!process.env.DIAGNOSTICS_SELF_TEST) {
   // Verify that even an existing config/asset path returns synthetic content.
-  const root = new URL('../', import.meta.url);
+  const root = new URL('../us-west-2027/', import.meta.url);
   const config = (await readBrowserFixture(new URL('trip-config.js', root))).toString();
   assert.equal(config, `window.TRIP_CONFIG=${JSON.stringify(fixtureConfig)};`);
   assert.equal(fixtureConfig.editorEmail, 'editor@example.test');
