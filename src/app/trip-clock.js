@@ -6,25 +6,20 @@ function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATIO
     const now = Number.isFinite(PREVIEW_NOW) ? PREVIEW_NOW : Date.now();
     const label = $('#tripProgressLabel');
     const meta = $('#tripProgressMeta');
-    const fill = $('#tripProgressFill');
-    const track = $('.trip-progress-track');
-    let percent = 0;
     if (now < TRIP_START) {
       const days = Math.max(0, zonedDateNumber(TRIP_START,HOME_TIME_ZONE) - zonedDateNumber(now,HOME_TIME_ZONE));
       label.textContent = days === 0 ? 'D-DAY' : 'D-' + days;
       meta.textContent = CONFIG.progress?.before||'여행 시작까지';
     } else if (now <= TRIP_END) {
-      percent = Math.min(100, Math.max(0, (now-TRIP_START)/(TRIP_END-TRIP_START)*100));
+      const percent = Math.min(100, Math.max(0, (now-TRIP_START)/(TRIP_END-TRIP_START)*100));
       label.textContent = Math.round(percent) + '% 진행';
       meta.textContent = CONFIG.progress?.during||'여행 중';
     } else {
-      percent = 100;
       const days = Math.max(0, zonedDateNumber(now,HOME_TIME_ZONE) - zonedDateNumber(TRIP_END,HOME_TIME_ZONE));
       label.textContent = days === 0 ? '여행 종료 D-DAY' : '여행 종료 D+' + days;
       meta.textContent = CONFIG.progress?.after||'여행 완료';
     }
-    fill.style.width = percent + '%';
-    track?.setAttribute('aria-valuenow', String(Math.round(percent)));
+    label.title = meta.textContent;
   }
 
   function zonedParts(timestamp,timeZone) {
@@ -45,7 +40,7 @@ function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATIO
     $('#homeClock').textContent=home.hour+':'+home.minute;$('#destinationClock').textContent=destination.hour+':'+destination.minute;
     $('#homeDate').textContent=home.month+'.'+home.day+' '+home.weekday;$('#destinationDate').textContent=destination.month+'.'+destination.day+' '+destination.weekday;
     const difference=timeZoneOffsetMinutes(now,HOME_TIME_ZONE)-timeZoneOffsetMinutes(now,DESTINATION_TIME_ZONE),absolute=Math.abs(difference),hours=Math.floor(absolute/60),minutes=absolute%60,amount=(hours?hours+'시간':'')+(minutes?' '+minutes+'분':'');
-    $('#timeGap').innerHTML=difference===0?configEscape(DESTINATION_REFERENCE_LABEL)+'와 '+configEscape(HOME_REFERENCE_LABEL)+'의 시차 없음':configEscape(DESTINATION_REFERENCE_LABEL)+'는 '+configEscape(HOME_REFERENCE_LABEL)+'보다 <b>'+amount+(difference>0?' 느림':' 빠름')+'</b>';
+    $('#timeGap').innerHTML=difference===0?configEscape(DESTINATION_REFERENCE_LABEL)+'와 '+configEscape(HOME_REFERENCE_LABEL)+'의 시차 없음':configEscape(DESTINATION_REFERENCE_LABEL)+'<span class="gap-reference">는 '+configEscape(HOME_REFERENCE_LABEL)+'보다</span> <b>'+amount+(difference>0?' 느림':' 빠름')+'</b>';
   }
   function selectInitialTab() {
     const now=Number.isFinite(PREVIEW_NOW)?PREVIEW_NOW:Date.now(),dateKey=zonedDateKey(now,VISITOR_TIME_ZONE);

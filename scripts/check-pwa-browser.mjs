@@ -126,6 +126,14 @@ try {
     await page.waitForFunction(() => !document.body.classList.contains('hydrating'));
     assert.equal(await page.evaluate(() => typeof window.supabase), 'undefined');
     assert.ok(await page.evaluate(async () => (await document.fonts.load('700 16px "Pretendard Variable"', '여행 ABC 0123')).length > 0), 'PWA font loads from precache with HTTP cache cleared and network disconnected');
+    for (const path of ['assets/canyon-sunset.webp', 'icons/icon-192.png']) {
+      assert.ok(await page.evaluate(async path => {
+        const image = new Image();
+        image.src = path;
+        await image.decode();
+        return image.naturalWidth >= 192;
+      }, path), 'Offline artwork decodes from the app cache: ' + path);
+    }
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light', 'Theme bootstrap has no SDK dependency');
     assert.match(await page.locator('main').textContent(), /PWA 저장본 검증/);
     assert.match(await page.locator('#status').textContent(), /오프라인 캐시 표시/);

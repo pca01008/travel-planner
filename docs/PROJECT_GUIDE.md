@@ -110,7 +110,7 @@ Validation uses `scripts/check-ci.mjs` for strict environment checks, child-proc
 | `src/app/utilities.js`, `ui-helpers.js` | Small shared helpers and status/storage-warning UI |
 | `src/trip/config.js`, `src/trip/days.js` | Current trip settings and default itinerary |
 
-Sources have explicit include order, not browser ES-module loading. Factories own migrated state and receive explicit collaborators; startup connects cyclic workflows with callbacks. Feature listeners bind once to stable roots and resolve current nodes after document replacement. Unit tests load complete factory files through `tests/helpers/factories.mjs`. `scripts/build-app.mjs` expands root-relative `@include` lines under `src/`, normalizes LF and writes committed `index.html`/`trip-config.js`. It rejects path escapes and cycles; `--check` rejects stale outputs without rewriting them. No runtime requests, bundler dependencies or new PWA assets are introduced. Exports remain self-contained. Search/edit `src/`; inspect generated output only for deployment/debugging.
+Sources have explicit include order, not browser ES-module loading. Factories own migrated state and receive explicit collaborators; startup connects cyclic workflows with callbacks. Feature listeners bind once to stable roots and resolve current nodes after document replacement. Unit tests load complete factory files through `tests/helpers/factories.mjs`. `scripts/build-app.mjs` expands root-relative `@include` lines under `src/`, normalizes LF and writes committed `index.html`/`trip-config.js`. It rejects path escapes and cycles; `--check` rejects stale outputs without rewriting them. The assembler requires no runtime loader or bundler dependencies. Exports remain self-contained. Search/edit `src/`; inspect generated output only for deployment/debugging.
 
 Domain calculations receive explicit currency/category/date inputs. The document adapter retains the DOM-based saved format; it does not maintain a parallel live document. Session snapshots are copied, and named transitions distinguish publication, recovered baselines, PREP reconciliation and preview. Storage reports committed/verified outcomes; workflow code decides recovery and discard. The repository preserves SDK errors/status/signals and never decides retries. Full saves and PREP patches retain separate policies; uncertain writes are verified once rather than automatically resent. Version requests retain their own cancellation/generation guard, separate from the editing operation handle used by photos/exports.
 
@@ -122,7 +122,7 @@ Map entry and document sanitization share HTTPS URL parsing with a required host
 
 The existing app uses self-hosted [Pretendard](https://github.com/orioncactus/pretendard) Variable 1.3.9 (`assets/PretendardVariable-1.3.9.woff2`, 2,057,688 bytes), licensed under [SIL OFL 1.1](../assets/OFL-Pretendard.txt). `--font-ui` supplies the shared family and system fallbacks; controls inherit it, and the time editor uses tabular digits. Preload and `font-display:swap` keep text visible while loading. Icons and colors are independent of the font.
 
-Worker v3 precaches the font as a static asset. Editable/read-only HTML exports embed the font as a data URL and remove its relative preload; re-exporting embedded copies needs no font request. If the font cannot be fetched within eight seconds, export keeps the content and uses the system fallback. Canceling export still cancels the download. Daylight and historical UI previews retain their existing typography.
+The service worker precaches the font as a static asset. Editable/read-only HTML exports embed the font as a data URL and remove its relative preload; re-exporting embedded copies needs no font request. If the font cannot be fetched within eight seconds, export keeps the content and uses the system fallback. Canceling export still cancels the download. Daylight and historical UI previews retain their existing typography.
 
 <a id="color-palette"></a>
 
@@ -138,7 +138,7 @@ The current site's navy/coral palette is the approved baseline (2026-10-25). Pro
 | Text and borders | `--ink`, `--heading-ink`, `--muted`, `--placeholder`, `--line`, `--line-strong` | Reading hierarchy and boundaries |
 | Actions | `--accent`, `--accent-hover`, `--on-accent`, `--solid`, `--on-solid`, `--focus` | Coral actions, navy controls and keyboard focus |
 | Timeline markers | `--timeline-accent`, `--timeline-accent-hover` | Schedule dots and legacy coral treatments |
-| Header | `--header-*`, `--canvas-glow-*` | Composed navy header, clocks, progress and page glow |
+| Header | `--header-*`, `--canvas-glow-*` | Canyon overlay, clock strip, progress label and page glow |
 | Ledger amount pairs | `--ledger-base`, `--ledger-quote` | Base amount followed by the teal quote amount in parentheses; expense rows and category totals |
 | Ledger totals | `--total-*` | Navy KRW and teal USD cards |
 | Status and links | `--red`, `--danger-*`, `--on-danger`, `--warning-*`, `--link-*`, `--link`, `--edit-bg`, `--overlay` | Errors, warnings, navigation and editing feedback |
@@ -158,11 +158,11 @@ Theme choice remains a per-browser brightness preference, excluded from trip doc
 |---|---|
 | `base`, `itinerary`, `timeline` | Foundation controls/panels, initial day/PREP layout, schedule rails/cards |
 | `session` | Authentication and shared dialog structure |
-| `modern` | Header, navigation and card appearance from the earlier refinement |
+| `modern` | Navigation and card appearance from the earlier refinement |
 | `features` | Editor/PREP/media/import/version/export controls |
 | `ledger`, `timetable` | Their respective views/forms and responsive geometry |
 | `theme` | Palette include and light/dark component treatments |
-| `refinement` | Final navigation, spacing, touch targets, focus/error and responsive adjustments |
+| `refinement` | Final navigation, spacing, touch targets, focus/error and responsive adjustments. Includes `header.css` for the landscape, clocks, sidebar brand and date strip |
 
 For a component edit, inspect its feature layer, then matching `theme`/`refinement` overrides and media rules. Account for specificity and `!important`; do not remove apparent duplicates or reorder layers as incidental cleanup. Palette roles remain the color source of truth. Exact computed-style/screenshot parity is the preservation gate described in Operations.
 
@@ -185,6 +185,8 @@ Editor entry, refresh, and Realtime share one adoption rule: remote revisions mu
 ## State and rendering
 
 ### Navigation and theme
+
+The header uses `assets/canyon-sunset.webp` and the 192px install mark. The worker precaches both. Exported HTML keeps the text on a plain navy background without fetching artwork. Print uses a light background. The desktop sidebar uses the configured `kicker`.
 
 One `.bottom-nav` outside `main` selects existing day radios without duplicating itinerary DOM. `lastScheduleDay` remembers only this run's itinerary date and does not override initial-screen logic. `timetableActive` preserves view choice; PREP/ledger hide the timetable, dates, and view controls. Clock/shared-state refreshes do not reset navigation. `applyStatePreservingInputs` retains unadded expense input.
 

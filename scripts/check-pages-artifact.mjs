@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 const root=path.resolve(import.meta.dirname,'..'),site=path.resolve(process.argv[2]||'_site');
-for(const name of ['index.html','trip-config.js','sw.js','pwa.js','manifest.webmanifest','assets/PretendardVariable-1.3.9.woff2','icons/icon-192.png','daylight/index.html']){
+for(const name of ['index.html','trip-config.js','sw.js','pwa.js','manifest.webmanifest','assets/PretendardVariable-1.3.9.woff2','assets/canyon-sunset.webp','icons/icon.svg','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','daylight/index.html']){
   const actual=await readFile(path.join(site,name)),expected=await readFile(path.join(root,name));
   // A deep-assertion diff on a large binary can exhaust the runner on mismatch.
   assert.ok(actual.equals(expected),`Published asset differs: ${name} (${actual.length}/${expected.length} bytes)`);

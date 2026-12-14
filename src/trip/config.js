@@ -11,8 +11,8 @@ window.TRIP_CONFIG = {
   locale: 'ko-KR',
   pageTitle: 'WESTBOUND 2027 · Las Vegas & LA',
   title: '미국 서부 여행',
-  kicker: 'WESTBOUND · 2027',
-  travelDatesLabel: '2027. 01. 21 - 01. 31',
+  kicker: 'Westbound',
+  travelDatesLabel: '2027. 1. 21 – 1. 31',
   routeLabel: 'Las Vegas → Los Angeles',
   tripStart: '2027-01-21T21:00:00+09:00',
   tripEnd: '2027-01-31T05:10:00+09:00',
@@ -22,8 +22,8 @@ window.TRIP_CONFIG = {
     after: '2027. 01. 31 귀국 완료'
   },
   clocks: {
-    home: { label: 'SEOUL', timeZone: 'Asia/Seoul' },
-    destination: { label: 'US WEST / LAS VEGAS + LA', timeZone: 'America/Los_Angeles' },
+    home: { label: '서울', timeZone: 'Asia/Seoul' },
+    destination: { label: '미국 서부', timeZone: 'America/Los_Angeles' },
     differenceLabel: '미국 서부',
     homeReferenceLabel: '한국'
   },

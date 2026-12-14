@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
   if (!/^(index\.html|trip-config\.js|(?:assets|icons)\/[\w.-]+)$/.test(file)) { res.writeHead(404).end(); return; }
   try {
     const content = file === 'index.html' ? source : await readBrowserFixture(new URL(file, root));
-    res.writeHead(200, { 'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.woff2') ? 'font/woff2' : 'image/png' }); res.end(content);
+    res.writeHead(200, { 'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.woff2') ? 'font/woff2' : file.endsWith('.webp') ? 'image/webp' : 'image/png' }); res.end(content);
   } catch { res.writeHead(404).end(); }
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -62,7 +62,9 @@ try {
   await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
   const page = await context.newPage();page.setDefaultTimeout(10000);
   await page.goto(origin);await ready(page);
-  await selectTripTab(page, 'd4', true);await page.locator('#timetableViewBtn').tap();
+  await selectTripTab(page, 'd4', true);
+  assert.match(await page.locator('#tab-d4').textContent(), /4일차/);
+  await page.locator('#timetableViewBtn').tap();
   await page.locator('[data-tt-range="1"]').tap();await page.locator('#timetableNext').tap();
   const start = await page.locator('#timetableStart').inputValue();
   await selectTripTab(page, 'money', true);
@@ -103,11 +105,18 @@ try {
         const heading=bounds('.hero-copy .title'),theme=bounds('#themeToggle'),clocks=bounds('.world-clocks');
         return {sameRow:heading.top<theme.bottom&&heading.right<=theme.left,
           clocksBelow:clocks.top>=bounds('.hero-meta').bottom,
+          headerHeight:bounds('header').height,
+          cover:getComputedStyle(document.querySelector('.hero-top')).backgroundImage,
+          clockOverlap:bounds('#homeClock').right > bounds('#destinationDate').left ||
+            (bounds('#destinationClock').right > bounds('#timeGap').left && bounds('#destinationClock').bottom > bounds('#timeGap').top),
           clockText:['#homeClock','#destinationClock'].map(selector=>document.querySelector(selector).textContent),
           control:bounds(selector).bottom,nav:bounds('.bottom-nav').top};
       },selector);
       assert.equal(geometry.sameRow,true,`theme beside heading / ${width}px`);
       assert.equal(geometry.clocksBelow,true);
+      assert.ok(geometry.headerHeight<=245,`compact header / ${width}px: ${geometry.headerHeight}`);
+      assert.match(geometry.cover,/canyon-sunset\.webp/);
+      assert.equal(geometry.clockOverlap,false);
       for(const clock of geometry.clockText)assert.match(clock,/^\d{2}:\d{2}$/);
       assert.ok(geometry.control<=geometry.nav,`${section} first control visible above navigation / ${width}px`);
     }

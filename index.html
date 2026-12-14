@@ -188,7 +188,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* base */
 :root{--font-ui:"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--font-ui)}body{padding-bottom:38px}button,input,select,textarea{font:inherit}button{cursor:pointer}
-header{padding:calc(20px + env(safe-area-inset-top)) 16px 18px;color:#fff;background:linear-gradient(135deg,var(--navy),#28546c)}
 .eyebrow{font-size:10px;font-weight:900;letter-spacing:.16em;color:#f6c17d}.title{margin:6px 0 3px;font-size:25px;line-height:1.05;font-weight:950;letter-spacing:-.05em}.subtitle{font-size:12px;opacity:.82}.panel,.expense{background:rgba(255,253,248,.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 16px rgba(25,45,57,.06)}
 .tabs{position:sticky;top:0;z-index:10;display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:rgba(247,243,235,.97);border-bottom:1px solid var(--line);backdrop-filter:blur(12px);scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs label{flex:none;min-width:66px;padding:8px 7px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--muted);font-size:11px;font-weight:900}.tabs label span{display:block;margin-top:2px;font-size:10px;font-weight:800}.day-radio{position:absolute;opacity:0;pointer-events:none}.day{display:none}
 main{max-width:780px;margin:auto;padding:8px}.panel{padding:14px}.day-head{display:flex;align-items:center;gap:10px;padding:0 2px 12px;border-bottom:1px solid var(--line)}.day-head h2{flex:none;margin:0;padding:7px 9px;border-radius:9px;background:var(--navy);color:#fff;font-size:13px;line-height:1.15;text-align:center}.day-head h2 span{display:block;margin-top:2px;color:#bcd4df;font-size:10px;font-weight:700}.day-head p{margin:0;color:var(--muted);font-size:12px;font-weight:800}.timeline-row{grid-template-columns:48px 16px minmax(0,1fr);gap:8px;position:relative;margin:10px 0}.timeline-row:not(:last-child) .rail:before{content:"";position:absolute;top:5px;bottom:-20px;left:50%;width:2px;background:#cbdadd}.time{padding-top:15px;font-size:12px;color:var(--navy)}.rail{position:relative;display:flex;justify-content:center}.dot{width:10px;height:10px;margin-top:18px;box-shadow:0 0 0 3px var(--cream)}.card{padding:13px;border-radius:12px}.card h3{font-size:15px;line-height:1.3}.remark{font-size:12px;line-height:1.5}.chip{margin-top:8px;padding:4px 7px;font-size:9px}.map{margin-top:8px;padding:9px;font-size:10px}.memo{margin:12px 0 0;padding:11px;font-size:11px}.checklist{margin-top:13px;padding-top:12px}.checklist h3{font-size:13px}.checklist label{padding:7px 0;font-size:12px}.checklist input{accent-color:var(--blue);margin-right:7px}
@@ -201,7 +200,7 @@ main{max-width:780px;margin:auto;padding:8px}.panel{padding:14px}.day-head{displ
 /* itinerary-redesign */
 /* Mobile itinerary redesign: one light theme, one coral accent, information-first. */
 html,body{background:var(--cream);color:var(--ink)}body{padding-bottom:24px;font-family:var(--font-ui)}
-header{min-height:124px;padding:calc(26px + env(safe-area-inset-top)) 20px 22px;background:var(--navy);color:#f9fbfd}header:after{display:none}.eyebrow{display:none}.title{margin:0;font-size:29px;line-height:1.18;letter-spacing:-.055em}.subtitle{margin-top:7px;font-size:13px;color:#c7d3df;opacity:1}
+.eyebrow{display:none}.title{margin:0;font-size:29px;line-height:1.18;letter-spacing:-.055em}.subtitle{margin-top:7px;font-size:13px;color:#c7d3df;opacity:1}
 .tabs{gap:0;padding:7px 10px;background:rgba(238,241,245,.97);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(21,40,62,.03)}.tabs label{min-width:67px;padding:8px 6px;border:0;border-radius:0;background:transparent;color:var(--muted);font-size:12px;line-height:1.05}.tabs label span{margin-top:3px;font-size:10px;font-weight:700}.tabs label:active,.editor-bar button:active,.currency button:active,.btn:active{transform:scale(.97)}
 .editor-bar{max-width:680px;margin:0 auto;padding:8px 12px;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:none}.editor-bar button{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink);font-size:11px}.editor-bar .primary{background:var(--navy);border-color:var(--navy);color:#fff}.editor-bar .chip{display:none}
 main{max-width:680px;padding:12px}.panel{padding:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px rgba(21,40,62,.06);overflow:hidden}.day-head{display:flex;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid var(--line);background:#fbfcfd}.day-head h2{min-width:67px;margin:0;padding:0;background:none;color:var(--navy);font-size:19px;letter-spacing:-.04em;text-align:left}.day-head h2 span{margin-top:3px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:0}.day-head p{font-size:14px;font-weight:800;color:var(--ink)}
@@ -209,7 +208,7 @@ main{max-width:680px;padding:12px}.panel{padding:0;background:var(--paper);borde
 .checklist{margin:0;padding:12px 16px 16px;border:0}.checklist h3{font-size:14px}.checklist label{padding:10px 0;border-bottom:1px solid #edf0f3;color:var(--ink);font-size:13px}.checklist label:last-child{border-bottom:0}.money-tools{margin:0;padding:14px 16px;border-bottom:1px solid var(--line)}.money-total{margin:14px 16px;border-radius:10px;background:var(--navy)}.expenses{padding:0 16px}.expense{margin:0;padding:13px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}.add-expense{margin:14px 16px 16px}.add-expense input,.add-expense select{border-color:var(--line);border-radius:8px}.btn{border-radius:8px;background:var(--blue)}
 .time small{display:block;margin-top:2px;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.02em}
 .editing .time[contenteditable="true"]{outline:2px dashed var(--blue);outline-offset:3px;border-radius:3px}.editing .timeline-row{position:relative}.editing .timeline-row:last-child .card{padding-right:44px}.row-delete{display:none}.editing .row-delete{position:absolute;right:0;top:17px;display:block;border:0;border-radius:7px;padding:5px 7px;background:#fff2f0;color:var(--red);font-size:10px;font-weight:900}.editing .row-delete:active{transform:scale(.96)}#addTimeBtn{display:none}.editing #addTimeBtn{display:inline-block}
-@media(min-width:681px){header{border-radius:0 0 18px 18px}.tabs{max-width:1000px;margin:0 auto;scrollbar-width:thin;scrollbar-color:#aeb9c5 transparent}.tabs::-webkit-scrollbar{display:block;height:7px}.tabs::-webkit-scrollbar-thumb{border-radius:8px;background:#aeb9c5}.editor-bar{border-right:1px solid var(--line);border-left:1px solid var(--line)}}
+@media(min-width:681px){.tabs{max-width:1000px;margin:0 auto;scrollbar-width:thin;scrollbar-color:#aeb9c5 transparent}.tabs::-webkit-scrollbar{display:block;height:7px}.tabs::-webkit-scrollbar-thumb{border-radius:8px;background:#aeb9c5}.editor-bar{border-right:1px solid var(--line);border-left:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto;transition:none}}
 
 }
@@ -260,53 +259,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,[contenteditable="
   outline:3px solid rgba(226,96,79,.22);
   outline-offset:2px;
 }
-header{
-  position:relative;
-  min-height:188px;
-  overflow:hidden;
-  padding:calc(36px + env(safe-area-inset-top)) 22px 52px;
-  background:linear-gradient(125deg,#142844 0%,#1e3b61 58%,#29536a 100%);
-  border-radius:0;
-  isolation:isolate;
-}
-header:before,header:after{
-  content:"";
-  position:absolute;
-  z-index:-1;
-  display:block;
-  border-radius:50%;
-  pointer-events:none;
-}
-header:before{width:280px;height:280px;right:-70px;top:-155px;background:rgba(255,255,255,.08)}
-header:after{width:190px;height:190px;right:12%;bottom:-150px;background:var(--header-disc)}
-header .title{
-  max-width:860px;
-  margin:0 auto;
-  color:#fff;
-  font-size:clamp(30px,4.3vw,46px);
-  line-height:1.08;
-  letter-spacing:-.055em;
-  text-shadow:0 3px 18px rgba(3,14,29,.18);
-}
-header .subtitle{
-  display:flex;
-  width:fit-content;
-  max-width:860px;
-  margin:13px auto 0;
-  padding:8px 12px;
-  border:1px solid rgba(255,255,255,.16);
-  border-radius:999px;
-  background:rgba(255,255,255,.09);
-  color:#dce8f3;
-  font-size:13px;
-  font-weight:750;
-  letter-spacing:.01em;
-  backdrop-filter:blur(12px);
-}
 .tabs{
   width:min(calc(100% - 28px),920px);
   max-width:none;
-  margin:-27px auto 0;
+  margin:0 auto;
   padding:8px;
   gap:6px;
   border:1px solid rgba(255,255,255,.72);
@@ -578,9 +534,6 @@ main{max-width:860px;min-height:calc(100dvh - 120px);padding:16px 0}
 }
 @media(max-width:680px){
   body{padding-bottom:24px}
-  header{min-height:164px;padding:calc(27px + env(safe-area-inset-top)) 18px 36px}
-  header .title{font-size:31px}
-  header .subtitle{margin-top:10px;padding:7px 10px;font-size:11px}
   .tabs{
     top:0;
     width:100%;
@@ -625,8 +578,6 @@ main{max-width:860px;min-height:calc(100dvh - 120px);padding:16px 0}
   .add-expense{margin:13px 12px;padding:14px}
 }
 @media(max-width:390px){
-  header .title{font-size:28px}
-  header .subtitle{font-size:10px}
   .day-head{align-items:flex-start;flex-direction:column;gap:9px}
   .day-head h2{width:fit-content}
   .timeline-row{grid-template-columns:64px minmax(0,1fr)}
@@ -640,8 +591,6 @@ main{max-width:860px;min-height:calc(100dvh - 120px);padding:16px 0}
 
 @layer features {
 /* feature-upgrade-ui */
-.trip-progress{max-width:860px;margin:20px auto 0;padding:13px 15px;border:1px solid rgba(255,255,255,.16);border-radius:15px;background:rgba(255,255,255,.1);backdrop-filter:blur(12px)}
-.trip-progress-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:9px;color:#fff}.trip-progress-head strong{font-size:13px}.trip-progress-head span{color:#d9e5f0;font-size:10px;font-weight:750;text-align:right}.trip-progress-track{height:7px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.17)}.trip-progress-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ffb49f,#fff0d0);box-shadow:0 0 16px rgba(255,201,174,.55);transition:width .5s ease}
 .editor-bar button{align-items:center;justify-content:center;gap:6px;line-height:1;white-space:nowrap}#editBtn{display:inline-flex}.button-icon{display:grid;width:16px;height:16px;place-items:center;flex:0 0 16px;align-self:center}.button-icon svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}.tab-label-icon{display:inline-grid;min-width:18px;height:18px;margin-right:4px;place-items:center;border-radius:6px;background:rgba(23,43,77,.08);font-size:10px;vertical-align:middle}
 /* Traditional timeline: time | rail | card. */
 .timeline-row{display:grid;grid-template-columns:68px 22px minmax(0,1fr);column-gap:8px;align-items:stretch;min-height:82px;margin:12px 18px;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
@@ -656,25 +605,20 @@ main{max-width:860px;min-height:calc(100dvh - 120px);padding:16px 0}
 .exchange-rate{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px;padding:14px 16px;border:1px solid #dfe6ee;border-radius:14px;background:#f6f8fb}.exchange-rate small{display:block;margin-bottom:4px;color:var(--muted);font-size:10px;font-weight:800}.exchange-rate strong{color:var(--navy);font-size:13px}.exchange-rate input{width:82px;padding:6px 7px;border:1px solid #d5dfeb;border-radius:8px;background:#fff;color:var(--navy);font-weight:900;text-align:right}.viewing .exchange-rate input{pointer-events:none;border-color:transparent;background:transparent}.exchange-rate>span{color:var(--muted);font-size:9px;text-align:right}.money-totals{grid-template-columns:repeat(3,minmax(0,1fr))}.combined-total{background:linear-gradient(135deg,#614861,#885d75)}.category-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 18px 18px}.category-total{padding:12px 13px;border:1px solid #e1e7ee;border-radius:13px;background:#fbfcfe}.category-total>span{display:flex;align-items:center;gap:6px;color:#546277;font-size:11px;font-weight:850}.category-total b{display:block;margin-top:6px;color:var(--navy);font-size:14px}.category-total small{display:block;margin-top:3px;color:var(--muted);font-size:9px}.category-manager{margin:0 18px 18px;padding:14px;border:1px solid #dfe6ee;border-radius:14px;background:#f7f9fc}.category-manager-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.category-manager-head strong{font-size:12px}.category-manager-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}.category-chip{display:inline-flex;align-items:center;gap:5px;padding:7px 8px;border:1px solid #dce4ed;border-radius:999px;background:#fff;color:#3d4c61;font-size:10px;font-weight:800}.category-chip button{border:0;background:transparent;color:inherit;font-size:10px}.category-chip.system{opacity:.62}.add-expense{grid-template-columns:130px 150px minmax(160px,1fr) minmax(190px,1fr) auto}.expense-category select{width:100%}.expense-category-badge{display:inline-flex;align-items:center;gap:5px;margin-top:5px;color:var(--muted);font-size:10px}.offline-mode .online-only{display:none}.offline-mode #saveBtn{display:inline-flex}.offline-mode #saveBtn:disabled{display:inline-flex}.offline-mode #status:before{content:"OFFLINE · ";font-weight:950}.offline-mode .auth-dialog{display:none}
 @media(min-width:700px){.category-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){.schedule-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.add-expense{grid-template-columns:1fr 1fr}.add-expense .expense-name{grid-column:1/-1}.add-expense>.btn{grid-column:1/-1}.money-totals{grid-template-columns:1fr 1fr}.combined-total{grid-column:1/-1}.icon-picker{grid-template-columns:repeat(6,1fr)}}
-@media(max-width:520px){.trip-progress{margin-top:15px;padding:11px 12px}.trip-progress-head{align-items:flex-start;flex-direction:column;gap:3px}.trip-progress-head span{text-align:left}.timeline-row,.editing .timeline-row{grid-template-columns:55px 18px minmax(0,1fr);column-gap:6px;margin:10px 6px}.timeline-row>.time{padding-top:17px;font-size:11px}.timeline-row .dot{width:9px;height:9px;margin-top:20px}.timeline-row>.card{padding:13px 12px}.editing .timeline-row>.card{padding-right:52px}.schedule-gallery{grid-template-columns:1fr 1fr}.schedule-gallery.lodging-gallery{grid-template-columns:1fr}.schedule-map a{min-height:50px}.schedule-map .map-link-label{overflow:visible;text-overflow:clip;white-space:normal;line-height:1.3}.exchange-rate{align-items:flex-start;flex-direction:column;margin:12px}.money-totals{margin:12px}.category-summary{grid-template-columns:1fr 1fr;margin:0 12px 12px}.category-manager{margin:0 12px 12px}.add-expense{grid-template-columns:1fr}.add-expense .expense-name,.add-expense>.btn{grid-column:auto}.icon-picker{grid-template-columns:repeat(5,1fr)}.export-options{grid-template-columns:1fr}.export-option{min-height:0}.artifact-banner{align-items:flex-start;flex-direction:column;gap:3px;margin:9px 11px 0}}
+@media(max-width:520px){.timeline-row,.editing .timeline-row{grid-template-columns:55px 18px minmax(0,1fr);column-gap:6px;margin:10px 6px}.timeline-row>.time{padding-top:17px;font-size:11px}.timeline-row .dot{width:9px;height:9px;margin-top:20px}.timeline-row>.card{padding:13px 12px}.editing .timeline-row>.card{padding-right:52px}.schedule-gallery{grid-template-columns:1fr 1fr}.schedule-gallery.lodging-gallery{grid-template-columns:1fr}.schedule-map a{min-height:50px}.schedule-map .map-link-label{overflow:visible;text-overflow:clip;white-space:normal;line-height:1.3}.exchange-rate{align-items:flex-start;flex-direction:column;margin:12px}.money-totals{margin:12px}.category-summary{grid-template-columns:1fr 1fr;margin:0 12px 12px}.category-manager{margin:0 12px 12px}.add-expense{grid-template-columns:1fr}.add-expense .expense-name,.add-expense>.btn{grid-column:auto}.icon-picker{grid-template-columns:repeat(5,1fr)}.export-options{grid-template-columns:1fr}.export-option{min-height:0}.artifact-banner{align-items:flex-start;flex-direction:column;gap:3px;margin:9px 11px 0}}
 
 }
 
 @layer ledger {
-/* ledger-and-hero-refresh */
-header{position:relative;min-height:0;overflow:hidden;padding:calc(30px + env(safe-area-inset-top)) 20px 24px;background:var(--header-bg)}
-header:before{content:"";position:absolute;top:-120px;right:-100px;width:360px;height:360px;border-radius:50%;background:var(--header-glow);pointer-events:none}
-.hero-shell{position:relative;z-index:1;max-width:860px;margin:0 auto}.hero-top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(370px,.95fr);align-items:end;gap:34px}.hero-kicker{display:inline-flex;align-items:center;gap:7px;margin-bottom:10px;color:var(--header-kicker);font-size:10px;font-weight:900;letter-spacing:.18em}.hero-kicker:before{content:"";width:22px;height:2px;border-radius:999px;background:currentColor}.hero-copy .title{margin:0;color:var(--header-text);font-size:clamp(31px,5vw,48px);line-height:1.04;letter-spacing:-.06em}.hero-meta{display:grid;grid-template-columns:minmax(190px,1.15fr) minmax(0,1fr);gap:9px}.hero-meta-card{min-width:0;padding:12px 13px;border:1px solid var(--header-meta-line);border-radius:14px;background:var(--header-meta-bg);box-shadow:inset 0 1px 0 var(--header-meta-shine)}.hero-meta-card small{display:block;margin-bottom:5px;color:var(--header-meta-label);font-size:9px;font-weight:850;letter-spacing:.08em}.hero-meta-card strong{display:block;overflow:visible;color:var(--header-meta-text);font-size:12px;font-weight:850;line-height:1.4;text-overflow:clip;white-space:normal;word-break:keep-all}.hero-meta-dates strong{font-variant-numeric:tabular-nums;letter-spacing:-.015em}
-.trip-progress{max-width:none;margin:24px 0 0;padding:14px 16px;border:1px solid var(--header-meta-line);border-radius:16px;background:var(--header-progress-bg);box-shadow:0 14px 34px var(--header-progress-shadow);backdrop-filter:blur(16px)}.trip-progress-head{margin-bottom:10px}.trip-progress-head strong{color:var(--header-text);font-size:14px;letter-spacing:-.02em}.trip-progress-head span{color:var(--header-progress-meta);font-size:10px}.trip-progress-track{height:8px;background:var(--header-progress-track)}.trip-progress-track i{background:var(--header-progress-fill);box-shadow:0 0 18px var(--header-progress-glow)}
 .expense-entry{margin:18px;padding:16px;border:1px solid #dfe7ef;border-radius:16px;background:linear-gradient(145deg,#f8fafc,#fff);box-shadow:0 7px 20px rgba(23,43,77,.05)}.expense-entry-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:13px}.expense-entry-head strong{color:var(--navy);font-size:14px}.expense-entry-head span{color:var(--muted);font-size:9px;font-weight:750}.expense-entry .add-expense{margin:0}.expense-entry .add-expense input,.expense-entry .add-expense select{min-height:44px;background:#fff}.expense-entry .add-expense>.btn{min-height:44px}
 .exchange-rate{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;margin:0 18px 18px;padding:15px 16px;border:1px solid #dce6ef;border-radius:16px;background:#f4f7fa;box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}.exchange-rate-heading{display:flex;align-items:center;gap:10px;min-width:0}.exchange-rate-icon{display:grid;width:36px;height:36px;flex:none;place-items:center;border-radius:11px;background:#e3edf5;color:#315d77;font-size:16px;font-weight:950}.exchange-rate-heading small{display:block;margin:0 0 3px;color:#6e7d90;font-size:9px;font-weight:850}.exchange-rate-heading strong{display:block;color:var(--navy);font-size:12px}.exchange-rate-control{display:flex;align-items:center;gap:7px;padding:6px 8px 6px 11px;border:1px solid #d7e1eb;border-radius:12px;background:#fff;color:#536176;font-size:11px;font-weight:850;white-space:nowrap}.exchange-rate-control b{color:#9ca8b6}.exchange-rate input{width:76px;min-height:32px;padding:5px 7px;border:1px solid #d7e0e9;border-radius:8px;background:#f8fafc;font-size:13px}.viewing .exchange-rate input{border-color:transparent;background:transparent}.exchange-rate-updated{min-width:70px;color:var(--muted);font-size:.75rem;text-align:right}
 .expenses-section{margin:0 18px 18px;border:1px solid #e0e7ef;border-radius:16px;background:#fff;overflow:hidden}.expenses-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid #e8edf3;background:#fafbfd}.expenses-head strong{color:var(--navy);font-size:13px}.expenses-head span{color:#8a96a5;font-size:9px;font-weight:800}.expenses{padding:0}.expense{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:11px 14px;margin:0;padding:14px 15px;border:0;border-bottom:1px solid #e9edf2;border-radius:0;background:#fff;box-shadow:none}.expense:last-child{border-bottom:0}.expense-copy{min-width:0}.expense-primary{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:baseline;gap:12px}.expense-date,.expense-primary b{min-width:0;color:#24334a;font-size:13px;font-weight:850;line-height:1.35}.expense-date{font-variant-numeric:tabular-nums;letter-spacing:-.02em}.expense-primary b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.expense-category-badge{margin-top:6px}.expense-side{display:flex;align-items:center;gap:10px}.expense .expense-amount{min-width:88px;text-align:right}.expense-actions{display:flex;align-items:center;gap:4px}.expense-action{display:inline-flex;min-width:44px;height:44px;align-items:center;justify-content:center;gap:4px;padding:0 8px;border:1px solid #dde5ed;border-radius:9px;background:#fff;color:#536176;font-size:10px;font-weight:850}.expense-action .button-icon{width:14px;height:14px;flex-basis:14px}.expense-action .button-icon svg{width:14px;height:14px}.expense-action:hover{border-color:#b8c7d5;background:#f6f9fc}.expense-action:disabled{cursor:not-allowed;opacity:.3}.expense-action.delete{border-color:#f0d5d1;background:#fff7f5;color:var(--red)}
 .expenses>.remark{padding:18px 15px}.expense-edit-card{width:min(100%,520px)}.expense-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.expense-edit-grid .wide{grid-column:1/-1}.expense-edit-grid input,.expense-edit-grid select{font-size:16px}
 .dialog-field select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:16px}.warning-delete{display:none;min-height:30px;flex:none;align-items:center;margin:-4px -3px -4px auto;border:0;border-radius:7px;padding:4px 8px;background:#f8dfb9;color:#79551f;font-size:9px;font-weight:900}.editing .warning-delete{display:inline-flex}.schedule-warning-text{flex:1;min-width:0}.editing .schedule-warning{box-shadow:inset 0 0 0 2px rgba(217,144,39,.42)}.editing .schedule-warning-text[contenteditable="true"]{outline:none;background:transparent;box-shadow:none}
-@media(max-width:760px){.hero-top{grid-template-columns:1fr;gap:20px}.hero-meta{grid-template-columns:minmax(190px,1.15fr) minmax(0,1fr)}.exchange-rate{grid-template-columns:1fr auto}.exchange-rate-updated{grid-column:1/-1;text-align:left}.expense-primary{grid-template-columns:88px minmax(0,1fr)}}
-@media(max-width:520px){header{padding:calc(24px + env(safe-area-inset-top)) 16px 18px}.hero-kicker{margin-bottom:8px}.hero-copy .title{font-size:32px}.hero-meta{grid-template-columns:1fr;gap:7px}.hero-meta-card{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:10px;padding:11px 12px}.hero-meta-card small{margin:0}.hero-meta-card strong{font-size:11px;text-align:right}.trip-progress{margin-top:16px;padding:12px 13px}.trip-progress-head{display:flex;align-items:center;flex-direction:row;gap:8px}.trip-progress-head span{text-align:right}.expense-entry{margin:12px;padding:14px}.expense-entry-head{align-items:flex-start;flex-direction:column;gap:3px}.exchange-rate{grid-template-columns:1fr;gap:10px;margin:0 12px 12px;padding:14px}.exchange-rate-control{justify-content:space-between;width:100%}.exchange-rate-updated{grid-column:auto}.money-totals{margin-top:12px}.expenses-section{margin:0 12px 12px}.expense{grid-template-columns:1fr;gap:10px;padding:14px 13px}.expense-primary{grid-template-columns:82px minmax(0,1fr);gap:9px}.expense-date,.expense-primary b{font-size:12px}.expense-side{justify-content:space-between;padding-top:2px}.expense .expense-amount{min-width:0;text-align:left}.expense-action{min-width:44px;height:44px;padding:0 9px}.expense-edit-grid{grid-template-columns:1fr}.expense-edit-grid .wide{grid-column:auto}.schedule-media-tools button{min-height:38px}}
-.world-clocks{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:8px;margin-top:15px;padding:10px;border:1px solid var(--header-clock-line);border-radius:16px;background:var(--header-clock-bg);box-shadow:inset 0 1px 0 var(--header-clock-shine)}.world-clock{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:9px 11px;border-radius:11px;background:var(--header-meta-bg)}.world-clock-copy{min-width:0}.world-clock small{display:block;color:var(--header-clock-label);font-size:8px;font-weight:850;letter-spacing:.08em}.world-clock span{display:block;margin-top:3px;color:var(--header-clock-date);font-size:9px;font-weight:750;white-space:nowrap}.world-clock time{flex:none;color:var(--header-text);font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.02em}.time-gap{padding:0 9px;color:var(--header-clock-gap);font-size:10px;font-weight:850;white-space:nowrap}.time-gap b{color:var(--header-text)}.viewing #saveBtn:disabled{display:none}.check-actions{display:none;flex:none;align-items:center;gap:4px}.editing .check-actions{display:flex}.check-move{display:grid;width:32px;height:32px;place-items:center;border:1px solid #d9e2eb;border-radius:8px;background:#fff;color:#526176}.check-move:disabled{opacity:.28}.check-move .button-icon{width:14px;height:14px;flex-basis:14px}.check-move .button-icon svg{width:14px;height:14px}.editing .checklist label{align-items:center}.editing .checklist label span{min-height:24px;padding:3px 5px}.editing .checklist label span[data-placeholder]:empty:before{content:attr(data-placeholder);color:#98a4b2;pointer-events:none}.ledger-settings-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.ledger-settings-rate{display:grid;gap:7px;margin-top:16px;padding:13px;border:1px solid #dfe6ee;border-radius:12px;background:#f6f8fb}.ledger-settings-rate>span{color:var(--muted);font-size:10px;font-weight:850}.ledger-settings-rate-control{display:flex;align-items:center;gap:8px;color:var(--navy);font-size:12px;font-weight:900}.ledger-settings-rate-control input{width:115px;padding:9px;border:1px solid #d5dfeb;border-radius:9px;background:#fff;color:var(--navy);font-size:16px;font-weight:900;text-align:right}.ledger-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px}.ledger-settings-heading strong{font-size:12px}.moneyday .category-manager{display:none}#ledgerSettingsDialog{z-index:1200}#categoryDialog,#expenseDialog,#mapDialog{z-index:1300}#noticeDialog{z-index:1400}
-@media(max-width:620px){.world-clocks{grid-template-columns:1fr 1fr}.world-clock{align-items:flex-start;flex-direction:column;gap:4px}.world-clock time{font-size:19px}.time-gap{grid-column:1/-1;padding:2px 4px 0;text-align:center}.check-actions{gap:3px}.check-move{width:36px;height:36px}}
+@media(max-width:760px){.exchange-rate{grid-template-columns:1fr auto}.exchange-rate-updated{grid-column:1/-1;text-align:left}.expense-primary{grid-template-columns:88px minmax(0,1fr)}}
+@media(max-width:520px){.expense-entry{margin:12px;padding:14px}.expense-entry-head{align-items:flex-start;flex-direction:column;gap:3px}.exchange-rate{grid-template-columns:1fr;gap:10px;margin:0 12px 12px;padding:14px}.exchange-rate-control{justify-content:space-between;width:100%}.exchange-rate-updated{grid-column:auto}.money-totals{margin-top:12px}.expenses-section{margin:0 12px 12px}.expense{grid-template-columns:1fr;gap:10px;padding:14px 13px}.expense-primary{grid-template-columns:82px minmax(0,1fr);gap:9px}.expense-date,.expense-primary b{font-size:12px}.expense-side{justify-content:space-between;padding-top:2px}.expense .expense-amount{min-width:0;text-align:left}.expense-action{min-width:44px;height:44px;padding:0 9px}.expense-edit-grid{grid-template-columns:1fr}.expense-edit-grid .wide{grid-column:auto}.schedule-media-tools button{min-height:38px}}
+.viewing #saveBtn:disabled{display:none}.check-actions{display:none;flex:none;align-items:center;gap:4px}.editing .check-actions{display:flex}.check-move{display:grid;width:32px;height:32px;place-items:center;border:1px solid #d9e2eb;border-radius:8px;background:#fff;color:#526176}.check-move:disabled{opacity:.28}.check-move .button-icon{width:14px;height:14px;flex-basis:14px}.check-move .button-icon svg{width:14px;height:14px}.editing .checklist label{align-items:center}.editing .checklist label span{min-height:24px;padding:3px 5px}.editing .checklist label span[data-placeholder]:empty:before{content:attr(data-placeholder);color:#98a4b2;pointer-events:none}.ledger-settings-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.ledger-settings-rate{display:grid;gap:7px;margin-top:16px;padding:13px;border:1px solid #dfe6ee;border-radius:12px;background:#f6f8fb}.ledger-settings-rate>span{color:var(--muted);font-size:10px;font-weight:850}.ledger-settings-rate-control{display:flex;align-items:center;gap:8px;color:var(--navy);font-size:12px;font-weight:900}.ledger-settings-rate-control input{width:115px;padding:9px;border:1px solid #d5dfeb;border-radius:9px;background:#fff;color:var(--navy);font-size:16px;font-weight:900;text-align:right}.ledger-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px}.ledger-settings-heading strong{font-size:12px}.moneyday .category-manager{display:none}#ledgerSettingsDialog{z-index:1200}#categoryDialog,#expenseDialog,#mapDialog{z-index:1300}#noticeDialog{z-index:1400}
+@media(max-width:620px){.check-actions{gap:3px}.check-move{width:36px;height:36px}}
 .day.is-active{display:block}.tabs label.is-active{position:relative;background:linear-gradient(135deg,#ff806c,#e85f55);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(216,95,77,.24)}.tabs label.is-active .tab-label-icon{background:rgba(255,255,255,.19)}
 .session-only{display:none}.authenticated .session-only{display:inline-flex}
 .operation-only{display:none}.operation-busy .operation-only{display:inline-flex}.operation-busy .editor-bar button:not(.operation-only){pointer-events:none;opacity:.5}
@@ -777,19 +721,9 @@ header:before{content:"";position:absolute;top:-120px;right:-100px;width:360px;h
   --shadow-sm:0 8px 24px rgba(23,43,77,.07);--shadow-lg:0 22px 60px rgba(23,43,77,.13);
   --canvas-glow-warm:rgba(226,96,79,.08);--canvas-glow-cool:rgba(47,112,139,.08);
   /* Header retains its composed colors in both brightness modes. */
-  --header-bg:linear-gradient(145deg,#10243a 0%,#183a55 58%,#24526c 100%);
-  --header-glow:radial-gradient(circle,rgba(255,170,139,.2),rgba(255,170,139,0) 69%);
-  --header-disc:rgba(226,96,79,.32);--header-text:#ffffff;--header-kicker:#ffb69e;
-  --header-meta-label:#9fb5c7;--header-meta-text:#f8fbfd;
-  --header-meta-bg:rgba(255,255,255,.075);--header-meta-line:rgba(255,255,255,.13);
-  --header-meta-shine:rgba(255,255,255,.05);--header-progress-bg:rgba(7,24,40,.28);
-  --header-progress-shadow:rgba(5,20,34,.16);--header-progress-meta:#b8c9d6;
-  --header-progress-track:rgba(255,255,255,.12);
-  --header-progress-fill:linear-gradient(90deg,#ff806c,#ffc98e);--header-progress-glow:rgba(255,151,111,.4);
-  --header-clock-bg:rgba(9,25,46,.22);--header-clock-line:rgba(255,255,255,.16);
-  --header-clock-shine:rgba(255,255,255,.08);--header-clock-label:#a9bfd3;
-  --header-clock-date:#d8e4ee;--header-clock-gap:#d5e3ee;
-  --header-control-line:rgba(255,255,255,.3);--header-control-bg:rgba(255,255,255,.08);
+  --header-bg:#0e243f;--header-text:#fff;--header-kicker:#ffb49e;
+  --header-meta-text:#e0eaf4;--header-clock-date:#c0cedf;--header-divider:#597084;
+  --header-shade:linear-gradient(90deg,rgba(8,28,51,.99),rgba(8,28,51,.90) 24%,rgba(8,28,51,.58) 44%,transparent 69%);
   --header-control-hover:rgba(255,255,255,.16);--header-storage-warning:#ffdab5;
   /* Ledger totals deliberately remain navy/teal, including in dark mode. */
   --total-primary-bg:linear-gradient(135deg,#192f50,#294d71);
@@ -828,7 +762,6 @@ header:before{content:"";position:absolute;top:-120px;right:-100px;width:360px;h
   }
 }
 /* PALETTE END */
-.theme-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 16px;margin:0 0 20px}
 #themeStorageStatus{flex-basis:100%;margin:8px 0 0;color:var(--header-storage-warning);font-size:12px;text-align:right;line-height:1.5}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[contenteditable="true"]:focus-visible,.tabs [role="tab"]:focus-visible{outline-color:var(--focus)}
 .tabs,.editor-bar{background:var(--paper);border-color:var(--line)}
@@ -908,7 +841,6 @@ input:disabled,select:disabled{opacity:.7}
 .artifact-banner{background:var(--warning-bg);color:var(--warning-ink);border-color:var(--warning-line)}
 .artifact-banner.readonly{background:var(--surface-alt);color:var(--ink);border-color:var(--line)}
 @media(forced-colors:active){.schedule-clock input{color:CanvasText;-webkit-text-fill-color:CanvasText}.schedule-clock-display{display:none}}
-@media(max-width:520px){.theme-toolbar{gap:0 12px;margin-bottom:16px}.theme-choice{margin-left:auto}}
 @media print{
   .theme-toolbar{display:none}
   html,body{background:#fff}
@@ -976,13 +908,13 @@ input:disabled,select:disabled{opacity:.7}
   @media screen and (min-width:1024px){
     body{padding-left:176px;padding-bottom:0}
     html{scroll-padding-bottom:0}
-    .bottom-nav{inset:0 auto 0 0;width:176px;overflow-y:auto;border-top:0;border-right:1px solid var(--line);padding:36px 14px}
+    .bottom-nav{inset:0 auto 0 0;width:176px;overflow-y:auto;border-top:0;border-right:1px solid var(--line);padding:0 14px 36px}
     .bottom-nav>div{grid-template-columns:minmax(0,1fr);gap:8px}
     .bottom-nav button{flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:12px 16px;font-size:14px}
     html[data-artifact-type="readonly"] body{padding-left:0}
   }
   .theme-choice{position:relative;z-index:40}
-  #themeToggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid var(--header-control-line);border-radius:10px;background:var(--header-control-bg);color:var(--header-text);font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+  #themeToggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:var(--header-text);font:inherit;font-size:13px;font-weight:750;cursor:pointer}
   #themeToggle:hover,#themeToggle[aria-expanded="true"]{background:var(--header-control-hover)}
   #themeToggle:focus-visible{outline:3px solid #ffb3a4;outline-offset:2px}
   #themeMenu{position:absolute;right:0;top:calc(100% + 8px);width:212px;max-width:calc(100vw - 32px);padding:12px;background:var(--paper);color:var(--ink);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.24)}
@@ -995,16 +927,125 @@ input:disabled,select:disabled{opacity:.7}
   #themeMenu input:checked{background:var(--accent);border-color:var(--accent)}
   #themeMenu input:checked:after{content:"";width:5px;height:9px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
   #themeMenu input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-  @media screen and (max-width:520px){
-    .hero-shell{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
-    .hero-top{display:contents}
-    .hero-copy{grid-area:1/1;min-width:0;overflow-wrap:anywhere}
-    .theme-toolbar{grid-area:1/2;align-self:start;margin:0}
-    .hero-meta,.world-clocks,.trip-progress{grid-column:1/-1}
-    .hero-meta{margin-top:14px}
-    .theme-toolbar:has(#themeStorageStatus:not([hidden])){grid-area:auto/1/auto/-1}
-    .hero-shell:has(#themeStorageStatus:not([hidden])) .hero-copy{grid-area:auto/1/auto/-1;margin-top:8px}
+/* Included in the refinement layer. Keep the theme popover above sticky controls. */
+.hero-kicker,#tripProgressMeta{display:none}
+.hero-meta{display:grid;gap:5px}
+.hero-meta strong{font-weight:520}
+.world-clocks,.world-clock,.world-clock-copy,.hero-copy,.trip-progress{
+  display:flex;align-items:center;gap:12px
+}
+.world-clocks{flex-wrap:wrap;gap:8px 26px;font-variant-numeric:tabular-nums}
+.world-clock-copy{gap:6px}
+.world-clock small{font-size:14px;font-weight:620}
+.world-clock span{font-size:12px}
+.world-clock time{font-size:18px;font-weight:660;letter-spacing:-.02em}
+.time-gap{font-size:13px}
+.time-gap b{font-weight:560;white-space:nowrap}
+@media screen{
+  header{
+    --gutter:max(26px,50% - 430px);
+    background:var(--header-bg);color:var(--header-text);
+    padding-top:env(safe-area-inset-top);overflow-wrap:anywhere
   }
+  .hero-shell{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .hero-top{
+    grid-area:1/1/2/-1;display:grid;align-content:center;gap:10px;
+    min-height:132px;padding:18px var(--gutter);
+    background:var(--header-bg) center 46%/cover no-repeat
+  }
+  html:not([data-artifact-type]) .hero-top{
+    background-image:var(--header-shade),url("./assets/canyon-sunset.webp")
+  }
+  .hero-copy{flex-wrap:wrap}
+  .hero-copy .title{margin:0;color:inherit;font-size:32px;line-height:1.2;letter-spacing:-.035em;font-weight:770}
+  .hero-meta{color:var(--header-meta-text);font-size:15px;line-height:1.25}
+  .trip-progress{color:var(--header-kicker);font-size:17px;letter-spacing:-.02em}
+  #tripProgressLabel{font-weight:750}
+  .world-clocks{grid-area:2/1/3/-1;padding:8px var(--gutter);min-height:44px}
+  .hero-shell:has(.theme-toolbar) .world-clocks{padding-right:calc(var(--gutter) + 90px)}
+  .world-clock span,.time-gap{color:var(--header-clock-date)}
+  .time-gap{border-left:1px solid var(--header-divider);padding-left:22px}
+  .theme-toolbar{
+    grid-area:2/1/3/-1;display:flex;flex-wrap:wrap;justify-content:flex-end;
+    margin:0 var(--gutter);pointer-events:none
+  }
+  .theme-choice{pointer-events:auto}
+  .theme-toolbar:has(#themeStorageStatus:not([hidden])){
+    grid-area:1/1/2/-1;padding:4px 0 10px
+  }
+  .hero-shell:has(#themeStorageStatus:not([hidden])) .hero-top{grid-row:2}
+  .hero-shell:has(#themeStorageStatus:not([hidden])) .world-clocks{grid-row:3;padding-right:var(--gutter)}
+  .hero-kicker::before,.trip-progress::before{
+    flex:none;width:32px;height:32px;border-radius:23%;
+    background:url("./icons/icon-192.png") center/cover
+  }
+  .tabs{
+    width:100%;max-width:none;padding:0 max(6px,50% - 460px);gap:0;
+    border-width:0 0 1px;border-radius:0;box-shadow:none;scrollbar-width:none
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs label{
+    flex:1 0 66px;min-width:0;padding:8px 3px;height:60px;
+    border:0;border-radius:0;font-size:15px;font-weight:580;line-height:1.2
+  }
+  .tabs label span{white-space:nowrap;font-size:12px;opacity:1;font-weight:520;margin-top:3px}
+  .tabs label.is-active{color:var(--accent);background:var(--paper);font-weight:760;box-shadow:none}
+  .tabs label.is-active::after{
+    content:"";display:block;position:absolute;inset:auto 12% 0;height:3px;
+    background:var(--timeline-accent);border-radius:2px
+  }
+  .editor-bar{top:61px}
+  .tab-scroll{background:var(--paper);font-size:21px}
+  .tab-scroll:hover{background:var(--surface-alt)}
+}
+@media screen and (min-width:1024px){
+  .hero-kicker{
+    display:flex;align-items:center;gap:9px;min-height:86px;padding:14px 6px;
+    font-size:17px;font-weight:800;letter-spacing:-.035em;color:var(--navy);overflow-wrap:anywhere
+  }
+  html:not([data-artifact-type]) .hero-kicker::before{content:""}
+}
+@media screen and (max-width:810px){
+  header{--gutter:max(18px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  .hero-top{
+    min-height:158px;padding-right:calc(var(--gutter) + 48px);
+    background-position:center,61% 50%
+  }
+  .hero-copy{flex-direction:column-reverse;align-items:flex-start;gap:9px}
+  .hero-copy .title{font-size:25px}
+  .trip-progress{font-size:15px;gap:9px}
+  html:not([data-artifact-type]) .trip-progress::before{content:""}
+  .hero-meta{gap:3px;font-size:13px;color:inherit}
+  .theme-toolbar{grid-area:1/1/2/-1;align-self:start;margin:18px var(--gutter) 0}
+  #themeToggle{width:44px;border-radius:50%;background:var(--header-bg)}
+  #themeToggle:hover,#themeToggle[aria-expanded="true"]{background:var(--navy-soft)}
+  .theme-label{display:none}
+  .hero-shell:has(.theme-toolbar) .world-clocks{padding-right:var(--gutter)}
+  .world-clocks{min-height:54px;justify-content:space-between;gap:8px}
+  .world-clock{gap:7px;min-width:0}
+  .world-clock-copy{display:grid;gap:2px;line-height:1.15}
+  .world-clock small{font-size:13px}
+  .world-clock time{font-size:17px}
+  .time-gap{font-size:12px;border:0;padding:0;text-align:right;line-height:1.3}
+  .time-gap b{display:block}
+  .gap-reference{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media screen and (max-width:680px){
+  .tabs{padding:0}
+  .tabs label{flex:0 0 max(60px,100% / 6)}
+}
+@media screen and (max-width:359px){
+  .tabs label{flex-basis:max(60px,20%)}
+  header{--gutter:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  .world-clock{gap:4px}
+  .world-clock small{font-size:12px}
+  .world-clock span{font-size:11px}
+  .world-clock time{font-size:15px}
+}
+@media print{
+  .hero-copy .title{font-size:22px}
+  .hero-meta{display:flex;gap:16px;margin:6px 0}
+}
   .expenses-head{gap:10px;flex-wrap:wrap}
   #expenseCsvExport{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 10px;margin-left:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer}
   #expenseCsvExport:hover{background:var(--surface-alt)}
@@ -1040,10 +1081,32 @@ input:disabled,select:disabled{opacity:.7}
 </style>
 </head>
 <body class="viewing hydrating">
-<header><div class="hero-shell"><div class="theme-toolbar"><div class="theme-choice"><button id="themeToggle" type="button" aria-expanded="false" aria-controls="themeMenu" aria-describedby="themeStorageStatus"><span class="button-icon" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span>테마</button><div id="themeMenu" hidden><fieldset><legend>화면 테마</legend><label><input type="radio" name="themePreference" value="light"><span>밝게</span></label><label><input type="radio" name="themePreference" value="dark"><span>어둡게</span></label><label><input type="radio" name="themePreference" value="system"><span>기기 설정</span></label></fieldset></div></div><p id="themeStorageStatus" role="status" hidden></p></div><div class="hero-top"><div class="hero-copy"><span class="hero-kicker">TRIP PLANNER</span><h1 class="title">여행 일정</h1></div><div class="hero-meta"><div class="hero-meta-card hero-meta-dates"><small>TRAVEL DATES</small><strong>여행 기간</strong></div><div class="hero-meta-card"><small>ROUTE</small><strong>여행 경로</strong></div></div></div><div class="world-clocks" aria-label="두 지역 현재 시각"><div class="world-clock"><div class="world-clock-copy"><small>HOME</small><span id="homeDate">날짜 계산 중</span></div><time id="homeClock">--:--</time></div><div class="world-clock"><div class="world-clock-copy"><small>DESTINATION</small><span id="destinationDate">날짜 계산 중</span></div><time id="destinationClock">--:--</time></div><div class="time-gap" id="timeGap">시차 계산 중</div></div><div class="trip-progress" id="tripProgress"><div class="trip-progress-head"><strong id="tripProgressLabel">여행 준비 중</strong><span id="tripProgressMeta">일정을 계산하고 있습니다.</span></div><div class="trip-progress-track" aria-label="여행 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" role="progressbar"><i id="tripProgressFill"></i></div></div></div></header>
+<header>
+  <div class="hero-shell">
+    <div class="theme-toolbar"><div class="theme-choice"><button id="themeToggle" aria-label="테마" type="button" aria-expanded="false" aria-controls="themeMenu" aria-describedby="themeStorageStatus"><span class="button-icon" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="theme-label">테마</span></button><div id="themeMenu" hidden><fieldset><legend>화면 테마</legend><label><input type="radio" name="themePreference" value="light"><span>밝게</span></label><label><input type="radio" name="themePreference" value="dark"><span>어둡게</span></label><label><input type="radio" name="themePreference" value="system"><span>기기 설정</span></label></fieldset></div></div><p id="themeStorageStatus" role="status" hidden></p></div>
+    <div class="hero-top">
+      <div class="hero-copy">
+        <h1 class="title">여행 일정</h1>
+        <div class="trip-progress" id="tripProgress">
+          <strong id="tripProgressLabel" aria-describedby="tripProgressMeta">여행 준비 중</strong>
+          <span id="tripProgressMeta">일정을 계산하고 있습니다.</span>
+        </div>
+      </div>
+      <div class="hero-meta">
+        <strong>여행 기간</strong>
+        <strong>여행 경로</strong>
+      </div>
+    </div>
+    <div class="world-clocks" aria-label="두 지역 현재 시각">
+      <div class="world-clock"><div class="world-clock-copy"><small>HOME</small><span id="homeDate">날짜 계산 중</span></div><time id="homeClock">--:--</time></div>
+      <div class="world-clock"><div class="world-clock-copy"><small>DESTINATION</small><span id="destinationDate">날짜 계산 중</span></div><time id="destinationClock">--:--</time></div>
+      <div class="time-gap" id="timeGap">시차 계산 중</div>
+    </div>
+  </div>
+</header>
 <script id="tripThemeControls">document.dispatchEvent(new Event('trip-theme-controls-ready'));</script>
 <nav class="tabs" aria-label="여행 날짜"></nav>
-<nav class="bottom-nav" aria-label="주 메뉴"><div>
+<nav class="bottom-nav" aria-label="주 메뉴"><span class="hero-kicker">TRIP PLANNER</span><div>
 <button type="button" id="nav-schedule" data-section="schedule" data-icon="calendar" aria-controls="tripMain timetableView">일정</button>
 <button type="button" id="tab-prep" data-section="prep" data-icon="check" aria-controls="panel-prep">준비</button>
 <button type="button" id="tab-money" data-section="money" data-icon="wallet" aria-controls="panel-money">가계부</button>
@@ -1205,9 +1268,17 @@ const {createLedgerCurrencies,currencyMetadata,assertCurrencyPair,currencyLabel,
   function renderConfigEvent(event,dayIndex,eventIndex){const warnings=(event.warnings||[]).map(text=>'<div class="schedule-warning">'+configEscape(text)+'</div>').join(''),reference=renderConfigReference(event.reference),costs=renderConfigTourCosts(event.tourCosts),map=event.map?'<div class="schedule-map"><a href="'+configEscape(event.map.url)+'" target="_blank" rel="noopener noreferrer" data-place-name="'+configEscape(event.map.name)+'"><span>Google Maps · '+configEscape(event.map.name)+'</span></a></div>':'',photos=(event.photos||[]).length?'<div class="schedule-gallery '+configEscape(event.galleryClass||'')+'">'+event.photos.map(renderConfigPhoto).join('')+'</div>':'',chip=event.chip?'<span class="chip">'+configEscape(event.chip)+'</span>':'';return '<div class="timeline-row" data-row-id="default-'+(dayIndex+1)+'-'+(eventIndex+1)+'"><div class="time">'+configEscape(event.time||'미정')+(event.zone?'<small>'+configEscape(event.zone)+'</small>':'')+'</div><div class="rail"><i class="dot"></i></div><article class="card"><h3 contenteditable="true">'+configEscape(event.title||'새 일정')+'</h3><div class="remark" contenteditable="true">'+configEscape(event.detail||'')+'</div>'+warnings+reference+costs+map+photos+chip+'</article></div>';}
   function renderTripScaffold(){
     document.documentElement.dataset.tripId=CONFIG.tripId;document.documentElement.dataset.schemaVersion=String(CONFIG.schemaVersion||4);document.documentElement.dataset.storageKey=(CONFIG.cacheNamespace||CONFIG.tripId)+'_saved';document.title=CONFIG.pageTitle||CONFIG.title||'여행 일정';
-    const title=document.querySelector('.hero-copy .title'),kicker=document.querySelector('.hero-kicker'),meta=document.querySelectorAll('.hero-meta-card strong'),clockLabels=document.querySelectorAll('.world-clock small'),clockGroup=document.querySelector('.world-clocks');if(title)title.textContent=CONFIG.title||'여행 일정';if(kicker)kicker.textContent=CONFIG.kicker||'TRIP PLANNER';if(meta[0])meta[0].textContent=CONFIG.travelDatesLabel||'';if(meta[1])meta[1].textContent=CONFIG.routeLabel||'';if(clockLabels[0])clockLabels[0].textContent=CONFIG.clocks?.home?.label||'HOME';if(clockLabels[1])clockLabels[1].textContent=CONFIG.clocks?.destination?.label||'DESTINATION';if(clockGroup)clockGroup.setAttribute('aria-label',(CONFIG.clocks?.home?.label||'HOME')+'과 '+(CONFIG.clocks?.destination?.label||'DESTINATION')+' 현재 시각');
+    document.querySelector('.hero-copy .title').textContent=CONFIG.title||'여행 일정';
+    document.querySelector('.hero-kicker').textContent=CONFIG.kicker||'TRIP PLANNER';
+    const meta=document.querySelectorAll('.hero-meta strong');
+    meta[0].textContent=CONFIG.travelDatesLabel||'';
+    meta[1].textContent=CONFIG.routeLabel||'';
+    const [home,destination]=document.querySelectorAll('.world-clock small');
+    home.textContent=CONFIG.clocks?.home?.label||'HOME';
+    destination.textContent=CONFIG.clocks?.destination?.label||'DESTINATION';
+    document.querySelector('.world-clocks').setAttribute('aria-label',home.textContent+' 및 '+destination.textContent+' 현재 시각');
     const tabs=document.querySelector('.tabs');document.querySelectorAll('body>.day-radio').forEach(radio=>radio.remove());const radios=[['prep',true],['money',false],...TRIP_DAYS.map((_,index)=>['d'+(index+1),false])];radios.forEach(([id,checked])=>{const input=document.createElement('input');input.className='day-radio';input.id=id;input.name='day';input.type='radio';input.tabIndex=-1;input.setAttribute('aria-hidden','true');input.checked=checked;tabs.before(input);});
-    tabs.innerHTML='<button class="tab-scroll prev" id="tabsPrev" type="button" aria-label="이전 날짜">‹</button>'+TRIP_DAYS.map((day,index)=>{const parts=configDateParts(day.date);return '<label for="d'+(index+1)+'">'+parts.month+'/'+parts.day+'<span>'+parts.weekday.slice(0,1)+' · DAY '+(index+1)+'</span></label>';}).join('')+'<button class="tab-scroll next" id="tabsNext" type="button" aria-label="다음 날짜">›</button>';
+    tabs.innerHTML='<button class="tab-scroll prev" id="tabsPrev" type="button" aria-label="이전 날짜">‹</button>'+TRIP_DAYS.map((day,index)=>{const parts=configDateParts(day.date);return '<label for="d'+(index+1)+'">'+parts.month+'/'+parts.day+'<span>'+parts.weekday.slice(0,1)+' · '+(index+1)+'일차</span></label>';}).join('')+'<button class="tab-scroll next" id="tabsNext" type="button" aria-label="다음 날짜">›</button>';
     const prep=CONFIG.prep||{},prepHtml='<section class="panel day prepday"><div class="day-head"><h2>'+configEscape(prep.title||'PREP')+'</h2><p>'+configEscape(prep.subtitle||'출발 전 체크리스트')+'</p></div><div class="checklist"><h3>'+configEscape(prep.heading||'Checklist')+'</h3>'+(prep.items||[]).map((item,index)=>'<label data-check-id="'+configEscape(item.id||'check-'+(index+1))+'"><input type="checkbox">'+configEscape(item.text||'체크 항목')+'</label>').join('')+'</div></section>';
     const daysHtml=TRIP_DAYS.map((day,index)=>'<section class="panel day day'+(index+1)+'"><div class="day-head"><h2>DAY '+(index+1)+'</h2><p>'+configEscape(day.subtitle||'일정')+'</p></div>'+(day.events||[]).map((event,eventIndex)=>renderConfigEvent(event,index,eventIndex)).join('')+'</section>').join('');
     document.querySelector('main').innerHTML=prepHtml+daysHtml+MONEY_PANEL_HTML;
@@ -2012,25 +2083,20 @@ function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATIO
     const now = Number.isFinite(PREVIEW_NOW) ? PREVIEW_NOW : Date.now();
     const label = $('#tripProgressLabel');
     const meta = $('#tripProgressMeta');
-    const fill = $('#tripProgressFill');
-    const track = $('.trip-progress-track');
-    let percent = 0;
     if (now < TRIP_START) {
       const days = Math.max(0, zonedDateNumber(TRIP_START,HOME_TIME_ZONE) - zonedDateNumber(now,HOME_TIME_ZONE));
       label.textContent = days === 0 ? 'D-DAY' : 'D-' + days;
       meta.textContent = CONFIG.progress?.before||'여행 시작까지';
     } else if (now <= TRIP_END) {
-      percent = Math.min(100, Math.max(0, (now-TRIP_START)/(TRIP_END-TRIP_START)*100));
+      const percent = Math.min(100, Math.max(0, (now-TRIP_START)/(TRIP_END-TRIP_START)*100));
       label.textContent = Math.round(percent) + '% 진행';
       meta.textContent = CONFIG.progress?.during||'여행 중';
     } else {
-      percent = 100;
       const days = Math.max(0, zonedDateNumber(now,HOME_TIME_ZONE) - zonedDateNumber(TRIP_END,HOME_TIME_ZONE));
       label.textContent = days === 0 ? '여행 종료 D-DAY' : '여행 종료 D+' + days;
       meta.textContent = CONFIG.progress?.after||'여행 완료';
     }
-    fill.style.width = percent + '%';
-    track?.setAttribute('aria-valuenow', String(Math.round(percent)));
+    label.title = meta.textContent;
   }
 
   function zonedParts(timestamp,timeZone) {
@@ -2051,7 +2117,7 @@ function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATIO
     $('#homeClock').textContent=home.hour+':'+home.minute;$('#destinationClock').textContent=destination.hour+':'+destination.minute;
     $('#homeDate').textContent=home.month+'.'+home.day+' '+home.weekday;$('#destinationDate').textContent=destination.month+'.'+destination.day+' '+destination.weekday;
     const difference=timeZoneOffsetMinutes(now,HOME_TIME_ZONE)-timeZoneOffsetMinutes(now,DESTINATION_TIME_ZONE),absolute=Math.abs(difference),hours=Math.floor(absolute/60),minutes=absolute%60,amount=(hours?hours+'시간':'')+(minutes?' '+minutes+'분':'');
-    $('#timeGap').innerHTML=difference===0?configEscape(DESTINATION_REFERENCE_LABEL)+'와 '+configEscape(HOME_REFERENCE_LABEL)+'의 시차 없음':configEscape(DESTINATION_REFERENCE_LABEL)+'는 '+configEscape(HOME_REFERENCE_LABEL)+'보다 <b>'+amount+(difference>0?' 느림':' 빠름')+'</b>';
+    $('#timeGap').innerHTML=difference===0?configEscape(DESTINATION_REFERENCE_LABEL)+'와 '+configEscape(HOME_REFERENCE_LABEL)+'의 시차 없음':configEscape(DESTINATION_REFERENCE_LABEL)+'<span class="gap-reference">는 '+configEscape(HOME_REFERENCE_LABEL)+'보다</span> <b>'+amount+(difference>0?' 느림':' 빠름')+'</b>';
   }
   function selectInitialTab() {
     const now=Number.isFinite(PREVIEW_NOW)?PREVIEW_NOW:Date.now(),dateKey=zonedDateKey(now,VISITOR_TIME_ZONE);
@@ -3385,7 +3451,7 @@ function decorateDates() {
     TRIP_DAYS.forEach((day,index)=>{
       const number=index+1,parts=configDateParts(day.date),head=$('.day'+number+' .day-head h2'),tab=$('label[for="d'+number+'"]');
       if(head) head.innerHTML=parts.month+'/'+parts.day+'<span>'+parts.weekday+' · DAY '+number+'</span>';
-      if(tab) tab.innerHTML=parts.month+'/'+parts.day+'<span>'+parts.weekday.slice(0,1)+' · DAY '+number+'</span>';
+      if(tab) tab.innerHTML=parts.month+'/'+parts.day+'<span>'+parts.weekday.slice(0,1)+' · '+number+'일차</span>';
     });
   }
 

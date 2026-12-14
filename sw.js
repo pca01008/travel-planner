@@ -1,13 +1,13 @@
 // Bump VERSION when changing the precache list, icons/images or caching behavior.
 // Updates activate after existing app windows close; never reload unsaved edits.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE_PREFIX = 'westbound-pwa:' + encodeURIComponent(self.registration.scope) + ':';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const localURL = path => new URL(path, self.registration.scope).href;
 const INDEX_URL = localURL('./index.html');
 const SHELL_PATHS = [
   './index.html', './trip-config.js', './pwa.js', './manifest.webmanifest',
-  './assets/PretendardVariable-1.3.9.woff2',
+  './assets/PretendardVariable-1.3.9.woff2', './assets/canyon-sunset.webp',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './assets/airbnb.webp', './assets/map-airbnb.9f74cd61fac3.webp',
   './assets/map-alexis-park.bb487c54e63d.webp', './assets/map-waldorf-astoria.40158ebf193c.webp'

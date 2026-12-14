@@ -193,7 +193,7 @@ The paused Daylight artifact and an explicitly supplied pre-marker `VERSIONS_FIX
 | Reusable currencies | `node scripts/check-currency-browser.mjs`: synthetic KRW/JPY and EUR/USD entry, precision, draft recovery, CSV, editable/read-only HTML and mismatch write blocking |
 | Palette | `node scripts/check-palette-browser.mjs`: mobile/desktop, light/dark, itinerary/PREP/ledger/timetable/print and role aliases; optional `PALETTE_BASELINE_HTML` compares computed styles and exact PNG bytes against a saved HTML source |
 | Navigation | `node scripts/check-navigation-browser.mjs`: real Pretendard loading/failure fallback, Seoul/US West date edges, menus/day/timetable/input, draft reopen/theme keyboard/focus, 320–1440px/breakpoints/reduced viewport/zoom simulation |
-| PWA | `node scripts/check-pwa-browser.mjs`: install/cache/offline/timeouts |
+| PWA | `node scripts/check-pwa-browser.mjs` covers installation, caching, offline artwork decoding and timeouts |
 
 Navigation supports `TRIP_BROWSER_ENGINE=firefox`/`webkit`, default Chromium; install that browser first and clear with `Remove-Item Env:TRIP_BROWSER_ENGINE`. Firefox uses a touch viewport, not mobile emulation. Paths are printed. Daylight checks belong to the preserved candidate, not the current root suite; use the runner for current counts.
 
@@ -261,7 +261,7 @@ Recover by reverting the faulty release on a work branch, validating that candid
 
 Publish through a PR after required checks and Pages artifact validation pass, then verify the resulting main-push deployment. On November 18, the protected branch required the `required` check for everyone. The [current release receipt](archive/2026-11-18-review-fixes-release.md) records the exact-head merge, Pages run, and public verification. The [October 28 release](archive/2026-10-28-review-fixes.md#production-result) records the earlier Pages source and branch protection setup.
 
-Bump worker `VERSION` for cache-list/strategy/icon/image/font changes. Retain the bundled font and license when deploying or reusing the app; see [typography](PROJECT_GUIDE.md#typography) for loading/export behavior. SDK updates must synchronize pinned HTML URL/SRI and worker `SDK_URL`/`SDK_INTEGRITY`. Close old windows for activation; avoid forced refresh while editing. `scripts/generate-icons.ps1` generates PNGs matching `icons/icon.svg`.
+Bump worker `VERSION` for cache-list/strategy/icon/image/font changes. Retain the bundled font and license when deploying or reusing the app; see [typography](PROJECT_GUIDE.md#typography) for loading/export behavior. SDK updates must synchronize pinned HTML URL/SRI and worker `SDK_URL`/`SDK_INTEGRITY`. Close old windows for activation; avoid forced refresh while editing. Run `./scripts/generate-icons.ps1` on Windows after editing the 100-unit background, sun and polygons in `icons/icon.svg`. Commit the regenerated 180px Apple touch icon and 192/512px PNGs. The Pages check compares all four icons and `assets/canyon-sunset.webp` with the source files.
 
 <a id="db-health"></a>
 

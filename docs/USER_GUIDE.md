@@ -38,7 +38,8 @@ Viewing requires no login; editing requires a designated Supabase editor account
 - The initial screen uses the device date: PREP before travel, that day's itinerary during travel, ledger afterward.
 - Date selection and daily itinerary/timetable controls appear only in itinerary. Selected day/view survive menu changes in the current session. Opening itinerary before/after travel initially selects day one. Date tabs support arrows, Home, and End.
 - Navigation preserves edits and expense inputs. Clock/shared-document updates preserve the selected menu/day.
-- The header shows travel dates and Seoul and US West clocks with an automatic offset. On phones, the theme button sits beside the title to bring task controls higher on the opening screen.
+- The canyon header shows the route, travel dates and departure countdown. During the trip it shows progress as a percentage. Afterward it shows days since return. The clock strip compares Seoul and US West dates and times with an automatic offset.
+- Scroll down to keep the date strip in view while the landscape scrolls away. The selected date is underlined. Each date shows the weekday and trip day number.
 
 ## Editing, drafts, and sign-out
 
@@ -148,7 +149,7 @@ Install from HTTPS for the configured name/icon and standalone mode in supported
 
 ## Theme
 
-Open Theme at the header's right and select Light (default), Dark, or Device setting without login. Device setting follows live `prefers-color-scheme` changes.
+Open the sun or moon button on the right of the landscape on phones, or Theme beside the clocks on desktop, and select Light (default), Dark, or Device setting without login. Device setting follows live `prefers-color-scheme` changes.
 
 - Selection applies immediately and closes the menu. Reclick, outside click, or Esc also closes it. Keyboard selection/Esc returns focus to Theme; Tab leaving the menu keeps its new focus.
 - Preferences use browser localStorage key `westbound:theme:<path>` per deployment directory. Chrome/Samsung Internet do not share them. They are excluded from trip data, drafts, shared saves, and versions.

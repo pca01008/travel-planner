@@ -1,6 +1,5 @@
 @layer theme {
 /* @include styles/palette.css */
-.theme-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 16px;margin:0 0 20px}
 #themeStorageStatus{flex-basis:100%;margin:8px 0 0;color:var(--header-storage-warning);font-size:12px;text-align:right;line-height:1.5}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[contenteditable="true"]:focus-visible,.tabs [role="tab"]:focus-visible{outline-color:var(--focus)}
 .tabs,.editor-bar{background:var(--paper);border-color:var(--line)}
@@ -80,7 +79,6 @@ input:disabled,select:disabled{opacity:.7}
 .artifact-banner{background:var(--warning-bg);color:var(--warning-ink);border-color:var(--warning-line)}
 .artifact-banner.readonly{background:var(--surface-alt);color:var(--ink);border-color:var(--line)}
 @media(forced-colors:active){.schedule-clock input{color:CanvasText;-webkit-text-fill-color:CanvasText}.schedule-clock-display{display:none}}
-@media(max-width:520px){.theme-toolbar{gap:0 12px;margin-bottom:16px}.theme-choice{margin-left:auto}}
 @media print{
   .theme-toolbar{display:none}
   html,body{background:#fff}
