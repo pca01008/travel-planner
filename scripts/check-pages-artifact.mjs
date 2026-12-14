@@ -8,7 +8,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const site = path.resolve(process.argv[2] || '_site');
 
 function normalizeRelative(prefix, entry) {
-  const normalized = path.posix.normalize((prefix ? prefix + '/' : '') + String(entry).replace(/^\.\//, ''));
+  const normalized = path.posix.normalize((prefix ? prefix + '/' : '') + String(entry).split(/[?#]/, 1)[0].replace(/^\.\//, ''));
   assert.ok(!normalized.startsWith('..') && !path.posix.isAbsolute(normalized), `Invalid required asset path: ${entry}`);
   return normalized;
 }

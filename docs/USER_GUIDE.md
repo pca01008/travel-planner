@@ -22,6 +22,8 @@ The app is publicly readable. Keep original confirmations and personal informati
 
 ## Screens and navigation
 
+The US West app shows a canyon sunset above the two clocks and uses a matching app icon. If an installed shortcut still displays the previous icon, review the icon update in Chrome or add the shortcut again from the US West app after saving any drafts.
+
 Section and Edit controls retain focus after pointer activation, including Safari/WebKit. Focus stays in the active dialog and returns to the opening control when it closes.
 
 These instructions describe this branch's existing-app refinement. See the [implementation record](archive/2026-10-24-legacy-ui-refinement.md) for publication status and validation limits. Further Daylight development and production migration are paused.

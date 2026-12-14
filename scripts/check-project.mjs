@@ -142,10 +142,13 @@ for (const trip of TRIPS) {
   const precached = new Set();
   for (const entry of shellPaths) {
     assert.equal(typeof entry, 'string', `${trip.slug}/sw.js: SHELL_PATHS 항목은 문자열이어야 합니다.`);
-    const normalized = path.posix.normalize(entry.replace(/^\.\//, ''));
+    const normalized = path.posix.normalize(entry.split(/[?#]/, 1)[0].replace(/^\.\//, ''));
     assert.ok(!normalized.startsWith('..') && !path.posix.isAbsolute(normalized), `${trip.slug}/sw.js: 잘못된 로컬 경로입니다: ${entry}`);
     await access(path.join(tripRoot, normalized), constants.R_OK);
     precached.add(normalized);
+  }
+  for (const icon of manifest.icons) {
+    assert.ok(shellPaths.includes(icon.src), `${trip.slug}/sw.js: 설치 아이콘이 SHELL_PATHS에 없습니다: ${icon.src}`);
   }
   for (const asset of localPhotoAssets) {
     assert.ok(precached.has(asset), `${trip.slug}/sw.js: trip-config.js 사진 자산이 SHELL_PATHS에 없습니다: ./${asset}`);

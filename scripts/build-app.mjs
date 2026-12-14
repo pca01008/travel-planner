@@ -33,6 +33,10 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 }
 
+function iconQuery(trip) {
+  return trip.iconVersion ? `?v=${encodeURIComponent(trip.iconVersion)}` : '';
+}
+
 function renderTripCard(trip) {
   const style = [
     `--card-header:${trip.hub.headerGradient}`,
@@ -47,7 +51,7 @@ function renderTripCard(trip) {
     `          <span class="trip-card-kicker">${escapeHtml(trip.hub.kicker)}</span>`,
     `          <h2 class="trip-card-title">${escapeHtml(trip.hub.title)}</h2>`,
     `        </div>`,
-    `        <img class="trip-card-icon" src="./${escapeHtml(trip.slug)}/icons/icon.svg" alt="" width="46" height="46">`,
+    `        <img class="trip-card-icon" src="./${escapeHtml(trip.slug)}/icons/icon.svg${iconQuery(trip)}" alt="" width="46" height="46">`,
     `      </div>`,
     `      <div class="trip-card-body">`,
     `        <div class="trip-meta">`,
@@ -73,9 +77,9 @@ function renderManifest(trip) {
     background_color: trip.chrome.backgroundColor,
     theme_color: trip.chrome.lightThemeColor,
     icons: [
-      { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      { src: './icons/icon-192.png' + iconQuery(trip), sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: './icons/icon-512.png' + iconQuery(trip), sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: './icons/icon-512.png' + iconQuery(trip), sizes: '512x512', type: 'image/png', purpose: 'maskable' }
     ]
   }, null, 2) + '\n';
 }
@@ -87,7 +91,7 @@ function buildShellPaths(trip, iconFiles) {
     './pwa.js',
     './manifest.webmanifest',
     './assets/PretendardVariable-1.3.9.woff2',
-    ...iconFiles.map(file => `./icons/${file}`),
+    ...iconFiles.map(file => `./icons/${file}${iconQuery(trip)}`),
     ...(trip.assets || []).map(file => `./assets/${file}`)
   ];
   return '[\n  ' + paths.map(item => `'${item}'`).join(',\n  ') + '\n]';
@@ -141,6 +145,8 @@ export async function build({ check = false } = {}) {
   for (const trip of TRIPS) {
     const vars = {
       palette: trip.palette,
+      headerArt: escapeHtml(trip.headerArt || ''),
+      iconQuery: iconQuery(trip),
       lightThemeColor: trip.chrome.lightThemeColor,
       darkThemeColor: trip.chrome.darkThemeColor,
       appleTitle: escapeHtml(trip.manifest.appleTitle || trip.manifest.short_name),
