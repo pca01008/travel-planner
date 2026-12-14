@@ -14,7 +14,7 @@ Work now focuses on the existing app. Further Daylight development and productio
 |---|---|
 | Itinerary, timetable, PREP, ledger, draft recovery, installation, exports | [User guide](docs/USER_GUIDE.md) |
 | Architecture, data, saving, permissions, SQL, source map, palette, typography | [Project guide](docs/PROJECT_GUIDE.md) · [Source map](docs/PROJECT_GUIDE.md#source-modules) · [Color roles](docs/PROJECT_GUIDE.md#color-palette) · [Typography](docs/PROJECT_GUIDE.md#typography) |
-| Setup, new trips, testing, deployment, local AI itinerary CLI, DB checks | [Operations guide](docs/OPERATIONS.md) · [New trips](docs/OPERATIONS.md#new-trip) · [Validation](docs/OPERATIONS.md#validation) · [AI itinerary CLI](docs/OPERATIONS.md#ai-itinerary-cli) |
+| Setup, new trips, testing, deployment, local AI itinerary CLI, DB checks | [Operations guide](docs/OPERATIONS.md) · [New trips](docs/OPERATIONS.md#new-trip) · [Multi-trip rollout](docs/MULTI_TRIP_ROLLOUT.md) · [Validation](docs/OPERATIONS.md#validation) · [AI itinerary CLI](docs/OPERATIONS.md#ai-itinerary-cli) |
 | Latest project review and resolution status | [2026-12-04 project review](docs/archive/2026-12-04-project-review.md) |
 | Remaining manual and environment validation items | [Validation TODO](docs/VALIDATION_TODO.md) |
 | Separate research from website files | [Directory guide](docs/DIRECTORY_PLAN.md) |

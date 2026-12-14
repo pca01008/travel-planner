@@ -9,7 +9,7 @@ Source for setup, reuse, testing, deployment, DB health, and troubleshooting. Se
 - [Codex Cloud setup and local handoff (Korean)](CODEX_CLOUD_GUIDE.ko.md)
 - [Local AI itinerary CLI](#ai-itinerary-cli)
 - [Updates](#updates)
-- [New trips](#new-trip)
+- [New trips](#new-trip) · [Multi-trip rollout (Bali & repo rename)](MULTI_TRIP_ROLLOUT.md)
 - [Validation](#validation)
 - [Deployment](#deployment)
 - [DB health](#db-health)
