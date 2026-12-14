@@ -2,7 +2,7 @@
 /* @include {{palette}} */
 .theme-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 16px;margin:0 0 20px}
 #themeStorageStatus{flex-basis:100%;margin:8px 0 0;color:var(--header-storage-warning);font-size:12px;text-align:right;line-height:1.5}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[contenteditable="true"]:focus-visible,.tabs [role="tab"]:focus-visible{outline-color:var(--focus)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,[contenteditable="true"]:focus-visible,.tabs [role="tab"]:focus-visible{outline-color:var(--focus)}
 .tabs,.editor-bar{background:var(--paper);border-color:var(--line)}
 .tabs{scrollbar-color:var(--line-strong) transparent}
 .tabs label{color:var(--muted)}
@@ -33,16 +33,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[c
 .schedule-warning,.editing .schedule-warning[contenteditable="true"],.preview-banner{background:var(--warning-bg);color:var(--warning-ink);border-color:var(--warning-line)}
 .schedule-warning:before{background:var(--warning-ink);color:var(--warning-bg)}
 .warning-delete{background:var(--warning-line);color:var(--ink)}
-.tour-costs,.diff-group,.version-item,.export-option,.category-total,.category-manager,.ledger-settings-rate,.schedule-time-card .schedule-time-preview{background:var(--surface-alt);border-color:var(--line)}
+.tour-costs,.schedule-note,.diff-group,.version-item,.export-option,.category-total,.category-manager,.ledger-settings-rate,.schedule-time-card .schedule-time-preview{background:var(--surface-alt);border-color:var(--line)}
 .category-total>span{color:var(--muted)}
 .tour-costs .tour-total,.schedule-media-tools{border-color:var(--line)}
 .schedule-photo{background:var(--surface-alt);border-color:var(--line)}
 /* Keep photographs/maps untouched; controls and captions provide their own surfaces. */
-.schedule-media-tools button,.check-move,.row-action,.photo-action,.expense-action,.category-chip,.icon-picker button{background:var(--paper);color:var(--ink);border-color:var(--line)}
-.check-delete,.row-delete,.editing .row-delete,.schedule-map-delete,.row-action.delete,.photo-action.delete,.expense-action.delete,.expense [data-remove]{background:var(--danger-bg);color:var(--red);border-color:var(--danger-line)}
+.schedule-media-tools button,.tour-costs-convert,.reference-link-edit,.check-move,.row-action,.photo-action,.expense-action,.category-chip,.icon-picker button{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.check-delete,.row-delete,.editing .row-delete,.schedule-map-delete,.note-delete,.tour-costs-delete,.reference-link-delete,.row-action.delete,.photo-action.delete,.expense-action.delete,.expense [data-remove]{background:var(--danger-bg);color:var(--red);border-color:var(--danger-line)}
 .editing [contenteditable="true"],.editing .time[contenteditable="true"],.editing .checklist label span[contenteditable="true"]{background:var(--edit-bg)}
 .editing [contenteditable="true"]:focus{background:var(--paper)}
-.editing .schedule-warning-text[contenteditable="true"]{background:transparent}
+.editing .schedule-warning-text[contenteditable="true"],.editing .schedule-note-text[contenteditable="true"]{background:transparent}
+.editing .schedule-note{border-color:var(--line-strong)}
+.editing .schedule-note:focus-within{background:var(--paper);border-color:var(--accent)}
 .editing .checklist label span[data-placeholder]:empty:before{color:var(--placeholder)}
 .auth-dialog,.notice-dialog,.version-dialog{background:var(--overlay)}
 .auth-dialog{z-index:1450}
@@ -69,6 +71,27 @@ input:disabled,select:disabled{opacity:.7}
 .expenses-section,.expense{background:var(--paper);border-color:var(--line)}
 .expenses-head{background:var(--surface-alt);border-color:var(--line)}
 .expense-action:hover{background:var(--surface-hover);border-color:var(--line-strong)}
+#toolsMenu{background:var(--paper);color:var(--ink);border-color:var(--line)}
+#toolsMenu button:hover{background:var(--surface-alt)}
+#toolsMenu #logoutBtn{color:var(--red)}
+.sidebar-brand,.sidebar-footer{border-color:var(--line)}
+.nav-badge{background:var(--surface-alt);color:var(--muted)}
+.bottom-nav button[aria-current="page"] .nav-badge{background:var(--paper);color:var(--accent)}
+.schedule-kind-badge{background:var(--tt-bg);color:var(--tt-ink);border-color:color-mix(in srgb,var(--tt-color) 32%,var(--paper))}
+.day-add-row-btn{background:var(--surface-alt);color:var(--navy);border-color:var(--line-strong)}
+.day-add-row-btn:hover{background:var(--surface-hover);border-color:var(--accent);color:var(--accent)}
+.prep-progress{background:var(--surface-alt);border-color:var(--line)}
+.prep-progress-bar{background:var(--track)}
+.prep-progress-bar i{background:var(--accent)}
+.check-group-label{color:var(--muted)}
+.expense-entry-toggle{background:var(--paper);color:var(--navy);border-color:var(--line-strong)}
+.expense-entry-toggle:hover{background:var(--surface-hover);border-color:var(--accent);color:var(--accent)}
+.expense-entry-collapse{background:var(--paper);color:var(--muted);border-color:var(--line)}
+.exchange-rate-settings-btn{background:var(--paper);color:var(--navy);border-color:var(--line)}
+.exchange-rate-settings-btn:hover{background:var(--surface-hover);border-color:var(--line-strong)}
+.category-bar{background:var(--track)}
+.category-bar i{background:var(--accent)}
+.schedule-photo figcaption{background:var(--surface-alt);color:var(--ink);border-top:1px solid var(--line)}
 
 
 .schedule-view-switch>div,.tt-range,.tt-loose-label,.tt-loose,.tt-overview-loose,.tt-overview-loose-empty,.tt-overview-column{background:var(--paper)}
@@ -85,7 +108,7 @@ input:disabled,select:disabled{opacity:.7}
 @media print{
   .theme-toolbar{display:none}
   html,body{background:#fff}
-  header,header *,.money-total,.money-total:nth-child(2),.money-total strong,.money-total small{background:none;color:var(--ink);box-shadow:none;text-shadow:none;backdrop-filter:none}
+  header,header *,.money-total,.money-total *{background:none;color:var(--ink);box-shadow:none;text-shadow:none;backdrop-filter:none}
   header:before,header:after,.money-total:after{display:none}
   .panel,.timeline-row>.card{box-shadow:none}
 }
@@ -107,28 +130,115 @@ input:disabled,select:disabled{opacity:.7}
 .editing [contenteditable="true"][data-placeholder]{min-height:1.5em}
 .editing [contenteditable="true"][data-placeholder][data-empty="true"]::before{content:attr(data-placeholder);color:var(--placeholder);pointer-events:none}
 .card h3[data-empty="true"][contenteditable="false"]::before{content:"제목 없음"}
-.card .remark[data-empty="true"][contenteditable="false"],.schedule-warning:has(>.schedule-warning-text[data-empty="true"][contenteditable="false"]){display:none}
+.card .remark[data-empty="true"][contenteditable="false"],.schedule-warning:has(>.schedule-warning-text[data-empty="true"][contenteditable="false"]),.schedule-note:has(>.schedule-note-text[data-empty="true"][contenteditable="false"]){display:none}
 @media print{
   .editing [data-placeholder][data-empty="true"]::before{content:none}
   .card h3[data-empty="true"]::before{content:"제목 없음"!important}
-  .card .remark[data-empty="true"],.schedule-warning:has(>.schedule-warning-text[data-empty="true"]){display:none}
+  .card .remark[data-empty="true"],.schedule-warning:has(>.schedule-warning-text[data-empty="true"]),.schedule-note:has(>.schedule-note-text[data-empty="true"]){display:none}
 }
 /* PREP: completion is independent of list editing. */
+.prepday .checklist{display:flex;flex-direction:column;gap:8px}
+.prepday .checklist h3{order:-3;margin-bottom:2px}
+.prepday .checklist .prep-progress{order:-2;margin:0}
+.checklist-summary-bar{order:-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface-alt)}
+.checklist-summary-counts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.check-summary-chip{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.check-summary-chip[data-summary-status="overdue"][data-zero="false"]{background:var(--danger-bg);border-color:var(--danger-line);color:var(--red)}
+.check-summary-chip[data-summary-status="soon"][data-zero="false"]{background:var(--warning-bg);border-color:var(--warning-line);color:var(--warning-ink)}
+.check-summary-chip[data-summary-status="ok"][data-zero="false"]{background:var(--activity-bg);border-color:var(--activity-line);color:var(--activity-ink)}
+.check-summary-chip[data-summary-status="tbd"][data-zero="false"]{background:var(--surface);border-color:var(--line);color:var(--muted)}
+.check-summary-chip[data-zero="true"]{opacity:.55;font-weight:500}
+.checklist-sort-btn{margin-left:auto;min-height:34px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.checklist-sort-btn:hover{border-color:var(--line-strong);background:var(--surface-hover)}
+.checklist-sort-btn[aria-pressed="true"]{background:var(--solid);border-color:var(--solid);color:var(--on-solid)}
+.prepday .checklist label{position:relative;margin:0;padding-left:17px;overflow:hidden}
+.prepday .checklist label:before{content:"";position:absolute;top:9px;bottom:9px;left:0;width:4px;border-radius:0 4px 4px 0;background:transparent}
+.prepday .checklist label[data-due-status="overdue"]{background:var(--danger-bg);border-color:var(--danger-line)}
+.prepday .checklist label[data-due-status="overdue"]:before{background:var(--danger-bar)}
+.prepday .checklist label[data-due-status="overdue"]:hover{background:var(--danger-bg);border-color:var(--danger-bar)}
+.prepday .checklist label[data-due-status="soon"]{background:var(--warning-bg);border-color:var(--warning-line)}
+.prepday .checklist label[data-due-status="soon"]:before{background:var(--warning-bar)}
+.prepday .checklist label[data-due-status="soon"]:hover{background:var(--warning-bg);border-color:var(--warning-bar)}
+.prepday .checklist label[data-due-status="ok"]:before{background:var(--activity-line)}
+.prepday .checklist label[data-due-status="tbd"]:before{background:var(--line-strong);opacity:.45}
+.prepday .checklist label[data-due-status="done"]:before{background:var(--line)}
 .prepday .checklist label>input:checked+span{text-decoration:line-through;color:var(--muted)}
-.check-feedback{display:flex;align-items:center;gap:8px;margin:-4px 0 10px 30px;color:var(--muted);font-size:12px}
+.check-due{flex:none;text-align:right;font-size:12px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.check-due strong{display:block;font-weight:700}
+.check-due small{display:block;font-size:12px;opacity:.88}
+.prepday .checklist label[data-due-status="overdue"] .check-due{color:var(--red)}
+.prepday .checklist label[data-due-status="soon"] .check-due{color:var(--warning-ink)}
+.prepday .checklist label[data-due-status="ok"] .check-due{color:var(--activity-ink)}
+.prepday .checklist label[data-due-status="tbd"] .check-due{color:var(--muted);opacity:.72;font-weight:500}
+.prepday .checklist label[data-due-status="done"] .check-due{color:var(--muted);opacity:.65;font-weight:500}
+.check-feedback{display:flex;align-items:center;gap:8px;margin:-4px 0 4px 30px;color:var(--muted);font-size:12px}
 .check-feedback button{padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--red);font:inherit}
 .check-feedback[data-error="true"]{color:var(--red)}
-.checklist-editor-card{display:flex;flex-direction:column;width:min(100%,620px);max-height:calc(100dvh - 40px);overflow:hidden}
-#checklistEditorRows{overflow-y:auto;min-height:0;padding-right:4px}
-#checklistAdd{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;align-self:flex-start;flex:none;margin-top:12px}
-.checklist-editor-card .notice-actions{flex:none}
-.checklist-editor-card h2{flex:none}
-.checklist-editor-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;margin:12px 0}
-.checklist-editor-row input[type="checkbox"]{flex:none;width:18px;height:18px;accent-color:var(--accent)}
-.checklist-text{flex:1;min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px;line-height:1.45;resize:vertical}
-.checklist-row-actions{display:flex;gap:4px}
-.checklist-row-actions button{min-width:36px;min-height:36px;border:1px solid var(--line);border-radius:7px;background:var(--surface-alt);color:var(--ink)}
-.checklist-row-actions button:disabled{opacity:.3}
-#checklistEditorError{margin-top:12px;color:var(--red)}
+.checklist-editor-card{display:flex;flex-direction:column;width:min(100%,760px);max-height:calc(100dvh - 40px);padding:0;overflow:hidden}
+.checklist-editor-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 14px;border-bottom:1px solid var(--line);background:var(--surface-alt)}
+.checklist-editor-head-copy{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.checklist-editor-card h2{flex:none;margin:0;color:var(--heading-ink);font-size:17px;letter-spacing:-.02em}
+.checklist-editor-count{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:var(--surface-selected);color:var(--muted);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.checklist-editor-hint{color:var(--muted);font-size:12px;line-height:1.4}
+.checklist-editor-close{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--muted)}
+.checklist-editor-close:hover:not(:disabled){background:var(--surface-hover);border-color:var(--line-strong);color:var(--ink)}
+#checklistEditorRows{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 12px 20px;scrollbar-gutter:stable;scrollbar-color:var(--line-strong) transparent;display:flex;flex-direction:column;gap:6px}
+.checklist-editor-row{position:relative;display:grid;grid-template-columns:22px 20px minmax(0,1fr) auto;align-items:center;gap:8px;margin:0;padding:6px 8px;border:1px solid var(--line);border-radius:11px;background:var(--surface);transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease,opacity .15s ease}
+.checklist-editor-row:hover{border-color:var(--line-strong);background:var(--paper)}
+.checklist-editor-row:focus-within{border-color:var(--focus);background:var(--paper);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 18%,transparent)}
+.checklist-editor-row.is-completed{background:var(--surface-alt)}
+.checklist-editor-row.is-completed .checklist-text{color:var(--muted)}
+.checklist-editor-row.is-invalid{border-color:var(--red);background:var(--danger-bg)}
+.checklist-editor-row.is-dragging{opacity:.4;border-style:dashed}
+.checklist-editor-row.drop-before::before,.checklist-editor-row.drop-after::after{content:"";position:absolute;left:8px;right:8px;height:3px;border-radius:999px;background:var(--accent);pointer-events:none;z-index:5}
+.checklist-editor-row.drop-before::before{top:-5px}
+.checklist-editor-row.drop-after::after{bottom:-5px}
+.checklist-drag-handle{display:grid;place-items:center;width:22px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--placeholder);cursor:grab}
+.checklist-drag-handle:hover:not(:disabled){background:var(--surface-hover);color:var(--ink);transform:none}
+.checklist-drag-handle:active{cursor:grabbing;transform:none}
+.checklist-editor-row input[type="checkbox"]{flex:none;width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:not-allowed}
+.checklist-input-wrap{display:flex;flex-direction:column;gap:4px;min-width:0}
+.checklist-text-row{display:flex;align-items:center;gap:8px;min-width:0}
+.checklist-text{flex:1;min-width:0;width:100%;padding:5px 6px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:500;line-height:1.45;resize:none;overflow:hidden;outline:none;display:block}
+.checklist-done-badge{flex:none;padding:2px 7px;border-radius:999px;background:var(--surface-selected);color:var(--muted);font-size:12px;font-weight:600;line-height:1.3}
+.checklist-due-field{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 6px 2px}
+.checklist-due-label{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;font-weight:600}
+.checklist-due-input{min-height:30px;padding:3px 7px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit;font-size:12px}
+.checklist-due-clear{min-height:30px;padding:3px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface-alt);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer}
+.checklist-due-clear:disabled{opacity:.4;cursor:default}
+.checklist-row-actions{display:flex;align-items:center;gap:4px;flex:none}
+.checklist-row-btn{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:600}
+.checklist-row-btn:hover:not(:disabled){background:var(--surface-hover);border-color:var(--line-strong);color:var(--ink)}
+.checklist-row-btn:disabled{opacity:.3;cursor:not-allowed}
+.checklist-row-btn.delete{padding:0 10px;border-color:var(--danger-line);background:var(--danger-bg);color:var(--red)}
+.checklist-row-btn.delete:hover:not(:disabled){border-color:var(--red);color:var(--red)}
+.checklist-row-btn .button-icon,.checklist-editor-close .button-icon,.checklist-drag-handle .button-icon{width:14px;height:14px;flex-basis:14px}
+.checklist-row-btn .button-icon svg,.checklist-editor-close .button-icon svg,.checklist-drag-handle .button-icon svg{width:14px;height:14px}
+.checklist-editor-empty{margin:auto;padding:32px 16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
+#checklistEditorError{flex:none;margin:0;padding:8px 20px;border-top:1px solid var(--danger-line);background:var(--danger-bg);color:var(--red);font-size:13px;font-weight:600}
 #checklistEditorError:empty{display:none}
-@media(max-width:620px){.checklist-editor-row{grid-template-columns:18px minmax(0,1fr)}.checklist-row-actions{grid-column:2;justify-self:end}.checklist-row-actions button{min-width:44px;min-height:44px}}
+.checklist-editor-footer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid var(--line);background:var(--surface-alt)}
+.checklist-editor-footer .notice-actions{flex:none;margin-top:0}
+#checklistAdd{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex:none;margin:0;min-height:40px;padding:0 13px;border:1px solid var(--line-strong);border-radius:9px;background:var(--paper);color:var(--heading-ink);font-size:13px;font-weight:700;box-shadow:none}
+#checklistAdd:hover:not(:disabled){background:var(--surface-hover);border-color:var(--muted)}
+@media(max-width:620px){
+  .prepday .checklist label{flex-wrap:wrap;align-items:flex-start}
+  .prepday .checklist label input{margin-top:2px}
+  .check-due{flex-basis:100%;padding-left:30px;text-align:left;display:flex;align-items:center;gap:6px}
+  .check-due strong,.check-due small{display:inline}
+  .checklist-editor-head{padding:14px 16px 12px}
+  .checklist-editor-close{width:44px;height:44px}
+  #checklistEditorRows{padding:10px 12px 10px 16px;gap:8px}
+  .checklist-drag-handle{display:none}
+  .checklist-editor-row{grid-template-columns:20px minmax(0,1fr);padding:8px 10px}
+  .checklist-text{font-size:16px}
+  .checklist-due-input,.checklist-due-clear{min-height:44px;font-size:14px}
+  .checklist-row-actions{grid-column:2;justify-self:end}
+  .checklist-row-btn{min-width:44px;height:44px}
+  .checklist-editor-footer{flex-direction:column;align-items:stretch;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+  .checklist-editor-footer .notice-actions{width:100%}
+  #checklistAdd{width:100%;min-height:44px}
+}
+@media print{
+  .checklist-sort-btn{display:none}
+}

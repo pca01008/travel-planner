@@ -1,6 +1,15 @@
 /** DOM serialization/repair boundary. Normalization needs an explicit fallback. */
-function createDocumentAdapter({isValidHttpsUrl,$,$$,DEFAULT_BUDGET_KRW,DEFAULT_EXCHANGE_RATE,IMPORT_ALLOWED_MONEY_IDS,MEDIA_PATH_PATTERN,SCHEMA_VERSION,TIMETABLE_KINDS,TRANSIENT_MARKUP_SELECTOR,SUPABASE_URL,TRIP_ID,TRIP_DAYS,afterApply,assertCurrencyPair,assertSupportedSchema,beforeApply,clearEntryBuffer,clone,currencyMetadata,drawExpenseInput,entryPending,hashText,normalizeCategories,normalizeExpenses,pendingCheckBefore,photoResources,readEntryBuffer,readLedger,renderCheckFeedback,renderDocument,replaceLedger,restoreEntryBuffer,scheduleKindMode,sumLedgerAmounts}) {
+function createDocumentAdapter({isValidHttpsUrl,$,$$,DEFAULT_BUDGET_KRW,DEFAULT_EXCHANGE_RATE,IMPORT_ALLOWED_MONEY_IDS,MEDIA_PATH_PATTERN,SCHEMA_VERSION,TIMETABLE_KINDS,TRANSIENT_MARKUP_SELECTOR,SUPABASE_URL,TRIP_ID,TRIP_DAYS,afterApply,assertCurrencyPair,assertSupportedSchema,beforeApply,clearEntryBuffer,clone,currencyMetadata,drawExpenseInput,entryPending,hashText,normalizeCategories,normalizeCheckDue=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value??'').trim())?String(value).trim():'',normalizeExpenses,pendingCheckBefore,photoResources,readEntryBuffer,readLedger,renderCheckFeedback,renderDocument,replaceLedger,restoreEntryBuffer,scheduleKindMode,sumLedgerAmounts}) {
 let applyingHistory=false,moneyTemplateHtml="";
+  function stripChecklistTransient(root) {
+    root.querySelectorAll('.checklist-summary-bar,.check-due').forEach(el=>el.remove());
+    root.querySelectorAll('.checklist[data-checklist-sorted]').forEach(el=>el.removeAttribute('data-checklist-sorted'));
+    root.querySelectorAll('.checklist label').forEach(label=>{
+      label.removeAttribute('data-due-status');
+      label.style?.removeProperty('order');
+      if(label.hasAttribute('style')&&!label.getAttribute('style').trim())label.removeAttribute('style');
+    });
+  }
   function validateDocumentMarkup(markup,{legacy=false,ledger=false}={}) {
     const template=document.createElement('template');template.innerHTML=markup;
     const root=template.content,expected=['prepday','moneyday',...TRIP_DAYS.map((_,index)=>'day'+(index+1))];
@@ -38,6 +47,8 @@ let applyingHistory=false,moneyTemplateHtml="";
   function sanitizeMarkup(markup, imported=false) {
     const template=document.createElement('template'); template.innerHTML=markup||'';
     template.content.querySelectorAll('script,style,iframe,object,embed,link,meta,form,.memo,.map,'+TRANSIENT_MARKUP_SELECTOR).forEach(el=>el.remove());
+    stripChecklistTransient(template.content);
+    template.content.querySelectorAll('[data-check-due]').forEach(el=>{const due=el.matches('.prepday .checklist label')?normalizeCheckDue(el.dataset.checkDue):'';if(due)el.dataset.checkDue=due;else el.removeAttribute('data-check-due');});
     template.content.querySelectorAll('.is-active').forEach(el=>el.classList.remove('is-active'));
     template.content.querySelectorAll('.panel.day').forEach(el=>el.removeAttribute('aria-hidden'));
     stripScheduleFieldEditing(template.content);
@@ -158,8 +169,10 @@ function captureState() {
     stripScheduleFieldEditing(main);
     main.querySelectorAll('[contenteditable]').forEach(el=>el.setAttribute('contenteditable','false'));
     main.querySelectorAll(TRANSIENT_MARKUP_SELECTOR).forEach(el=>el.remove());
+    stripChecklistTransient(main);
     main.querySelector('#ledgerMigrationNotice')?.remove();
     main.querySelectorAll('.add-expense .amount-hint').forEach(el=>{el.textContent='';el.classList.remove('amount-error');});
+    main.querySelectorAll('.add-expense [data-auto-krw]').forEach(el=>{el.hidden=true;});
     main.querySelectorAll('.add-expense input').forEach(el=>{el.removeAttribute('value');el.removeAttribute('aria-invalid');});
     const rendered=main.querySelector('#expenses');if(rendered)rendered.innerHTML='';
     const manager=main.querySelector('#categoryManagerList');if(manager)manager.innerHTML='';
@@ -219,7 +232,7 @@ function setMoneyTemplate(html){moneyTemplateHtml=html;}
 function isApplying(){return applyingHistory;}
 function migrationNotice(){return ledgerMigrationNotice;}
 
-function stateSummary(state){const template=document.createElement('template');template.innerHTML=state.html;const schedules=[];template.content.querySelectorAll('.day:not(.prepday):not(.moneyday)').forEach((day,dayIndex)=>day.querySelectorAll('.timeline-row').forEach((row,index)=>{const mapLink=row.querySelector('.schedule-map a');schedules.push({id:row.dataset.rowId||'position-'+dayIndex+'-'+index,key:'DAY '+(dayIndex+1)+' 일정 '+(index+1),dayIndex,index,stay:row.dataset.stayCheckout||'',kind:TIMETABLE_KINDS[scheduleKindMode(row.dataset.scheduleKind)]||'자동',time:row.querySelector('.time')?.textContent.trim()||'',title:row.querySelector('h3')?.textContent.trim()||'',detail:row.querySelector('.remark')?.textContent.trim()||'',warning:Array.from(row.querySelectorAll('.schedule-warning')).map(item=>(item.querySelector('.schedule-warning-text')||item).textContent.trim()).filter(Boolean).join(' | '),mapName:mapPlaceName(mapLink),map:mapLink?.href||'',photos:Array.from(row.querySelectorAll('.schedule-photo')).map(photo=>{const img=photo.querySelector('img');return {id:photo.dataset.photoId||photo.dataset.fullPath||'photo',caption:photo.querySelector('figcaption')?.textContent.trim()||'',alt:img?.alt||'',full:photoResources.imageResource(img,'full',photo.dataset.fullPath),thumb:photoResources.imageResource(img,'thumb',photo.dataset.thumbPath)};})});}));const checks=Array.from(template.content.querySelectorAll('.checklist label span')).map((span,index)=>({id:span.closest('label')?.dataset.checkId||'position-'+index,text:span.textContent.trim(),important:span.closest('label')?.dataset.checkImportant==='true',checked:Boolean(state.checks?.[index])}));const days=Array.from(template.content.querySelectorAll('.day:not(.prepday):not(.moneyday)')).map(day=>day.querySelector('.day-head p')?.textContent.trim()||'');return {days,schedules,checks,expenses:state.expenses,categories:state.categories,exchangeRate:state.exchangeRate};}
+function stateSummary(state){const template=document.createElement('template');template.innerHTML=state.html;const schedules=[];template.content.querySelectorAll('.day:not(.prepday):not(.moneyday)').forEach((day,dayIndex)=>day.querySelectorAll('.timeline-row').forEach((row,index)=>{const mapLink=row.querySelector('.schedule-map a');schedules.push({id:row.dataset.rowId||'position-'+dayIndex+'-'+index,key:'DAY '+(dayIndex+1)+' 일정 '+(index+1),dayIndex,index,stay:row.dataset.stayCheckout||'',kind:TIMETABLE_KINDS[scheduleKindMode(row.dataset.scheduleKind)]||'자동',time:row.querySelector('.time')?.textContent.trim()||'',title:row.querySelector('h3')?.textContent.trim()||'',detail:row.querySelector('.remark')?.textContent.trim()||'',note:Array.from(row.querySelectorAll('.schedule-note')).map(item=>(item.querySelector('.schedule-note-text')||item).textContent.trim()).filter(Boolean).join(' | '),warning:Array.from(row.querySelectorAll('.schedule-warning')).map(item=>(item.querySelector('.schedule-warning-text')||item).textContent.trim()).filter(Boolean).join(' | '),references:Array.from(row.querySelectorAll('.reference-link')).map(link=>((link.textContent||'').trim()||'참고 링크')+(link.getAttribute('href')?' ('+link.getAttribute('href')+')':'')).join(' | '),tourCosts:Array.from(row.querySelectorAll('.tour-costs')).map(item=>{const box=item.cloneNode(true);box.querySelectorAll('.tour-costs-actions').forEach(el=>el.remove());return box.textContent.replace(/\s+/g,' ').trim();}).filter(Boolean).join(' | '),mapName:mapPlaceName(mapLink),map:mapLink?.href||'',photos:Array.from(row.querySelectorAll('.schedule-photo')).map(photo=>{const img=photo.querySelector('img');return {id:photo.dataset.photoId||photo.dataset.fullPath||'photo',caption:photo.querySelector('figcaption')?.textContent.trim()||'',alt:img?.alt||'',full:photoResources.imageResource(img,'full',photo.dataset.fullPath),thumb:photoResources.imageResource(img,'thumb',photo.dataset.thumbPath)};})});}));const checks=Array.from(template.content.querySelectorAll('.checklist label')).map((label,index)=>({id:label.dataset.checkId||'position-'+index,text:checkLabelText(label),important:label.dataset.checkImportant==='true',due:normalizeCheckDue(label.dataset.checkDue),checked:Boolean(state.checks?.[index])}));const days=Array.from(template.content.querySelectorAll('.day:not(.prepday):not(.moneyday)')).map(day=>day.querySelector('.day-head p')?.textContent.trim()||'');return {days,schedules,checks,expenses:state.expenses,categories:state.categories,exchangeRate:state.exchangeRate};}
 function mapPlaceName(anchor) {
     if(!anchor)return '';
     const stored=anchor?.dataset.placeName?.trim();

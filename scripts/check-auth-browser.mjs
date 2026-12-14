@@ -1,5 +1,5 @@
 import { injectBrowserFixture } from './browser-fixtures.mjs';
-import { selectTripTab } from './browser-fixtures.mjs';
+import { selectTripTab, clickToolAction } from './browser-fixtures.mjs';
 // Real, version-matched Supabase SDK against local HTTP fixtures only.
 // No auth methods or app auth handlers are replaced or invoked by the tests.
 import assert from 'node:assert/strict';
@@ -156,7 +156,7 @@ try {
     else await page.locator('#authCancel').click();
     assert.equal(await page.locator('#authDialog').isHidden(), true);
     if (cancellation === 'new-purpose') {
-      await page.locator('#versionsBtn').click();
+      await clickToolAction(page, '#versionsBtn');
       await page.waitForFunction(() => !document.querySelector('#authDialog').hidden);
     }
     const completed = page.waitForResponse(response => response.url().includes('grant_type=password'));
@@ -218,7 +218,7 @@ try {
     await entered;
     try {
       if (peer) await peer.evaluate(() => window.peer.auth.signOut({ scope: 'local' }));
-      if (cancellation === 'manual logout') await page.locator('#logoutBtn').click();
+      if (cancellation === 'manual logout') await clickToolAction(page, '#logoutBtn');
       if (cancellation === 'expired session') {
         refreshMode = 'expired'; await page.clock.fastForward(180_000);
         await page.waitForFunction(() => window.__authEvents.includes('SIGNED_OUT'));

@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { readBrowserFixture, selectTripTab, selectTheme } from './browser-fixtures.mjs';
+import { readBrowserFixture, selectTripTab, selectTheme, ensureExpenseEntryOpen } from './browser-fixtures.mjs';
 import { createBrowserDiagnostics } from './browser-diagnostics.mjs';
 const playwright = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
 const engine = process.env.TRIP_BROWSER_ENGINE || 'chromium';
@@ -65,14 +65,25 @@ try {
   await selectTripTab(page, 'd4', true);await page.locator('#timetableViewBtn').tap();
   await page.locator('[data-tt-range="1"]').tap();await page.locator('#timetableNext').tap();
   const start = await page.locator('#timetableStart').inputValue();
+  assert.equal(start, '4', 'Next from D4 selects D5 index');
+  assert.equal(await page.locator('#d5').isChecked(), true, 'Timetable navigation syncs selected date tab');
   await selectTripTab(page, 'money', true);
   assert.equal(await page.locator('.tabs').isVisible(), false);assert.equal(await page.locator('#scheduleViewSwitch').isVisible(), false);
+  assert.equal(await page.locator('.expense-entry-toggle').isVisible(), true, 'Mobile ledger entry starts collapsed');
+  await ensureExpenseEntryOpen(page, true);
   await page.locator('#expenseName').fill('입력 중인 경비');await page.locator('#expenseUsd').fill('12.34');
   await selectTripTab(page, 'prep', true);await page.locator('#nav-schedule').tap();
-  assert.equal(await page.locator('#d4').isChecked(), true);assert.equal(await page.locator('#timetableView').isVisible(), true);
+  assert.equal(await page.locator('#d5').isChecked(), true);assert.equal(await page.locator('#timetableView').isVisible(), true);
   assert.equal(await page.locator('#timetableStart').inputValue(), start);
   await page.evaluate(() => { const api=window.__navigationTest;api.applyStatePreservingInputs(api.captureState());api.updateTripProgress();api.updateWorldClocks(); });
-  assert.equal(await page.locator('#d4').isChecked(), true);assert.equal(await page.locator('#timetableView').isVisible(), true);
+  assert.equal(await page.locator('#d5').isChecked(), true);assert.equal(await page.locator('#timetableView').isVisible(), true);
+  await page.locator('#listViewBtn').tap();
+  assert.equal(await page.locator('main .day5.is-active').isVisible(), true, 'Returning to list opens synchronized D5');
+  await page.locator('#timetableViewBtn').tap();
+  await page.locator('[data-tt-range="all"]').tap();
+  await selectTripTab(page, 'd2', true);
+  assert.equal(await page.locator('#timetableStart').inputValue(), '1', 'Selecting a date tab from All days opens 1-day view for that date');
+  assert.equal(await page.locator('#timetableOverview').isHidden(), true);
   await selectTripTab(page, 'money', true);
   assert.equal(await page.locator('#expenseName').inputValue(), '입력 중인 경비');assert.equal(await page.locator('#expenseUsd').inputValue(), '12.34');
   await page.locator('#addExpense .button-icon').tap();await page.waitForFunction(() => document.querySelectorAll('#expenses .expense').length === 1);
@@ -92,21 +103,28 @@ try {
   assert.equal(await page.locator('#themeMenu').isHidden(), true);assert.equal(await page.locator('#themeToggle').evaluate(el => el === document.activeElement), false);
   await page.locator('#themeToggle').click();await page.locator('.hero-copy .title').click({position:{x:4,y:4}});assert.equal(await page.locator('#themeMenu').isHidden(), true);
   await page.locator('#themeToggle').click();await page.locator('#themeToggle').click();assert.equal(await page.locator('#themeMenu').isHidden(), true);
+  diagnostics.scenario('tools menu keyboard and focus');
+  await page.locator('#toolsToggle').click();assert.equal(await page.locator('#toolsToggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.locator('#toolsMenu').isVisible(), true);
+  await page.keyboard.press('Escape');assert.equal(await page.locator('#toolsMenu').isHidden(), true);assert.equal(await page.locator('#toolsToggle').evaluate(el => el === document.activeElement), true);
+  await page.locator('#toolsToggle').click();await page.locator('.hero-copy .title').click({position:{x:4,y:4}});assert.equal(await page.locator('#toolsMenu').isHidden(), true);
   diagnostics.scenario('compact phone header and first task controls');
   for(const width of [320,390]){
     await page.setViewportSize({width,height:900});
-    for(const [section,selector] of [['prep','.prepday input[type="checkbox"]'],['money','#expenseDate']]){
+    for(const [section,selector] of [['prep','.prepday input[type="checkbox"]'],['money','.expense-entry-toggle']]){
       await selectTripTab(page,section,true);
       const geometry=await page.evaluate(selector=>{
         window.scrollTo({top:0,behavior:'instant'});
         const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
-        const heading=bounds('.hero-copy .title'),theme=bounds('#themeToggle'),clocks=bounds('.world-clocks');
+        const heading=bounds('.hero-copy .title'),theme=bounds('#themeToggle'),clocks=bounds('.world-clocks'),dday=bounds('#tripProgress');
         return {sameRow:heading.top<theme.bottom&&heading.right<=theme.left,
+          ddayVisible:dday.width>0&&dday.height>0&&dday.bottom<=bounds('header').bottom+1,
           clocksBelow:clocks.top>=bounds('.hero-meta').bottom,
           clockText:['#homeClock','#destinationClock'].map(selector=>document.querySelector(selector).textContent),
           control:bounds(selector).bottom,nav:bounds('.bottom-nav').top};
       },selector);
       assert.equal(geometry.sameRow,true,`theme beside heading / ${width}px`);
+      assert.equal(geometry.ddayVisible,true,`header D-Day visible / ${width}px`);
       assert.equal(geometry.clocksBelow,true);
       for(const clock of geometry.clockText)assert.match(clock,/^\d{2}:\d{2}$/);
       assert.ok(geometry.control<=geometry.nav,`${section} first control visible above navigation / ${width}px`);
@@ -119,6 +137,7 @@ try {
     await page.locator('#themeStorageStatus').evaluate(el=>el.hidden=true);
   }
   diagnostics.scenario('responsive geometry, themes and screenshots');
+  await ensureExpenseEntryOpen(page, true);
   for (const theme of ['light','dark']) {
     await selectTheme(page, theme);
     for (const width of [320,390,519,520,521,620,621,680,681,768,899,900,901,1023,1024,1100,1280,1440,1920]) {
@@ -166,6 +185,25 @@ try {
   await page.setViewportSize({width:1280,height:900});
   await page.locator('#nav-schedule').focus();await page.keyboard.press('Enter');
   assert.equal(await page.locator('#nav-schedule').getAttribute('aria-current'),'page');
+  await selectTripTab(page,'d2');await page.locator('#listViewBtn').click();
+  const stickyTabs=await page.evaluate(()=>{
+    const header=document.querySelector('header').getBoundingClientRect();
+    window.scrollTo({top:Math.round(header.bottom+window.scrollY+36),behavior:'instant'});
+    const tabs=document.querySelector('.tabs'),rect=tabs.getBoundingClientRect(),nav=document.querySelector('.bottom-nav').getBoundingClientRect(),bar=document.querySelector('.editor-bar').getBoundingClientRect();
+    const y=Math.round(rect.top+rect.height/2);
+    return {top:rect.top,left:rect.left,right:rect.right,navRight:nav.right,width:innerWidth,radius:getComputedStyle(tabs).borderRadius,barCrosses:bar.top<rect.bottom,hits:[rect.left+8,bar.left+40,rect.left+rect.width/2,rect.right-8].every(x=>Boolean(document.elementFromPoint(x,y)?.closest('.tabs')))};
+  });
+  assert.ok(Math.abs(stickyTabs.top)<=1&&stickyTabs.left===stickyTabs.navRight&&stickyTabs.right===stickyTabs.width&&stickyTabs.radius==='0px','Desktop sticky tabs span the full content width cleanly');
+  assert.equal(stickyTabs.barCrosses,true);assert.equal(stickyTabs.hits,true,'Sticky tabs stay above scrolling editor bar on desktop');
+  await page.setViewportSize({width:1080,height:900});
+  const scrollEdges=await page.evaluate(()=>{
+    const tabs=document.querySelector('.tabs'),prev=document.querySelector('#tabsPrev'),next=document.querySelector('#tabsNext');
+    return [0,120].map(left=>{tabs.scrollTo({left,behavior:'instant'});const t=tabs.getBoundingClientRect(),p=prev.getBoundingClientRect(),n=next.getBoundingClientRect();return {overflow:tabs.scrollWidth>tabs.clientWidth,leftFlush:Math.abs(p.left-t.left)<=1,rightFlush:Math.abs(n.right-t.right)<=1};});
+  });
+  assert.ok(scrollEdges.every(e=>e.overflow&&e.leftFlush&&e.rightFlush),'Desktop tab scroll arrows stay flush with edges when tabs overflow');
+  await page.setViewportSize({width:1280,height:900});
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await page.locator('#nav-schedule').focus();
   await page.keyboard.press('Tab');await page.keyboard.press('Enter');
   assert.equal(await page.locator('#tab-prep').getAttribute('aria-current'),'page');
   await page.keyboard.press('Tab');await page.keyboard.press('Space');
@@ -181,7 +219,7 @@ try {
   assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).paddingLeft),'0px');
   await page.evaluate(()=>delete document.documentElement.dataset.artifactType);
   // Reduced visual viewport approximates the layout available above a keyboard.
-  await page.setViewportSize({ width:390,height:360 });await page.locator('#expenseName').focus();await page.locator('#addExpense').scrollIntoViewIfNeeded();
+  await page.setViewportSize({ width:390,height:360 });await ensureExpenseEntryOpen(page);await page.locator('#expenseName').focus();await page.locator('#addExpense').scrollIntoViewIfNeeded();
   assert.ok(await page.locator('#addExpense').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top));
   await page.setViewportSize({width:640,height:450});await page.evaluate(()=>document.documentElement.style.zoom='2');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -203,6 +241,8 @@ try {
   assert.equal(await fallbackPage.locator('.title').isVisible(), true);
   await fallbackPage.locator('#nav-schedule').click();
   await fallbackPage.locator('#tab-money').click();
+  assert.equal(await fallbackPage.locator('.expense-entry-toggle').isVisible(), true);
+  await ensureExpenseEntryOpen(fallbackPage);
   assert.equal(await fallbackPage.locator('#expenseName').isVisible(), true);
   assert.ok(await fallbackPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await diagnostics.close(fallback);

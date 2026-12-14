@@ -29,6 +29,8 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
     root.querySelectorAll('input[name="themePreference"]').forEach(input=>input.removeAttribute('checked'));
     const menu=root.querySelector('#themeMenu');if(menu)menu.hidden=true;
     root.querySelector('#themeToggle')?.setAttribute('aria-expanded','false');
+    const toolsMenu=root.querySelector('#toolsMenu');if(toolsMenu)toolsMenu.hidden=true;
+    root.querySelector('#toolsToggle')?.setAttribute('aria-expanded','false');
     const status=root.querySelector('#themeStorageStatus');if(status){status.hidden=true;status.textContent='';}
     if(type==='readonly')root.querySelectorAll('.theme-toolbar,#tripThemeBootstrap').forEach(el=>el.remove());
   }
@@ -53,7 +55,7 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
     }finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
   }
   async function exportOfflineHtml(sourceState=captureState()) {
-    if(isOperationBusy())return;setOperationBusy(true,{cancelable:true,status:'오프라인 작업본 준비 중'});
+    if(isOperationBusy())return false;setOperationBusy(true,{cancelable:true,status:'오프라인 작업본 준비 중'});
     try {
       const embedded=await embedPhotos(sourceState),state=embedded.state,cloneDoc=clonePageForExport();
       cloneDoc.dataset.offline='true';cloneDoc.dataset.offlineId=Date.now().toString(36);
@@ -65,9 +67,10 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
       cloneDoc.querySelector('script[src*="supabase"]')?.remove();embedTripConfig(cloneDoc);stripTransient(cloneDoc);setArtifactBanner(cloneDoc,'editable');
       await embedArtifactFont(cloneDoc);
       const source='<!doctype html>\n'+cloneDoc.outerHTML,size=new Blob([source]).size;
-      if(size>100*1024*1024){const choice=await showChoice({title:'오프라인 파일이 큽니다.',message:'사진을 포함한 파일 크기가 약 '+Math.ceil(size/1024/1024)+'MB입니다. 기기에 따라 열고 저장하는 데 시간이 걸릴 수 있습니다.',choices:[{label:'취소',value:'cancel'},{label:'계속 다운로드',value:'continue',className:'action-primary'}]});if(choice!=='continue'){setStatus('오프라인 작업본 생성을 취소했습니다.');return;}}
+      if(size>100*1024*1024){const choice=await showChoice({title:'오프라인 파일이 큽니다.',message:'사진을 포함한 파일 크기가 약 '+Math.ceil(size/1024/1024)+'MB입니다. 기기에 따라 열고 저장하는 데 시간이 걸릴 수 있습니다.',choices:[{label:'취소',value:'cancel'},{label:'계속 다운로드',value:'continue',className:'action-primary'}]});if(choice!=='continue'){setStatus('오프라인 작업본 생성을 취소했습니다.');return false;}}
       downloadHtml(source,EXPORT_BASE_NAME+'_EDITABLE_'+todayLocal()+'.html');setStatus('오프라인 작업본을 만들었습니다.');
-    } catch(error) {console.error(error);if(isOperationCancelled()){setStatus('오프라인 작업본 생성을 취소했습니다.');return;}setStatus('오프라인 작업본 생성 실패');await showChoice({title:'오프라인 작업본 생성 실패',message:error.message||'사진을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.',choices:[{label:'확인',value:'ok',className:'action-primary'}]});}
+      return true;
+    } catch(error) {console.error(error);if(isOperationCancelled()){setStatus('오프라인 작업본 생성을 취소했습니다.');return false;}setStatus('오프라인 작업본 생성 실패');await showChoice({title:'오프라인 작업본 생성 실패',message:error.message||'사진을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.',choices:[{label:'확인',value:'ok',className:'action-primary'}]});return false;}
     finally{const status=$('#status').textContent;setOperationBusy(false);setStatus(status);}
   }
   function appendReadonlyRuntime(root){
@@ -101,10 +104,12 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
       const embeddedTemplate=document.createElement('template');embeddedTemplate.innerHTML=embedded.state.html;embeddedTemplate.content.querySelectorAll('.schedule-photo').forEach(figure=>{const img=figure.querySelector('img');photoData.set(figure.dataset.photoId,{src:img?.src||'',full:img?.dataset.fullUrl||img?.src||''});});
       cloneDoc.querySelectorAll('.schedule-photo').forEach(figure=>{const data=photoData.get(figure.dataset.photoId),img=figure.querySelector('img');if(data&&img){img.src=data.src;img.dataset.fullUrl=data.full;}});
       cloneDoc.querySelectorAll('script,#moneyPanelTemplate,.editor-bar,.auth-dialog,.notice-dialog,.version-dialog,.preview-banner,.app-loading,.tab-scroll').forEach(el=>el.remove());
-      cloneDoc.querySelectorAll('.schedule-view-switch,.timetable-view,.bottom-nav,.tabs,.day-radio,#expenseCsvExport').forEach(el=>el.remove());cloneDoc.querySelector('main').hidden=false;
+      cloneDoc.querySelectorAll('.schedule-view-switch,.timetable-view,.bottom-nav,.tabs,.day-radio,#expenseCsvExport,.checklist-sort-btn').forEach(el=>el.remove());cloneDoc.querySelector('main').hidden=false;
       cloneDoc.querySelectorAll('main .panel.day').forEach(panel=>{panel.removeAttribute('role');panel.removeAttribute('aria-labelledby');panel.removeAttribute('tabindex');});
-      cloneDoc.querySelector('body').className='viewing';stripTransient(cloneDoc);cloneDoc.querySelectorAll('.expense-entry,.category-manager,.expense-actions').forEach(el=>el.remove());
+      cloneDoc.querySelector('body').className='viewing';stripTransient(cloneDoc);cloneDoc.querySelectorAll('.expense-entry,.category-manager,.expense-actions,.exchange-rate-settings-btn').forEach(el=>el.remove());
       cloneDoc.querySelectorAll('main input,main select').forEach(control=>control.disabled=true);
+      const liveRate=$('#exchangeRate')?.value,clonedRate=cloneDoc.querySelector('#exchangeRate');
+      if(clonedRate&&liveRate!==undefined){clonedRate.setAttribute('value',liveRate);clonedRate.defaultValue=liveRate;}
       cloneDoc.querySelectorAll('input[type="checkbox"]').forEach((input,index)=>{if($$('main input[type="checkbox"]')[index]?.checked)input.setAttribute('checked','');else input.removeAttribute('checked');input.disabled=true;});
       setArtifactBanner(cloneDoc,'readonly');appendReadonlyRuntime(cloneDoc);await embedArtifactFont(cloneDoc);downloadHtml('<!doctype html>\n'+cloneDoc.outerHTML,EXPORT_BASE_NAME+'_VIEW_ONLY_'+todayLocal()+'.html');
       setStatus(embedded.failures.length?'공유용 사본 생성 · '+embedded.failures.length+'개 사진은 온라인 주소 사용':'사진 포함 공유용 사본 생성 완료');

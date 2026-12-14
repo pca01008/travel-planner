@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createBrowserDiagnostics } from './browser-diagnostics.mjs';
-import { readBrowserFixture } from './browser-fixtures.mjs';
+import { readBrowserFixture, clickToolAction } from './browser-fixtures.mjs';
 
 const diagnostics = await createBrowserDiagnostics('versions');
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
@@ -116,7 +116,7 @@ async function fixture(mobile, fast = false) {
   return {context,page,state};
 }
 async function open(page) {
-  await page.locator('#versionsBtn').click();
+  await clickToolAction(page, '#versionsBtn');
   await page.locator('.version-item').nth(1).waitFor();
 }
 const choose = (page, id, action) => page.locator('.version-item').nth(id-1).getByRole('button', {name:action,exact:true}).click();
@@ -205,7 +205,7 @@ try {
       const {context,page,state} = await fixture(mobile);
       if (action !== 'list') await open(page);
       const pending = plan(action==='list'?'/mock/versions':'/mock/version/1',{held:true});
-      if (action === 'list') await page.locator('#versionsBtn').click(); else await choose(page,1,action);
+      if (action === 'list') await clickToolAction(page, '#versionsBtn'); else await choose(page,1,action);
       await pending.started; await page.evaluate(() => window.__signOut());
       await page.waitForFunction(() => !document.body.classList.contains('authenticated'));
       await finish(page,pending); await inactive(page,state);
@@ -216,7 +216,7 @@ try {
     {
       const {context,page} = await fixture(mobile);
       const old = plan('/mock/versions',{held:true,data:[{id:99,note:'Stale list'}]});
-      await page.locator('#versionsBtn').click(); await old.started;
+      await clickToolAction(page, '#versionsBtn'); await old.started;
       await page.locator('#closeVersionsBtn').click(); await open(page); await finish(page,old);
       assert.equal(await page.locator('.version-item').count(),2);
       assert.doesNotMatch(await page.locator('#versionList').textContent(),/Stale list/);
@@ -246,7 +246,7 @@ try {
       if (transport === 'honors abort') await page.evaluate(() => window.__ignoreVersionAbort=false);
       if (action !== 'list') await open(page);
       const pending = plan(action==='list'?'/mock/versions':'/mock/version/1',{held:true});
-      if (action === 'list') await page.locator('#versionsBtn').click(); else await choose(page,1,action);
+      if (action === 'list') await clickToolAction(page, '#versionsBtn'); else await choose(page,1,action);
       await pending.started;
       await page.waitForFunction(() => document.querySelector('#versionLoadStatus').textContent.includes('시간이 초과'));
       assert.equal(await page.locator('#versionLoadStatus').isVisible(),true);

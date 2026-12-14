@@ -1,5 +1,6 @@
-function createScheduleController({$,$$,TIMETABLE_KINDS,TRIP_DAYS,body,checkpointPendingHistory,closeDialog,configDateParts,decorateButtonIcons,editScheduleClock,escapeHtml,focusAndSelect,hashText,iconSvg,isOperationBusy,mapPlaceName,openMapDialog,parseTimetableTime,prefersReducedMotion,readScheduleTime,recordHistory,resetInactivityTimer,scheduleClockMask,scheduleClockValue,scheduleKindMode,scheduleTimeValue,selectActiveScheduleRow,showDialog,timetableClock,timetableKind,uid}) {
+function createScheduleController({$,$$,TIMETABLE_KINDS,TRIP_DAYS,body,checkpointPendingHistory,closeDialog,configDateParts,decorateButtonIcons,editScheduleClock,escapeHtml,focusAndSelect,hashText,iconSvg,isOperationBusy,isValidHttpsUrl,mapPlaceName,openMapDialog,parseTimetableTime,prefersReducedMotion,readScheduleTime,recordHistory,resetInactivityTimer,scheduleClockMask,scheduleClockValue,scheduleKindMode,scheduleTimeValue,selectActiveScheduleRow,setFieldError,showDialog,timetableClock,timetableKind,uid}) {
 let scheduleTimeTarget = null;
+let referenceTarget = null;
   function addTimeRow(){const id=$('.day-radio:checked')?.id||'';if(!/^d\d+$/.test(id))return;openScheduleTimeDialog(null,$('.day'+id.slice(1)));}
   function closeScheduleTimeDialog(){scheduleTimeTarget=null;closeDialog($('#scheduleTimeDialog'));}
   function openScheduleTimeDialog(row,panel=row?.closest('.day')) {
@@ -75,7 +76,7 @@ let scheduleTimeTarget = null;
     // Release the background before inserting editable fields. Linux WebKit
     // can focus a field created under inert yet fail to insert typed text.
     closeScheduleTimeDialog();
-    if(isNew){row=document.createElement('div');row.className='timeline-row';row.dataset.rowId=uid('row');row.innerHTML='<div class="time" contenteditable="false"></div><div class="rail"><i class="dot"></i></div><article class="card"><h3></h3><div class="remark"></div></article>';panel.appendChild(row);row.querySelectorAll(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,true));}
+    if(isNew){row=document.createElement('div');row.className='timeline-row';row.dataset.rowId=uid('row');row.innerHTML='<div class="time" contenteditable="false"></div><div class="rail"><i class="dot"></i></div><article class="card"><h3></h3><div class="remark"></div></article>';const addButton=panel.querySelector(':scope > .day-add-row-btn');if(addButton)addButton.before(row);else panel.appendChild(row);row.querySelectorAll(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,true));}
     const original=readScheduleTime(row);
     if(isNew||original.time!==result.time||original.zone!==zone){
       const parsed=parseTimetableTime(result.time),timeNode=row.querySelector('.time');
@@ -96,7 +97,73 @@ let scheduleTimeTarget = null;
     warning.innerHTML='<span class="schedule-warning-text"></span><button class="warning-delete" type="button">삭제</button>';
     card.insertBefore(warning,card.querySelector('.schedule-media-tools'));
     const field=warning.querySelector('.schedule-warning-text');
-    setScheduleFieldEditing(field,true);decorateEditablePlaceholders(card);field.focus();recordHistory();
+    setScheduleFieldEditing(field,true);decorateEditablePlaceholders(card);field.focus();recordHistory();resetInactivityTimer();
+  }
+  function addScheduleNote(row){
+    const card=row?.querySelector('.card');if(!card)return;
+    checkpointPendingHistory();
+    const note=document.createElement('div');note.className='schedule-note';
+    note.innerHTML='<span class="schedule-note-text"></span><button class="note-delete" type="button">삭제</button>';
+    card.insertBefore(note,card.querySelector('.schedule-media-tools'));
+    const field=note.querySelector('.schedule-note-text');
+    setScheduleFieldEditing(field,true);decorateEditablePlaceholders(card);field.focus();recordHistory();resetInactivityTimer();
+  }
+  function tourCostsToText(box){
+    const clone=box.cloneNode(true);
+    clone.querySelectorAll('.tour-costs-actions').forEach(el=>el.remove());
+    const lines=[];
+    const heading=clone.querySelector('strong')?.textContent.trim();
+    if(heading)lines.push(heading);
+    Array.from(clone.querySelectorAll('li')).forEach(item=>{
+      const label=item.querySelector('span')?.textContent.trim(),amount=item.querySelector('b')?.textContent.trim();
+      const text=label&&amount?'- '+label+': '+amount:(item.textContent||'').replace(/\s+/g,' ').trim();
+      if(text)lines.push(text);
+    });
+    const total=clone.querySelector('.tour-total')?.textContent.trim();
+    if(total)lines.push(total);
+    const note=clone.querySelector('small')?.textContent.trim();
+    if(note)lines.push(note);
+    return lines.length?lines.join('\n'):(clone.textContent||'').replace(/\s+/g,' ').trim();
+  }
+  function convertTourCostsToNote(box){
+    const card=box?.closest('.card');if(!body.classList.contains('editing')||!card)return;
+    checkpointPendingHistory();
+    const note=document.createElement('div');note.className='schedule-note';
+    note.innerHTML='<span class="schedule-note-text"></span><button class="note-delete" type="button">삭제</button>';
+    const field=note.querySelector('.schedule-note-text');
+    field.textContent=tourCostsToText(box);
+    box.replaceWith(note);
+    setScheduleFieldEditing(field,true);decorateEditablePlaceholders(card);field.focus();recordHistory();resetInactivityTimer();
+  }
+  function closeReferenceDialog(){referenceTarget=null;closeDialog($('#referenceDialog'));}
+  function openReferenceDialog(row,link=null){
+    if(!body.classList.contains('editing')||!row)return;
+    referenceTarget={row,link};
+    $('#referenceTitle').textContent=link?'참고 링크 수정':'참고 링크 추가';
+    $('#referenceSave').textContent=link?'적용':'추가';
+    $('#referenceLabel').value=link?link.textContent.trim():'';
+    $('#referenceUrl').value=link?(link.getAttribute('href')||''):'';
+    setFieldError('referenceLabel');setFieldError('referenceUrl');
+    showDialog($('#referenceDialog'));
+    const input=$('#referenceLabel');input.focus();if(link)input.select();
+  }
+  function saveReference(){
+    if(!body.classList.contains('editing')||!referenceTarget)return;
+    const label=$('#referenceLabel').value.trim(),url=$('#referenceUrl').value.trim();
+    setFieldError('referenceLabel',label?'':'링크 이름을 입력해 주세요.');
+    setFieldError('referenceUrl',isValidHttpsUrl(url)?'':'https 참고 링크를 입력해 주세요.');
+    if(!label||!isValidHttpsUrl(url)){$(label?'#referenceUrl':'#referenceLabel').focus();return;}
+    const {row,link}=referenceTarget,card=row?.querySelector('.card');
+    if(!card?.isConnected||(link&&!link.isConnected)){closeReferenceDialog();return;}
+    checkpointPendingHistory();
+    if(link){
+      link.setAttribute('href',url);link.target='_blank';link.rel='noopener noreferrer';link.textContent=label;
+    }else{
+      const anchor=document.createElement('a');anchor.className='reference-link';anchor.setAttribute('href',url);anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.textContent=label;
+      const before=card.querySelector('.schedule-map,.schedule-gallery,.chip,.schedule-media-tools');
+      if(before)before.before(anchor);else card.appendChild(anchor);
+    }
+    closeReferenceDialog();decorateScheduleRows();recordHistory();resetInactivityTimer();
   }
   function moveScheduleRow(row,direction){if(!body.classList.contains('editing')||!row)return;const panel=row.parentElement,rows=Array.from(panel.querySelectorAll(':scope > .timeline-row')),index=rows.indexOf(row),next=index+direction;if(index<0||next<0||next>=rows.length)return;checkpointPendingHistory();if(direction<0)rows[next].before(row);else rows[next].after(row);updateScheduleMoveButtons();recordHistory();row.scrollIntoView({block:'nearest',behavior:prefersReducedMotion()?'auto':'smooth'});}
 
@@ -133,10 +200,14 @@ function decoratePhotoFigure(figure,seenPhotoIds=null){
 function updateScheduleMoveButtons(){$$('main .day:not(.prepday):not(.moneyday)').forEach(panel=>{const rows=Array.from(panel.querySelectorAll(':scope > .timeline-row'));rows.forEach((row,index)=>{const buttons=row.querySelectorAll('[data-move-row]');if(buttons[0])buttons[0].disabled=index===0;if(buttons[1])buttons[1].disabled=index===rows.length-1;});});}
 
 function updateScheduleKindControl(row){
-    const select=row.querySelector('.schedule-kind-select');if(!select)return;
+    const select=row.querySelector('.schedule-kind-select'),card=row.querySelector('.card');if(!select||!card)return;
     const mode=scheduleKindMode(row.dataset.scheduleKind),title=row.querySelector('h3')?.textContent||'',chip=row.querySelector('.chip')?.textContent||'',automatic=timetableKind(title,chip),effective=timetableKind(title,chip,mode);
     select.value=mode;select.options[0].textContent='자동 ('+TIMETABLE_KINDS[automatic]+')';
     select.closest('.schedule-kind-control').className='schedule-kind-control tt-kind-'+effective;
+    let badge=card.querySelector(':scope > .schedule-kind-badge');
+    if(!badge){badge=document.createElement('span');const titleNode=card.querySelector(':scope > h3');if(titleNode)titleNode.before(badge);else card.prepend(badge);}
+    badge.className='schedule-kind-badge tt-kind-'+effective;
+    badge.textContent=TIMETABLE_KINDS[effective];
   }
 
 function changeScheduleKind(select){
@@ -150,7 +221,7 @@ function changeScheduleKind(select){
 function updateEditableEmpty(element){element.dataset.empty=String(!element.textContent.trim());}
 
 function decorateEditablePlaceholders(root){
-    [['h3','일정 제목'],['.remark','장소 또는 메모'],['.schedule-warning-text','주의사항']].forEach(([selector,label])=>{
+    [['h3','일정 제목'],['.remark','장소 또는 메모'],['.schedule-note-text','상세 메모'],['.schedule-warning-text','주의사항']].forEach(([selector,label])=>{
       root.querySelectorAll(selector).forEach(element=>{element.dataset.placeholder=label;updateEditableEmpty(element);});
     });
   }
@@ -161,30 +232,51 @@ function decorateScheduleRows() {
       if(!row.dataset.rowId||seenRowIds.has(row.dataset.rowId))row.dataset.rowId='row-'+hashText((row.closest('.day')?.className||'')+'-'+index+'-'+row.textContent+'-'+uid());seenRowIds.add(row.dataset.rowId);
       const card=row.querySelector('.card');if(!card)return;
       row.querySelector(':scope > .row-delete')?.remove();
-      let rowActions=row.querySelector(':scope > .row-actions');
-      if(!rowActions){rowActions=document.createElement('span');rowActions.className='row-actions';rowActions.innerHTML='<button class="row-action" data-icon="up" data-move-row="-1" type="button" aria-label="일정을 위로 이동"></button><button class="row-action" data-icon="down" data-move-row="1" type="button" aria-label="일정을 아래로 이동"></button><button class="row-action delete" data-delete-row type="button" aria-label="일정 삭제">×</button>';row.appendChild(rowActions);decorateButtonIcons(rowActions);}
-      if(!card.querySelector('.schedule-media-tools')){const tools=document.createElement('div');tools.className='schedule-media-tools';tools.innerHTML='<button data-media="time" data-icon="edit" type="button">시간 설정</button><button data-media="photo" data-icon="photo" type="button">사진 첨부</button><button data-media="map" data-icon="map" type="button">지도 첨부</button><button data-media="warning" data-icon="alert" type="button">주의사항 추가</button>';card.appendChild(tools);decorateButtonIcons(tools);}
+      row.querySelector(':scope > .row-actions')?.remove();
+      let rowActions=card.querySelector(':scope > .row-actions');
+      if(!rowActions){rowActions=document.createElement('span');rowActions.className='row-actions';rowActions.innerHTML='<button class="row-action" data-icon="up" data-move-row="-1" type="button" aria-label="일정을 위로 이동"></button><button class="row-action" data-icon="down" data-move-row="1" type="button" aria-label="일정을 아래로 이동"></button><button class="row-action delete" data-delete-row type="button" aria-label="일정 삭제">×</button>';card.prepend(rowActions);decorateButtonIcons(rowActions);}
+      if(!card.querySelector('.schedule-media-tools')){const tools=document.createElement('div');tools.className='schedule-media-tools';tools.innerHTML='<button data-media="time" data-icon="edit" type="button">시간 설정</button><button data-media="note" data-icon="note" type="button">상세 메모</button><button data-media="reference" data-icon="link" type="button">참고 링크</button><button data-media="photo" data-icon="photo" type="button">사진 첨부</button><button data-media="map" data-icon="map" type="button">지도 첨부</button><button data-media="warning" data-icon="alert" type="button">주의사항 추가</button>';card.appendChild(tools);decorateButtonIcons(tools);}
       const mediaTools=card.querySelector('.schedule-media-tools');
       if(!mediaTools.querySelector('.schedule-kind-control')){const label=document.createElement('label');label.className='schedule-kind-control';label.innerHTML='<span>일정 분류</span><i aria-hidden="true"></i><select class="schedule-kind-select" aria-label="일정 분류"><option value="auto">자동</option>'+Object.entries(TIMETABLE_KINDS).map(([value,name])=>'<option value="'+value+'">'+name+'</option>').join('')+'</select>';mediaTools.prepend(label);}
       updateScheduleKindControl(row);
+      card.querySelectorAll('.schedule-note').forEach(note=>{let text=note.querySelector('.schedule-note-text');if(!text){const value=note.textContent.trim();note.textContent='';text=document.createElement('span');text.className='schedule-note-text';text.textContent=value;note.appendChild(text);}if(!note.querySelector('.note-delete')){const button=document.createElement('button');button.className='note-delete';button.type='button';button.textContent='삭제';note.appendChild(button);}});
       card.querySelectorAll('.schedule-warning').forEach(warning=>{let text=warning.querySelector('.schedule-warning-text');if(!text){const value=warning.textContent.trim();warning.textContent='';text=document.createElement('span');text.className='schedule-warning-text';text.textContent=value;warning.appendChild(text);}if(!warning.querySelector('.warning-delete')){const button=document.createElement('button');button.className='warning-delete';button.type='button';button.textContent='삭제';warning.appendChild(button);}});
+      card.querySelectorAll('.tour-costs').forEach(box=>{if(!box.querySelector(':scope > .tour-costs-actions')){const actions=document.createElement('div');actions.className='tour-costs-actions';actions.innerHTML='<button class="tour-costs-convert" data-convert-tour-costs type="button">메모로 변환</button><button class="tour-costs-delete" data-delete-tour-costs type="button">삭제</button>';box.prepend(actions);}});
+      card.querySelectorAll('.reference-link-actions').forEach(actions=>{if(!actions.previousElementSibling?.matches('a.reference-link'))actions.remove();});
+      card.querySelectorAll('a.reference-link').forEach(link=>{if(!link.nextElementSibling?.classList.contains('reference-link-actions')){const actions=document.createElement('span');actions.className='reference-link-actions';actions.innerHTML='<button class="reference-link-edit" data-edit-reference type="button">수정</button><button class="reference-link-delete" data-delete-reference type="button">삭제</button>';link.after(actions);}});
       decorateEditablePlaceholders(card);
       card.querySelectorAll('.schedule-photo').forEach(figure=>decoratePhotoFigure(figure,seenPhotoIds));
       card.querySelectorAll('.schedule-gallery').forEach(updatePhotoMoveButtons);
       const map=card.querySelector('.schedule-map');if(map){decorateMapLink(map);if(!map.querySelector('.schedule-map-delete')){const button=document.createElement('button');button.className='schedule-map-delete';button.type='button';button.textContent='삭제';map.appendChild(button);}}
+    });
+    $$('main .day:not(.prepday):not(.moneyday)').forEach(panel=>{
+      let addButton=panel.querySelector(':scope > .day-add-row-btn');
+      if(!addButton){addButton=document.createElement('button');addButton.className='day-add-row-btn';addButton.type='button';addButton.dataset.icon='plus';addButton.dataset.addDayRow='';addButton.textContent='이 날짜에 일정 추가';panel.appendChild(addButton);decorateButtonIcons(panel);}
+      else if(panel.lastElementChild!==addButton)panel.appendChild(addButton);
     });
     updateScheduleMoveButtons();
   }
 function bindScheduleControls(){
 $('#addTimeBtn').onclick=addTimeRow;
 document.addEventListener('click',event=>{if(isOperationBusy())return;
-const media=event.target.closest('[data-media]');if(media&&body.classList.contains('editing')){selectActiveScheduleRow(media.closest('.timeline-row'));if(media.dataset.media==='time')openScheduleTimeDialog(media.closest('.timeline-row'));else if(media.dataset.media==='photo')$('#photoInput').click();else if(media.dataset.media==='map')openMapDialog(media.closest('.timeline-row'));else addScheduleWarning(media.closest('.timeline-row'));return;}
+if(event.target.closest('[data-add-day-row]')&&body.classList.contains('editing')){addTimeRow();return;}
+const timeClick=event.target.closest('.timeline-row > .time');if(timeClick&&body.classList.contains('editing')){openScheduleTimeDialog(timeClick.closest('.timeline-row'));return;}
+const media=event.target.closest('[data-media]');if(media&&body.classList.contains('editing')){const row=media.closest('.timeline-row');selectActiveScheduleRow(row);if(media.dataset.media==='time')openScheduleTimeDialog(row);else if(media.dataset.media==='note')addScheduleNote(row);else if(media.dataset.media==='reference')openReferenceDialog(row);else if(media.dataset.media==='photo')$('#photoInput').click();else if(media.dataset.media==='map')openMapDialog(row);else addScheduleWarning(row);return;}
 const rowMove=event.target.closest('[data-move-row]');if(rowMove&&!rowMove.disabled){moveScheduleRow(rowMove.closest('.timeline-row'),Number(rowMove.dataset.moveRow));return;}
 if(event.target.closest('[data-delete-row]')&&body.classList.contains('editing')){checkpointPendingHistory();event.target.closest('.timeline-row')?.remove();updateScheduleMoveButtons();recordHistory();return;}
-if(event.target.classList.contains('warning-delete')&&body.classList.contains('editing')){checkpointPendingHistory();event.target.closest('.schedule-warning')?.remove();recordHistory();return;}
+if(event.target.classList.contains('warning-delete')&&body.classList.contains('editing')){checkpointPendingHistory();event.target.closest('.schedule-warning')?.remove();recordHistory();resetInactivityTimer();return;}
+if(event.target.classList.contains('note-delete')&&body.classList.contains('editing')){checkpointPendingHistory();event.target.closest('.schedule-note')?.remove();recordHistory();resetInactivityTimer();return;}
+if(event.target.closest('[data-convert-tour-costs]')&&body.classList.contains('editing')){convertTourCostsToNote(event.target.closest('.tour-costs'));return;}
+if(event.target.closest('[data-delete-tour-costs]')&&body.classList.contains('editing')){checkpointPendingHistory();event.target.closest('.tour-costs')?.remove();recordHistory();resetInactivityTimer();return;}
+if(event.target.closest('[data-edit-reference]')&&body.classList.contains('editing')){const actions=event.target.closest('.reference-link-actions'),link=actions?.previousElementSibling;if(link?.matches('a.reference-link'))openReferenceDialog(actions.closest('.timeline-row'),link);return;}
+if(event.target.closest('[data-delete-reference]')&&body.classList.contains('editing')){const actions=event.target.closest('.reference-link-actions'),link=actions?.previousElementSibling;if(link?.matches('a.reference-link')){checkpointPendingHistory();link.remove();actions.remove();recordHistory();resetInactivityTimer();}return;}
 });
 $('#scheduleTimeCancel').onclick=closeScheduleTimeDialog;
 $('#scheduleTimeSave').onclick=saveScheduleTime;
+['referenceLabel','referenceUrl'].forEach(id=>$('#'+id).addEventListener('input',()=>setFieldError(id)));
+$('#referenceCancel').onclick=closeReferenceDialog;
+$('#referenceSave').onclick=saveReference;
+$('#referenceDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input')){event.preventDefault();saveReference();}});
 initializeScheduleClocks();
 document.addEventListener('change',event=>{if(event.target.matches('.schedule-kind-select'))changeScheduleKind(event.target);});
 document.addEventListener('input',event=>{const row=event.target.closest('.timeline-row');if(row&&event.target.closest('h3,.chip'))updateScheduleKindControl(row);});
@@ -195,12 +287,13 @@ $('#scheduleTimeDialog').addEventListener('keydown',event=>{if(event.key==='Ente
 
 
 
-return Object.freeze({addTimeRow,closeScheduleTimeDialog,openScheduleTimeDialog,scheduleTimeFormValue,renderScheduleClock,setScheduleClock,changeScheduleClock,undoScheduleClock,initializeScheduleClocks,updateScheduleTimePreview,saveScheduleTime,addScheduleWarning,moveScheduleRow,decorateDates,decorateMapLink,updatePhotoMoveButtons,decoratePhotoFigure,updateScheduleMoveButtons,updateScheduleKindControl,changeScheduleKind,updateEditableEmpty,decorateEditablePlaceholders,decorateScheduleRows,bindScheduleControls});
+return Object.freeze({addTimeRow,closeScheduleTimeDialog,openScheduleTimeDialog,closeReferenceDialog,openReferenceDialog,saveReference,scheduleTimeFormValue,renderScheduleClock,setScheduleClock,changeScheduleClock,undoScheduleClock,initializeScheduleClocks,updateScheduleTimePreview,saveScheduleTime,addScheduleWarning,addScheduleNote,convertTourCostsToNote,moveScheduleRow,decorateDates,decorateMapLink,updatePhotoMoveButtons,decoratePhotoFigure,updateScheduleMoveButtons,updateScheduleKindControl,changeScheduleKind,updateEditableEmpty,decorateEditablePlaceholders,decorateScheduleRows,bindScheduleControls});
 }
 const SCHEDULE_FIELD_LABELS = [
   ['main > .day:not(.prepday):not(.moneyday) .day-head > p','하루 요약'],
   ['.timeline-row .card > h3','일정 제목'],
   ['.timeline-row .card > .remark','장소 또는 메모'],
+  ['.timeline-row .schedule-note-text','상세 메모'],
   ['.timeline-row .schedule-warning-text','주의사항'],
 ];
 const SCHEDULE_FIELD_SELECTOR = SCHEDULE_FIELD_LABELS.map(([selector])=>selector).join(',');

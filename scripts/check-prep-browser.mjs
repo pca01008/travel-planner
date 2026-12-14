@@ -1,5 +1,5 @@
 import { injectBrowserFixture } from './browser-fixtures.mjs';
-import { selectTripTab } from './browser-fixtures.mjs';
+import { selectTripTab, ensureExpenseEntryOpen } from './browser-fixtures.mjs';
 // Exercise the actual app with a revision-checked local server. No production access.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -109,10 +109,54 @@ try {
     // Content editing uses distinct text inputs and disabled completion controls.
     await page.locator('#editBtn').click();await page.locator('#checklistDialog').waitFor({state:'visible'});
     assert.equal(await page.locator('#checklistEditorRows input[type="checkbox"]').first().isDisabled(),true);
+    const editorMetrics=await page.evaluate(()=>{
+      const card=document.querySelector('.checklist-editor-card'),ta=document.querySelector('.checklist-text'),handle=document.querySelector('.checklist-drag-handle'),btn=document.querySelector('.checklist-row-btn'),closeBtn=document.querySelector('#checklistClose');
+      return {
+        cardWidth:card.getBoundingClientRect().width,
+        rows:ta.rows,
+        resize:getComputedStyle(ta).resize,
+        fontSize:parseFloat(getComputedStyle(ta).fontSize),
+        handleDisplay:getComputedStyle(handle).display,
+        btnHeight:btn.getBoundingClientRect().height,
+        closeHeight:closeBtn.getBoundingClientRect().height,
+        countText:document.querySelector('#checklistEditorCount').textContent
+      };
+    });
+    assert.equal(editorMetrics.rows,1);assert.equal(editorMetrics.resize,'none');assert.match(editorMetrics.countText,/총 \d+개 · 완료 \d+/);
+    if(mobile){
+      assert.equal(editorMetrics.handleDisplay,'none');assert.ok(editorMetrics.fontSize>=16);assert.ok(editorMetrics.btnHeight>=44);assert.ok(editorMetrics.closeHeight>=44);
+    }else{
+      assert.ok(editorMetrics.cardWidth>=700,'Desktop checklist editor uses wider modal');assert.notEqual(editorMetrics.handleDisplay,'none');assert.equal(editorMetrics.fontSize,14);
+    }
     const beforeItems=await page.evaluate(()=>window.__prepTest.checklistItems(window.__prepTest.captureState()));
     await page.locator('.checklist-text').first().fill('여권 확인 완료');
     await page.locator('[data-check-action="down"]').first().click();
+    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-check-action')),'down','Reorder click keeps focus on moved row');
+    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-index')),'1');
     assert.equal(await page.locator('#checklistEditorRows input[type="checkbox"]').nth(1).isChecked(),true);
+    if(!mobile){
+      await page.locator('.checklist-text').nth(1).focus();
+      await page.keyboard.press('Alt+ArrowUp');
+      assert.equal(await page.locator('.checklist-text').first().inputValue(),'여권 확인 완료');
+      await page.keyboard.press('Alt+ArrowDown');
+      assert.equal(await page.locator('.checklist-text').nth(1).inputValue(),'여권 확인 완료');
+      // Drag-and-drop via handle reorders rows and restores non-draggable state.
+      await page.evaluate(()=>{
+        const rows=document.querySelectorAll('#checklistEditorRows .checklist-editor-row');
+        const from=rows[1],to=rows[0],handle=from.querySelector('.checklist-drag-handle');
+        handle.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+        if(!from.draggable)throw new Error('Handle did not enable dragging');
+        const dt=new DataTransfer();
+        from.dispatchEvent(new DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:dt}));
+        const rect=to.getBoundingClientRect();
+        to.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,clientY:rect.top+2,dataTransfer:dt}));
+        to.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));
+        from.dispatchEvent(new DragEvent('dragend',{bubbles:true}));
+      });
+      assert.equal(await page.locator('.checklist-text').first().inputValue(),'여권 확인 완료');
+      assert.equal(await page.locator('#checklistEditorRows .checklist-editor-row').first().evaluate(el=>el.draggable),false);
+      await page.locator('[data-check-action="down"]').first().click();
+    }
     await page.locator('#checklistAdd').click();await page.locator('.checklist-text').last().fill('새 준비물');
     assert.equal(await page.locator('#checklistEditorRows input[type="checkbox"]').last().isChecked(),false);
     await page.locator('input[name=themePreference][value=dark]').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
@@ -127,7 +171,7 @@ try {
     const savedShape=JSON.stringify(afterItems);await page.locator('#editBtn').click();await page.locator('.checklist-text').first().fill('취소할 내용');await page.keyboard.press('Escape');
     assert.equal(await page.locator('#checklistDialog').isVisible(),false);assert.equal(await check(0).isEnabled(),true);
     assert.equal(await page.evaluate(()=>JSON.stringify(window.__prepTest.checklistItems(window.__prepTest.captureState()))),savedShape);
-    await page.locator('#editBtn').click();await page.locator('#checklistAdd').click();await page.locator('#checklistSave').click();assert.match(await page.locator('#checklistEditorError').innerText(),/빈 항목/);await page.locator('#checklistCancel').click();
+    await page.locator('#editBtn').click();await page.locator('#checklistAdd').click();await page.locator('#checklistSave').click();assert.match(await page.locator('#checklistEditorError').innerText(),/빈 항목/);assert.equal(await page.locator('.checklist-text').last().getAttribute('aria-invalid'),'true');assert.equal(await page.evaluate(()=>document.activeElement===Array.from(document.querySelectorAll('.checklist-text')).at(-1)),true);await page.locator('.checklist-text').last().fill('입력 복구');assert.equal(await page.locator('.checklist-text').last().getAttribute('aria-invalid'),'false');assert.equal(await page.locator('#checklistEditorError').innerText(),'');await page.locator('#checklistClose').click();assert.equal(await page.locator('#checklistDialog').isVisible(),false);
     // Save failure keeps the list editor and entered values available for retry.
     await page.locator('#editBtn').click();await page.locator('.checklist-text').last().fill('수정 후 재시도');failures=1;await page.locator('#checklistSave').click();
     await page.waitForFunction(()=>document.querySelector('#checklistEditorError').textContent.includes('저장 실패'));assert.equal(await page.locator('.checklist-text').last().inputValue(),'수정 후 재시도');
@@ -143,8 +187,10 @@ try {
     await page.locator('#editBtn').click();await page.waitForFunction(()=>Array.from(document.querySelectorAll('.checklist-text')).at(-1)?.value==='다른 기기 편집');
     await page.locator('.checklist-text').last().fill('최신 목록 확인');await page.locator('#checklistSave').click();await page.locator('#checklistDialog').waitFor({state:'hidden'});
     // Preserve an unrelated ledger draft entered while an auto-save is in flight.
+    assert.ok(await page.locator('.prepday .prep-progress').isVisible(),'PREP progress header is visible');
+    assert.ok((await page.locator('.prepday .check-group-label').count())>=1,'PREP group divider is rendered');
     delay=500;await check(5).click();await page.waitForFunction(()=>window.__prepTest.pending()>0);
-    await selectTripTab(page, 'money');await page.locator('#expenseName').fill('입력 중인 경비');
+    await selectTripTab(page, 'money');await ensureExpenseEntryOpen(page);await page.locator('#expenseName').fill('입력 중인 경비');
     await page.evaluate(()=>window.__prepTest.draft());assert.equal(await page.evaluate(()=>window.__prepTest.isDirty()),true);
     await idle();delay=0;assert.equal(row.content.expenses.some(e=>e.id==='unsaved-expense'),false);
     assert.equal(await page.locator('#expenseName').inputValue(),'입력 중인 경비','In-progress form input survives auto-save');
@@ -206,8 +252,8 @@ try {
     for(let i=originalCount;i>0;i--)await page.locator('[data-check-action="up"]').nth(i).click();
     await page.locator('#checklistAdd').click();await page.locator('.checklist-text').last().fill('두 번째 새 항목');
     const items=await page.evaluate(()=>window.__prepTest.editorItems());
-    assert.equal(await page.locator('#checklistEditorRows input').first().isChecked(),false);
-    assert.equal(await page.locator('#checklistEditorRows input').last().isChecked(),false);
+    assert.equal(await page.locator('#checklistEditorRows input[type="checkbox"]').first().isChecked(),false);
+    assert.equal(await page.locator('#checklistEditorRows input[type="checkbox"]').last().isChecked(),false);
     // Simulate a conflicting server snapshot carrying checked flags for the new IDs.
     const stale=await page.evaluate(({state,items})=>window.__prepTest.patchChecklist(state,items.map(item=>({...item,checked:true}))),{state:row.content,items});
     conflict=doc=>{doc.content=stale;};
@@ -304,6 +350,45 @@ try {
   await page.reload();await page.waitForFunction(()=>!document.body.classList.contains('hydrating'));assert.equal(await page.locator('.prepday label>span').first().textContent(),'오프라인 문구 수정');assert.equal(await page.locator('.prepday input').first().isChecked(),true);
   await page.evaluate(()=>window.__prepTest.storageFailure());await page.locator('.prepday input').nth(1).click();await page.waitForFunction(()=>window.__prepTest.pending()===0);assert.equal(await page.locator('.prepday input').nth(1).isChecked(),false);
   console.log('Offline: local persistence/reload and storage failure rollback passed.');await diagnostics.close(context);
+  reset();
+  diagnostics.scenario('checklist deadlines, summary counts and temporary due sort');
+  {
+    const dueContext=await diagnostics.context(browser,{viewport:{width:1440,height:900},timezoneId:'Asia/Seoul'});
+    await dueContext.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+    const duePage=await dueContext.newPage();duePage.on('pageerror',error=>errors.push(error.message));
+    await duePage.goto(origin+'/?previewDate=2026-12-10T12:00:00%2B09:00');
+    await duePage.waitForFunction(()=>!document.body.classList.contains('hydrating'));
+    row.content=await duePage.evaluate(()=>window.__prepTest.captureState());
+    await duePage.locator('#editBtn').click();await duePage.locator('#checklistDialog').waitFor({state:'visible'});
+    await duePage.locator('.checklist-due-input').nth(0).fill('2026-12-18');
+    await duePage.locator('.checklist-due-input').nth(1).fill('2026-12-15');
+    await duePage.locator('.checklist-due-input').nth(2).fill('2026-12-08');
+    await duePage.locator('#checklistSave').click();await duePage.locator('#checklistDialog').waitFor({state:'hidden'});
+    assert.equal(await duePage.evaluate(()=>window.__prepTest.isDirty()),false);
+    const statuses=await duePage.locator('.prepday .checklist label').evaluateAll(labels=>labels.slice(0,4).map(l=>l.dataset.dueStatus));
+    assert.deepEqual(statuses,['ok','soon','overdue','tbd']);
+    const summaryText=await duePage.locator('.checklist-summary-counts').innerText();
+    assert.match(summaryText,/지남 1/);assert.match(summaryText,/임박 1/);assert.match(summaryText,/여유 1/);
+    const beforeSortOrder=await duePage.evaluate(()=>window.__prepTest.checklistItems(window.__prepTest.captureState()).map(item=>item.id));
+    await duePage.locator('.checklist-sort-btn').click();
+    assert.equal(await duePage.locator('.checklist-sort-btn').getAttribute('aria-pressed'),'true');
+    assert.equal(await duePage.locator('.prepday .check-group-label').count(),0,'Group dividers hide while sorted by deadline');
+    assert.equal(await duePage.evaluate(()=>window.__prepTest.isDirty()),false,'Temporary due sort does not dirty the document');
+    const visualOrders=await duePage.locator('.prepday .checklist label').evaluateAll(labels=>labels.slice(0,4).map(l=>Number(l.style.order)));
+    assert.ok(visualOrders[2]<visualOrders[1]&&visualOrders[1]<visualOrders[0]&&visualOrders[0]<visualOrders[3],'Overdue < soon < ok < tbd in temporary due sort');
+    assert.deepEqual(await duePage.evaluate(()=>window.__prepTest.checklistItems(window.__prepTest.captureState()).map(item=>item.id)),beforeSortOrder,'Saved order remains intact while temporarily sorted');
+    await duePage.screenshot({path:path.join(output,'desktop-deadlines-sorted.png'),fullPage:true});
+    await duePage.setViewportSize({width:390,height:844});
+    await duePage.screenshot({path:path.join(output,'mobile-deadlines-sorted.png'),fullPage:true});
+    await duePage.setViewportSize({width:1440,height:900});
+    await duePage.locator('.checklist-sort-btn').click();
+    assert.equal(await duePage.locator('.checklist-sort-btn').getAttribute('aria-pressed'),'false');
+    await duePage.locator('#editBtn').click();await duePage.locator('[data-check-action="clear-due"]').nth(2).click();
+    await duePage.locator('#checklistSave').click();await duePage.locator('#checklistDialog').waitFor({state:'hidden'});
+    assert.equal(await duePage.locator('.prepday .checklist label').nth(2).getAttribute('data-due-status'),'tbd');
+    await diagnostics.close(dueContext);
+    console.log('Deadlines: status colors, summary counts, temporary due sort and clear-to-TBD passed.');
+  }
   assert.deepEqual(errors,[]);console.log('Screenshots:',output);
 } catch (error) {
   await diagnostics.fail(error);

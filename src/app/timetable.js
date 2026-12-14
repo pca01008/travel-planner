@@ -1,4 +1,4 @@
-function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,TIMETABLE_KINDS,TRIP_DAYS,body,configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,timetableKind,timetableWindow}) {
+function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
 let timetableActive = false;
 let timetableStart = 0;
 let timetableRange = window.matchMedia('(max-width:620px)').matches ? '1' : 'all';
@@ -9,6 +9,14 @@ let timetableDayScrollTop = 0;
   function timetableClock(minutes){return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');}
   function timetableDate(index){const parts=configDateParts(TRIP_DAYS[index].date);return parts.month+'/'+parts.day;}
   function timetableZoneName(date){return new Intl.DateTimeFormat('en-US',{timeZone:DESTINATION_TIME_ZONE,timeZoneName:'short'}).formatToParts(new Date(date+'T12:00:00Z')).find(part=>part.type==='timeZoneName')?.value||DESTINATION_TIME_ZONE;}
+  function destinationNowInfo(){
+    const now=Number.isFinite(PREVIEW_NOW)?new Date(PREVIEW_NOW):new Date();
+    const dateKey=typeof zonedDateKey==='function'?zonedDateKey(now,DESTINATION_TIME_ZONE):'';
+    const parts=typeof zonedParts==='function'?zonedParts(now,DESTINATION_TIME_ZONE):null;
+    const minutes=parts?Number(parts.hour)*60+Number(parts.minute):-1;
+    const clock=parts?String(parts.hour).padStart(2,'0')+':'+String(parts.minute).padStart(2,'0'):'';
+    return {dateKey,minutes,clock};
+  }
   function readScheduleTime(row) {
     const timeNode=row?.querySelector('.time')?.cloneNode(true),smallZone=timeNode?.querySelector('small')?.textContent.trim()||'';
     timeNode?.querySelectorAll('small').forEach(node=>node.remove());
@@ -40,10 +48,11 @@ let timetableDayScrollTop = 0;
   }
   function renderTimetableOverview(days,startHour,fittedHeight=null) {
     const narrow=window.matchMedia('(max-width:800px)').matches,height=narrow?(24-startHour)*48:fittedHeight??Math.round(Math.max(180,Math.min(420,window.innerHeight*.45))),minutes=(24-startHour)*60,pixelsPerHour=height/(24-startHour),minHeight=narrow?44:20;
+    const nowInfo=destinationNowInfo();
     const dayLabel=day=>timetableDate(day.index)+' · DAY '+(day.index+1)+' · '+day.events.length+'개 일정 · 1일 보기 열기';
     let content='<div class="tt-overview-corner">날짜</div>'+days.map(day=>{
-      const parts=configDateParts(day.date);
-      return '<button type="button" class="tt-overview-day" data-tt-open-day="'+day.index+'" aria-label="'+escapeHtml(dayLabel(day))+'" title="'+escapeHtml(day.subtitle+' · '+dayLabel(day))+'"><strong>'+escapeHtml(timetableDate(day.index))+'</strong><small>'+escapeHtml(parts.weekday.slice(0,1))+' · D'+(day.index+1)+'</small><p>'+escapeHtml(day.subtitle)+'</p></button>';
+      const parts=configDateParts(day.date),isToday=Boolean(nowInfo.dateKey&&day.date===nowInfo.dateKey);
+      return '<button type="button" class="tt-overview-day'+(isToday?' is-today':'')+'" data-tt-open-day="'+day.index+'" aria-label="'+escapeHtml(dayLabel(day))+'" title="'+escapeHtml(day.subtitle+' · '+dayLabel(day))+'"><strong>'+escapeHtml(timetableDate(day.index))+'</strong><small>'+escapeHtml(parts.weekday.slice(0,1))+' · D'+(day.index+1)+'</small><p>'+escapeHtml(day.subtitle)+'</p></button>';
     }).join('');
     content+='<div class="tt-overview-corner">별도</div>'+days.map(day=>{
       if(!day.loose.length)return '<div class="tt-overview-loose-empty" aria-label="'+escapeHtml(timetableDate(day.index)+' 별도 일정 없음')+'"></div>';
@@ -61,7 +70,9 @@ let timetableDayScrollTop = 0;
         return timetableEventButton(event,{position,compact:true,overview:true});
       }).join('');
       const empty=events?'':'<span class="tt-overview-empty">'+(day.loose.length?'상단 일정<br>확인':'일정 없음')+'</span>';
-      return '<div class="tt-overview-column" role="group" aria-label="'+escapeHtml(timetableDate(day.index)+' 시간 일정 요약')+'">'+lines+events+empty+'</div>';
+      const isToday=Boolean(nowInfo.dateKey&&day.date===nowInfo.dateKey);
+      const nowLine=isToday&&nowInfo.minutes>=startHour*60&&nowInfo.minutes<=24*60?'<div class="tt-now-line tt-now-overview" aria-hidden="true" style="top:'+((nowInfo.minutes-startHour*60)/minutes*height)+'px"></div>':'';
+      return '<div class="tt-overview-column'+(isToday?' is-today':'')+'" role="group" aria-label="'+escapeHtml(timetableDate(day.index)+' 시간 일정 요약')+'">'+lines+nowLine+events+empty+'</div>';
     }).join('');
     content+='<div class="tt-overview-corner">일정</div>'+days.map(day=>'<div class="tt-overview-count"><b>'+day.events.length+'개</b><span>시간 '+day.timed.length+' · 별도 '+day.loose.length+'</span></div>').join('');
     const grid=$('#timetableOverviewGrid');grid.style.setProperty('--tt-days',String(days.length));grid.style.setProperty('--tt-overview-height',height+'px');grid.innerHTML=content;
@@ -74,7 +85,7 @@ let timetableDayScrollTop = 0;
     timetableDays=readTimetableDays();
     const range=timetableWindow(timetableDays.length,timetableStart,timetableRange);if(timetableRange!=='all')timetableStart=range.start;
     const days=timetableDays.slice(range.start,range.end),timed=days.flatMap(day=>day.timed),startHour=Math.min(6,...timed.map(event=>Math.floor(event.start/60))),endHour=24,hourHeight=64,height=(endHour-startHour)*hourHeight;
-    $('#timetableZone').textContent=DESTINATION_REFERENCE_LABEL+' 시간축 · '+DESTINATION_TIME_ZONE+' · 보기 전용';
+    $('#timetableZone').textContent=DESTINATION_REFERENCE_LABEL+' 현지 시간 · 보기 전용';
     $('#timetableStart').innerHTML=timetableDays.map(day=>'<option value="'+day.index+'"'+(day.index===range.start?' selected':'')+'>'+escapeHtml(timetableDate(day.index)+' · DAY '+(day.index+1))+'</option>').join('');
     $('#timetableView .tt-nav').hidden=timetableRange==='all';$('#timetableStart').disabled=timetableRange==='all';$('#timetablePrev').disabled=range.start===0;$('#timetableNext').disabled=range.end>=timetableDays.length;
     $$('#timetableView [data-tt-range]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.ttRange===timetableRange)));
@@ -83,7 +94,8 @@ let timetableDayScrollTop = 0;
     const overview=timetableRange==='all';
     $('#timetableOverview').hidden=!overview;scroller.hidden=overview;$('#timetableHelp').hidden=overview;
     if(overview){renderTimetableOverview(days,startHour);return;}
-    let content='<div class="tt-corner">시간</div>'+days.map(day=>'<div class="tt-day-header"><strong>'+escapeHtml(timetableDate(day.index))+' <small>'+escapeHtml(configDateParts(day.date).weekday.slice(0,1))+' · D'+(day.index+1)+'</small></strong><p>'+escapeHtml(day.subtitle)+'</p></div>').join('');
+    const nowInfo=destinationNowInfo();
+    let content='<div class="tt-corner">시간</div>'+days.map(day=>{const isToday=Boolean(nowInfo.dateKey&&day.date===nowInfo.dateKey);return '<div class="tt-day-header'+(isToday?' is-today':'')+'"><strong>'+escapeHtml(timetableDate(day.index))+' <small>'+escapeHtml(configDateParts(day.date).weekday.slice(0,1))+' · D'+(day.index+1)+'</small></strong><p>'+escapeHtml(day.subtitle)+'</p></div>';}).join('');
     content+='<div class="tt-loose-label">시간<br>미정<br>·<br>별도</div>'+days.map(day=>'<div class="tt-loose">'+(day.loose.length?'<details open><summary>미정·종일·다른 시간대 '+day.loose.length+'개</summary><div class="tt-loose-list">'+day.loose.map(event=>timetableEventButton(event)).join('')+'</div></details>':'<p>별도 일정 없음</p>')+'</div>').join('');
     let axis='';for(let hour=startHour;hour<=endHour;hour++)axis+='<span style="top:'+((hour-startHour)*hourHeight)+'px">'+timetableClock(hour*60)+'</span>';
     content+='<div class="tt-axis" style="height:'+(height+58)+'px" aria-hidden="true">'+axis+'</div>'+days.map(day=>{
@@ -92,7 +104,9 @@ let timetableDayScrollTop = 0;
         const position='top:'+top+'px;height:'+blockHeight+'px;left:calc('+event.lane/event.lanes*100+'% + 4px);width:calc('+100/event.lanes+'% - 8px)';
         return timetableEventButton(event,{position,compact:blockHeight<82});
       }).join('');
-      return '<div class="tt-day-column" role="group" aria-label="'+escapeHtml(timetableDate(day.index)+' 시간 일정')+'" style="height:'+(height+58)+'px">'+(events||'<span class="tt-empty-day">'+(day.loose.length?'시간 지정 일정 없음<br>상단 일정을 확인하세요.':'등록된 일정 없음')+'</span>')+'</div>';
+      const isToday=Boolean(nowInfo.dateKey&&day.date===nowInfo.dateKey);
+      const nowLine=isToday&&nowInfo.minutes>=startHour*60&&nowInfo.minutes<=endHour*60?'<div class="tt-now-line" aria-label="현지 현재 시각 '+escapeHtml(nowInfo.clock)+'" style="top:'+((nowInfo.minutes-startHour*60)/60*hourHeight)+'px"><span>현재 '+escapeHtml(nowInfo.clock)+'</span></div>':'';
+      return '<div class="tt-day-column'+(isToday?' is-today':'')+'" role="group" aria-label="'+escapeHtml(timetableDate(day.index)+' 시간 일정')+'" style="height:'+(height+58)+'px">'+nowLine+(events||'<span class="tt-empty-day">'+(day.loose.length?'시간 지정 일정 없음<br>상단 일정을 확인하세요.':'등록된 일정 없음')+'</span>')+'</div>';
     }).join('');
     content+='<div class="tt-footer-label">하루<br>요약</div>'+days.map(day=>{
       const stays=day.events.filter(event=>/체크인|숙박/.test(event.title)),moves=day.events.filter(event=>event.kind==='transit'),known=moves.filter(event=>event.start!==null&&event.end!==null),minutes=known.reduce((sum,event)=>sum+event.end-event.start,0),hours=Math.floor(minutes/60),remainder=minutes%60;
@@ -126,23 +140,30 @@ let timetableDayScrollTop = 0;
     $('#timetableDetailTiming').textContent=event.time+' · '+(event.zone||timetableZoneName(TRIP_DAYS[event.sourceDay].date))+(event.end===null&&event.start!==null?' · 종료 시각 미정':'')+(event.end>1440?' · 다음 날까지':'')+(event.foreign?' · 시간축과 다른 시간대로, 입력된 원래 시각입니다.':'');
     $('#timetableDetailContent').replaceChildren(card);showDialog($('#timetableDetail'));
   }
+  function syncSelectedDay(dayIndex){
+    const clamped=Math.max(0,Math.min(TRIP_DAYS.length-1,dayIndex));
+    const id='d'+(clamped+1),radio=document.getElementById(id);
+    if(!radio||radio.checked)return;
+    radio.checked=true;
+    syncDaySelection(id);
+  }
   let listenerController=null;
   function initializeTimetable() {
     if(listenerController)return;listenerController=new AbortController();
     $('#listViewBtn').onclick=()=>setScheduleView('list');$('#timetableViewBtn').onclick=()=>setScheduleView('timetable');
     $('#timetableView').addEventListener('click',event=>{
-      const day=event.target.closest('[data-tt-open-day]');if(day){timetableStart=Number(day.dataset.ttOpenDay);timetableRange='1';renderTimetable({resetScroll:true});$('#timetableStart').focus({preventScroll:true});return;}
+      const day=event.target.closest('[data-tt-open-day]');if(day){timetableStart=Number(day.dataset.ttOpenDay);timetableRange='1';syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});$('#timetableStart').focus({preventScroll:true});return;}
       const range=event.target.closest('[data-tt-range]');if(range){timetableRange=range.dataset.ttRange;renderTimetable({resetScroll:true});return;}
       const item=event.target.closest('[data-tt-event]');if(item)openTimetableDetail(item.dataset.ttEvent);
     },{signal:listenerController.signal});
-    $('#timetablePrev').onclick=()=>{timetableStart--;renderTimetable({resetScroll:true});};
-    $('#timetableNext').onclick=()=>{timetableStart++;renderTimetable({resetScroll:true});};
-    $('#timetableStart').onchange=event=>{timetableStart=Number(event.target.value);renderTimetable({resetScroll:true});};
+    $('#timetablePrev').onclick=()=>{timetableStart=Math.max(0,timetableStart-1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
+    $('#timetableNext').onclick=()=>{timetableStart=Math.min(TRIP_DAYS.length-1,timetableStart+1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
+    $('#timetableStart').onchange=event=>{timetableStart=Number(event.target.value);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableDetailClose').onclick=()=>{$('#timetableDetail').hidden=true;};
     window.addEventListener('beforeprint',()=>{$('main').hidden=false;},{signal:listenerController.signal});
     window.addEventListener('afterprint',syncScheduleView,{signal:listenerController.signal});
     window.addEventListener('resize',()=>{if(!timetableActive||timetableRange!=='all')return;cancelAnimationFrame(timetableOverviewResizeFrame);timetableOverviewResizeFrame=requestAnimationFrame(()=>renderTimetable());},{signal:listenerController.signal});
-    document.addEventListener('change',event=>{if(!event.target.matches('.day-radio')||!timetableActive)return;if(/^d\d+$/.test(event.target.id)){timetableStart=Number(event.target.id.slice(1))-1;renderTimetable({resetScroll:true});}},{signal:listenerController.signal});
+    document.addEventListener('change',event=>{if(!event.target.matches('.day-radio')||!timetableActive)return;if(/^d\d+$/.test(event.target.id)){timetableStart=Number(event.target.id.slice(1))-1;if(timetableRange==='all')timetableRange='1';renderTimetable({resetScroll:true});}},{signal:listenerController.signal});
   }
 
 function isTimetableActive(){return timetableActive;}

@@ -36,11 +36,17 @@ async function networkFirst(request, key, canStore = true) {
   try {
     const response = await fetch(request, { cache: 'no-cache', signal: controller.signal });
     if (!response.ok) throw new Error('HTTP ' + response.status);
+    const body = await response.arrayBuffer();
+    const complete = new Response(body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers
+    });
     // Never let storage quota failures discard a successful online response.
     if (canStore && !response.redirected) {
-      try { await cache.put(key, response.clone()); } catch (error) { console.warn(error); }
+      try { await cache.put(key, complete.clone()); } catch (error) { console.warn(error); }
     }
-    return response;
+    return complete;
   } catch (error) {
     return await cache.match(key) || Response.error();
   } finally { clearTimeout(timeout); }

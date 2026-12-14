@@ -46,6 +46,15 @@ export async function selectTheme(page, value) {
   // Selecting the active radio closes the menu too.
   if (await page.locator('#themeMenu').isVisible()) await page.locator('input[name="themePreference"]:checked').click();
 }
+export async function clickToolAction(page, selector, mobile = false) {
+  const activate = locator => mobile ? locator.tap() : locator.click();
+  if (!(await page.locator('#toolsMenu').isVisible())) await activate(page.locator('#toolsToggle'));
+  await activate(page.locator(selector));
+}
+export async function ensureExpenseEntryOpen(page, mobile = false) {
+  const toggle = page.locator('.expense-entry-toggle');
+  if (await toggle.isVisible()) await (mobile ? toggle.tap() : toggle.click());
+}
 
 // Only synthetic test servers replace this inert composition-boundary comment.
 const fixtureMarker = '// @browser-fixture';

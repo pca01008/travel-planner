@@ -12,9 +12,9 @@
   --cream:var(--canvas);--navy:var(--heading-ink);--navy-soft:#29466f;
   --blue:var(--timeline-accent);--blue-dark:var(--timeline-accent-hover);--sky:#fbe9e5;--sand:#d85f4d;
   /* Status colors keep their meaning independently of the brand palette. */
-  --danger-solid:#a93631;--on-danger:#ffffff;
+  --danger-solid:#a93631;--danger-bar:var(--danger-solid);--on-danger:#ffffff;
   --danger-bg:#fff3f1;--danger-line:#efc8c2;--edit-bg:#fff7f5;
-  --warning-bg:#fff8e9;--warning-ink:#725323;--warning-line:#f2d6a8;
+  --warning-bg:#fff8e9;--warning-ink:#725323;--warning-line:#f2d6a8;--warning-bar:#c47b19;
   --link:#245a7d;--link-bg:#f8fbff;--link-icon:#e1edf7;--link-line:#b9cfe2;
   --overlay:rgba(12,25,43,.52);--track:#e4eaf1;
   --shadow-sm:0 8px 24px rgba(23,43,77,.07);--shadow-lg:0 22px 60px rgba(23,43,77,.13);
@@ -38,7 +38,7 @@
   --total-primary-bg:linear-gradient(135deg,#192f50,#294d71);
   --total-secondary-bg:linear-gradient(135deg,#235668,#347b83);
   --ledger-base:var(--heading-ink);--ledger-quote:#235e68;
-  --total-label:#d4e0ec;--total-text:#ffffff;
+  --total-label:#d4e0ec;--total-text:#ffffff;--total-divider:rgba(255,255,255,.18);
   /* Timetable category roles, independent of primary action/status roles. */
   --activity-line:#31735d;--activity-bg:#eef7f1;--activity-ink:#285b49;
   --food-line:#ad5a2d;--food-bg:#fff3e9;--food-ink:#85421f;
@@ -57,8 +57,8 @@
     --sky:#40302f;--sand:#f39887;--red:#ffb3ab;
     --accent:#f39887;--accent-hover:#ffb3a4;--on-accent:#291d1c;
     --solid:#304c6c;--on-solid:#ffffff;--focus:#ffb3a4;
-    --danger-bg:#472d32;--danger-line:#83535b;--edit-bg:#3b3033;
-    --warning-bg:#3f3525;--warning-ink:#f3d39d;--warning-line:#7e6843;
+    --danger-bar:#e37771;--danger-bg:#472d32;--danger-line:#83535b;--edit-bg:#3b3033;
+    --warning-bg:#3f3525;--warning-ink:#f3d39d;--warning-line:#7e6843;--warning-bar:#e3b568;
     --ledger-quote:#8bd3d9;
     --link:#a7d3f0;--link-bg:#21394a;--link-icon:#304e63;--link-line:#4c718b;
     --overlay:rgba(3,9,16,.72);--track:#3a4c60;

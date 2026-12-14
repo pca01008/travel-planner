@@ -49,7 +49,7 @@ function convertLedgerAmount(amount,source,rate) {
 
 function ledgerSumParts(items,key){
     let n=0n,d=1n;
-    for(const item of items){const part=decimalParts(item[key]);const scale=part.d>d?part.d:d;n=n*(scale/d)+part.n*(scale/part.d);d=scale;}
+    for(const item of items){if(item[key]===null||item[key]===undefined)continue;const part=decimalParts(item[key]);const scale=part.d>d?part.d:d;n=n*(scale/d)+part.n*(scale/part.d);d=scale;}
     return {n,d};
   }
 
@@ -66,21 +66,21 @@ function formatLedgerSum(items,currency){
 
 function expenseMoney(item){return {amountKrw:item.amountKrw,amountUsd:item.amountUsd,amountSource:item.amountSource,appliedExchangeRate:item.appliedExchangeRate};}
 
-function emptyExpenseInput(){return {krw:'',usd:'',original:null,touched:false,composing:false};}
+function emptyExpenseInput(){return {krw:'',usd:'',krwAuto:true,original:null,touched:false,composing:false};}
 
 function calculateExpenseInput(form,rate){
     if(form.original&&!form.touched)return {money:expenseMoney(form.original),errors:{}};
     const errors={},values={};
     for(const currency of ['krw','usd'])if(form[currency].trim())try{values[currency]=parseLedgerInput(form[currency],currency);}catch(error){errors[currency]=error.message;}
-    const source=form.krw.trim()?(form.usd.trim()?'both':'krw'):(form.usd.trim()?'usd':null);
+    const hasKrw=Boolean(form.krw.trim()),hasUsd=Boolean(form.usd.trim());
+    const source=hasKrw?(hasUsd?'both':'krw'):(hasUsd?'usd':null);
     if(!source)return {errors:{krw:currencyLabel('krw')+' 또는 '+currencyLabel('usd')+'를 입력해 주세요.'},empty:true};
     if(form.composing||Object.keys(errors).length)return {errors};
     try{
-      const money={amountKrw:values.krw,amountUsd:values.usd,amountSource:source,appliedExchangeRate:source==='both'?null:rate};
-      if(source==='krw')money.amountUsd=convertLedgerAmount(values.krw,'krw',rate);
-      if(source==='usd')money.amountKrw=convertLedgerAmount(values.usd,'usd',rate);
-      return {money,errors};
-    }catch(error){return {errors:{[source]:error.message}};}
+      if(source==='krw')return {money:{amountKrw:values.krw,amountUsd:null,amountSource:'krw',appliedExchangeRate:null},errors};
+      if(source==='both')return {money:{amountKrw:values.krw,amountUsd:values.usd,amountSource:'both',appliedExchangeRate:null},errors};
+      return {money:{amountKrw:convertLedgerAmount(values.usd,'usd',rate),amountUsd:values.usd,amountSource:'usd',appliedExchangeRate:rate},errors};
+    }catch(error){return {errors:{usd:error.message}};}
   }
 
 function normalizeExpenseDate(value){
@@ -94,14 +94,19 @@ function normalizeExpense(item,index,cats,rate,version) {
     if(version>=6||['amountKrw','amountUsd','amountSource','appliedExchangeRate'].some(key=>Object.hasOwn(item||{},key))){
       const money=expenseMoney(item),source=money.amountSource;
       if(!['krw','usd','both'].includes(source))throw new Error('지출의 금액 출처를 복구해 주세요.');
+      const krwOnly=source==='krw'&&money.amountUsd===null;
+      const legacyKrwAuto=source==='krw'&&money.amountUsd!==null;
       for(const [key,currency] of [['amountKrw','krw'],['amountUsd','usd']]){
-        const value=money[key],automatic=source!=='both'&&source!==currency;
+        const value=money[key];
+        if(currency==='usd'&&krwOnly)continue;
+        const automatic=(source==='usd'&&currency==='krw')||(legacyKrwAuto&&currency==='usd');
         if(typeof value!=='number'||!Number.isFinite(value)||value<0||(!automatic&&value===0))throw new Error('지출 금액을 복구해 주세요.');
         const part=decimalParts(value),scale=LEDGER_CURRENCIES[currency].scale;
         if(part.n*scale>BigInt(Number.MAX_SAFE_INTEGER)*part.d||((automatic||source==='both')&&part.n*scale%part.d!==0n))throw new Error('지출 금액 범위를 확인해 주세요.');
       }
-      if(source==='both'?money.appliedExchangeRate!==null:typeof money.appliedExchangeRate!=='number'||!Number.isFinite(money.appliedExchangeRate)||money.appliedExchangeRate<=0)throw new Error('지출의 적용 환율을 복구해 주세요.');
-      if(source!=='both'&&convertLedgerAmount(source==='krw'?money.amountKrw:money.amountUsd,source,money.appliedExchangeRate)!==(source==='krw'?money.amountUsd:money.amountKrw))throw new Error('지출의 자동 계산 금액을 복구해 주세요.');
+      const expectsRate=source==='usd'||legacyKrwAuto;
+      if(!expectsRate?money.appliedExchangeRate!==null:typeof money.appliedExchangeRate!=='number'||!Number.isFinite(money.appliedExchangeRate)||money.appliedExchangeRate<=0)throw new Error('지출의 적용 환율을 복구해 주세요.');
+      if(expectsRate&&convertLedgerAmount(source==='krw'?money.amountKrw:money.amountUsd,source,money.appliedExchangeRate)!==(source==='krw'?money.amountUsd:money.amountKrw))throw new Error('지출의 자동 계산 금액을 복구해 주세요.');
       return {...base,...money};
     }
     const amount=Number(item?.amount),source=item?.currency==='KRW'?'krw':'usd';
@@ -127,9 +132,25 @@ function normalizeExpenses(input,cats,rate,version){
     }
     return expenses;
   }
+function isQuotePaidExpense(item){return item?.amountSource==='usd'||item?.amountSource==='both';}
+
+function summarizeLedgerTotals(items){
+    const list=Array.isArray(items)?items:[];
+    const baseOnly=list.filter(item=>!isQuotePaidExpense(item));
+    const quotePaid=list.filter(isQuotePaidExpense);
+    return {
+      totalBase:formatLedgerSum(list,'krw'),
+      baseOnlyBase:formatLedgerSum(baseOnly,'krw'),
+      quotePaidQuote:formatLedgerSum(quotePaid,'usd'),
+      quotePaidBase:formatLedgerSum(quotePaid,'krw'),
+      hasBaseOnly:baseOnly.length>0,
+      hasQuotePaid:quotePaid.length>0
+    };
+  }
+
 function formatCurrencyAmount(value,slot){
     const part=decimalParts(Number(value)||0);
     return formatCurrencyMinor(roundRatio(part.n*LEDGER_CURRENCIES[slot].scale,part.d),slot);
   }
-return Object.freeze({decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount});
+return Object.freeze({decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,isQuotePaidExpense,summarizeLedgerTotals,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount});
 }

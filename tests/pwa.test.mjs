@@ -1,3 +1,4 @@
+import { createServer } from 'node:http';
 import { loadFactory } from './helpers/factories.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
 const source = await read(`${DEFAULT_TRIP_SLUG}/sw.js`);
 const scope = `https://example.com/travel-planner/${DEFAULT_TRIP_SLUG}/`;
 
-function worker(swSource = source, workerScope = scope) {
+function worker(workerScope = scope, swSource = source) {
   const handlers = {}, stores = new Map(), requests = [];
   const key = request => typeof request === 'string' ? request : request.url;
   const caches = {
@@ -18,7 +19,10 @@ function worker(swSource = source, workerScope = scope) {
       const records = stores.get(name);
       return {
         async match(request) { return records.get(key(request))?.clone(); },
-        async put(request, response) { records.set(key(request), response.clone()); },
+        async put(request, response) {
+          const body = await response.arrayBuffer();
+          records.set(key(request), new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers }));
+        },
         async add(request) { records.set(key(request), new Response('precached')); },
         async addAll(requests) { for (const request of requests) await this.add(request); }
       };
@@ -71,7 +75,7 @@ test('모든 여행의 설치 리소스는 하위 경로에서 독립 해석되�
     const sw = await read(`${trip.slug}/sw.js`);
     const sdk = html.match(/<script src="([^"]*supabase[^"]*)" integrity="([^"]+)"/);
     assert.ok(sw.includes(sdk[1]) && sw.includes(sdk[2]));
-    const app = worker(sw, tripScope);
+    const app = worker(tripScope, sw);
     await app.install();
     for (const url of [...app.stores.values()][0].keys()) {
       if (url.startsWith(tripScope)) await readFile(new URL(`../${trip.slug}/${url.slice(tripScope.length)}`, import.meta.url));
@@ -100,6 +104,43 @@ test('응답 없는 네트워크는 제한 시간 뒤 캐시로 복구한다', a
     signal.addEventListener('abort', () => reject(new Error('timeout')), { once: true });
   });
   assert.equal(await (await app.dispatch('./', { mode: 'navigate' })).text(), 'precached');
+});
+
+test('헤더 이후 본문이 중단된 응답도 오프라인 캐시로 복구한다', async () => {
+  const openSockets = new Set();
+  const server = createServer((_req, res) => {
+    openSockets.add(res);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.write('<!doctype html><html><body>partial');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const app = worker(origin + '/');
+    await app.install();
+    app.context.setTimeout = callback => setTimeout(callback, 60);
+    app.context.fetch = fetch;
+    for (const target of ['./', './?previewDate=2027-01-25']) {
+      const response = await app.dispatch(target, { mode: 'navigate' });
+      assert.equal(await response.text(), 'precached', `${target}: partial body must fall back to complete cache`);
+    }
+  } finally {
+    for (const res of openSockets) res.destroy();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('캐시 저장 공간 부족 오류가 나도 완독한 온라인 응답은 유지한다', async () => {
+  const app = worker(); await app.install();
+  const originalOpen = app.caches.open;
+  app.caches.open = async name => {
+    const store = await originalOpen(name);
+    return {
+      ...store,
+      async put() { throw new DOMException('Quota exceeded', 'QuotaExceededError'); }
+    };
+  };
+  assert.equal(await (await app.dispatch('./', { mode: 'navigate' })).text(), 'fresh');
 });
 
 test('쿼리·미리보기 응답은 기본 화면 캐시를 덮어쓰지 않는다', async () => {

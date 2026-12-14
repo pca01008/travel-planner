@@ -1,5 +1,5 @@
 import { injectBrowserFixture } from './browser-fixtures.mjs';
-import { selectTripTab, selectTheme } from './browser-fixtures.mjs';
+import { selectTripTab, selectTheme, clickToolAction } from './browser-fixtures.mjs';
 // Isolated UI checks with local fixtures. No production API/auth calls or writes.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -129,7 +129,7 @@ try {
   // Every dialog's surface/input is inspected, including normally authenticated tools.
   const dialogColors = await offline.evaluate(() => Array.from(document.querySelectorAll('.notice-card,.auth-card,.version-card')).map(el => getComputedStyle(el).backgroundColor));
   assert.ok(dialogColors.length > 10); assert.ok(dialogColors.every(c => c === 'rgb(25, 37, 50)'));
-  await offline.locator('#exportMenuBtn').click();
+  await clickToolAction(offline, '#exportMenuBtn');
   await offline.screenshot({ path: path.join(output, 'mobile-dark-export-dialog.png') });
   const editableDownload = offline.waitForEvent('download'); await offline.locator('#offlineExportBtn').click();
   const editablePath = path.join(output, 'editable.html'); await (await editableDownload).saveAs(editablePath);
@@ -145,7 +145,7 @@ try {
   await artifact.reload(); await ready(artifact); assert.equal(await theme(artifact), 'dark');
   await diagnostics.close(artifactContext);
 
-  await offline.locator('#exportMenuBtn').click();
+  await clickToolAction(offline, '#exportMenuBtn');
   const readonlyDownload = offline.waitForEvent('download'); await offline.locator('#exportBtn').click();
   const readonlyPath = path.join(output, 'readonly.html'); await (await readonlyDownload).saveAs(readonlyPath);
   const readonly = await readFile(readonlyPath, 'utf8');

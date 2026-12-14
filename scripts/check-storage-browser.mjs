@@ -14,7 +14,7 @@ const diagnostics = await createBrowserDiagnostics('storage');
 const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : 'playwright');
 const root = new URL('../us-west-2027/', import.meta.url);
 const source = await readFile(new URL('index.html', root), 'utf8');
-let row, saves;
+let row, saves, blockPhoto = false;
 const stub = `<script>window.supabase={createClient:()=>({
   auth:{getSession:async()=>({data:{session:{user:{email:window.TRIP_CONFIG.editorEmail}}}}),onAuthStateChange:()=>{},signOut:async()=>({})},
   from:()=>{const q={select:()=>q,eq:()=>q,abortSignal:()=>q,maybeSingle:async()=>({data:await(await fetch('/mock/doc')).json()})};return q;},
@@ -32,6 +32,7 @@ const server = createServer(async (req,res) => {
       res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result));return;
     }
     const url=new URL(req.url,'http://localhost'),file=url.pathname.slice(1)||'index.html';
+    if(blockPhoto&&file==='assets/fixture.png'){res.writeHead(500).end('Unavailable fixture photo');return;}
     if(!/^(index\.html|trip-config\.js|(?:assets|icons)\/[\w.-]+)$/.test(file)){res.writeHead(404).end();return;}
     let body=await readBrowserFixture(new URL(file,root));
     if(file==='index.html')body=injectBrowserFixture(source
@@ -264,8 +265,20 @@ try {
       assert.equal(await page.evaluate(()=>window.__storageTest.saveAndFinish()),false);
       assert.equal(await page.evaluate(()=>window.__storageTest.isDirty()),true);
       assert.deepEqual(await durable(page),previous);assert.match((await exportedState(page)).html,/Offline memory draft/);
-      await setFault(page,'');const download=page.waitForEvent('download');
-      assert.equal(await page.evaluate(()=>window.__storageTest.saveAndFinish()),true);await download;
+      await setFault(page,'');
+      // A failed photo download during offline export must keep Save enabled for a direct retry.
+      blockPhoto=true;
+      const failedSave=page.evaluate(()=>window.__storageTest.saveAndFinish());
+      await page.getByRole('button',{name:'확인',exact:true}).click();
+      assert.equal(await failedSave,false);
+      assert.equal(await page.evaluate(()=>window.__storageTest.isDirty()),true);
+      assert.equal(await page.locator('#saveBtn').isDisabled(),false,'Save stays enabled after offline export failure');
+      assert.equal((await durable(page))[0].dirty,true);
+      blockPhoto=false;
+      const download=page.waitForEvent('download');
+      assert.equal(await page.evaluate(()=>window.__storageTest.saveAndFinish()),true);
+      const html=await readFile(await(await download).path(),'utf8');
+      assert.match(html,/Offline memory draft/);
       assert.equal((await durable(page))[0].dirty,false);assert.equal(saves,0);
       await diagnostics.close(context);
     }

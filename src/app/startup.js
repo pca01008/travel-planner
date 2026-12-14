@@ -2,7 +2,7 @@ const {parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue
 const cloneSnapshot=typeof structuredClone==='function'?structuredClone:clone;
 const draftStorage=createDraftStorage({DRAFT_DB_NAME:DRAFT_DB_NAME,DRAFT_RECORD_KEY:DRAFT_RECORD_KEY,DRAFT_SESSION_KEY:DRAFT_SESSION_KEY,LEGACY_CACHE_KEY:LEGACY_CACHE_KEY,LEGACY_DRAFT_RECORD_KEY:LEGACY_DRAFT_RECORD_KEY,PUBLIC_CACHE_RECORD_KEY:PUBLIC_CACHE_RECORD_KEY,TRIP_ID:TRIP_ID,clone:cloneSnapshot,showDraftStorageWarning:(...args)=>showDraftStorageWarning(...args)});
 const {draftCheckpointKey,readDraftCheckpoint,removeDraftCheckpoint,openDraftDatabase,acquireDraftLock,prepareDraftStorage,readDraftRecord,readPublicCache,invalidateWrites,retainDraft}=draftStorage;
-const {decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount} = createLedgerDomain({LEDGER_CURRENCIES,currencyLabel,formatCurrencyMinor,safeDataId,hashText,findCategoryId});
+const {decimalParts,roundRatio,safeMinor,parseLedgerInput,parseLedgerRate,convertLedgerAmount,ledgerSumParts,sumLedgerAmounts,formatLedgerSum,isQuotePaidExpense,summarizeLedgerTotals,expenseMoney,emptyExpenseInput,calculateExpenseInput,normalizeExpense,normalizeExpenses,formatCurrencyAmount} = createLedgerDomain({LEDGER_CURRENCIES,currencyLabel,formatCurrencyMinor,safeDataId,hashText,findCategoryId});
 const documentSession=createDocumentSession({clone:cloneSnapshot,historyDelay:()=>runtimeOptions.historyDelay(),normalize:(...args)=>normalizeState(...args),fingerprint:(...args)=>fingerprint(...args)});
 const draftWorkflow=createDraftWorkflow({OFFLINE_MODE:OFFLINE_MODE,
 SCHEMA_VERSION:SCHEMA_VERSION,
@@ -37,7 +37,7 @@ TRIP_DAYS:TRIP_DAYS,
 afterApply:()=>{setEditable(body.classList.contains('editing'));updateContextControls();},
 assertCurrencyPair:(...args)=>assertCurrencyPair(...args),
 assertSupportedSchema:(...args)=>assertSupportedSchema(...args),
-beforeApply:()=>{$('#timetableDetail').hidden=true;closeScheduleTimeDialog();},
+beforeApply:()=>{$('#timetableDetail').hidden=true;closeScheduleTimeDialog();closeReferenceDialog();},
 clearEntryBuffer:()=>restoreExpenseBuffer(emptyExpenseInput()),
 clone:(...args)=>clone(...args),
 currencyMetadata:(...args)=>currencyMetadata(...args),
@@ -45,6 +45,7 @@ drawExpenseInput:(...args)=>drawExpenseInput(...args),
 entryPending:()=>expenseEntryPending(),
 hashText:(...args)=>hashText(...args),
 normalizeCategories:(...args)=>normalizeCategories(...args),
+normalizeCheckDue:(...args)=>normalizeCheckDue(...args),
 normalizeExpenses:(...args)=>normalizeExpenses(...args),
 pendingCheckBefore:id=>pendingCheckBefore(id),
 readEntryBuffer:()=>captureExpenseBuffer(),
@@ -85,9 +86,9 @@ emptyExpenseInput:(...args)=>emptyExpenseInput(...args),
 escapeHtml:(...args)=>escapeHtml(...args),
 finishMutation:(...args)=>finishMutation(...args),
 formatKrw:(...args)=>formatKrw(...args),
-formatLedgerSum:(...args)=>formatLedgerSum(...args),
 formatUsd:(...args)=>formatUsd(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
+isQuotePaidExpense:(...args)=>isQuotePaidExpense(...args),
 parseLedgerRate:(...args)=>parseLedgerRate(...args),
 requireEditor:(...args)=>requireEditor(...args),
 resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
@@ -95,6 +96,7 @@ setFieldError:(...args)=>setFieldError(...args),
 setStatus:(...args)=>setStatus(...args),
 showChoice:(...args)=>showChoice(...args),
 showDialog:(...args)=>showDialog(...args),
+summarizeLedgerTotals:(...args)=>summarizeLedgerTotals(...args),
 todayLocal:(...args)=>todayLocal(...args),
 uid:(...args)=>uid(...args),
 updateDirtyState:(...args)=>updateDirtyState(...args)});
@@ -102,7 +104,9 @@ let {drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,set
 
 const checklistController=createChecklistController({$:$,
 $$:$$,
+HOME_TIME_ZONE:HOME_TIME_ZONE,
 OFFLINE_MODE:OFFLINE_MODE,
+PREVIEW_NOW:PREVIEW_NOW,
 SCHEMA_VERSION:SCHEMA_VERSION,
 TRIP_ID:TRIP_ID,
 applyStatePreservingInputs:(...args)=>applyStatePreservingInputs(...args),
@@ -111,15 +115,18 @@ captureState:(...args)=>captureState(...args),
 checkLabelText:(...args)=>checkLabelText(...args),
 clearDraftRecord:(...args)=>clearDraftRecord(...args),
 clone:(...args)=>clone(...args),
+dateKeyNumber:(...args)=>dateKeyNumber(...args),
 documentSession:documentSession,
 draftWorkflow:draftWorkflow,
 escapeHtml:(...args)=>escapeHtml(...args),
 fetchPublishedState:(...args)=>fetchPublishedState(...args),
 fingerprint:(...args)=>fingerprint(...args),
+iconSvg:(...args)=>iconSvg(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
 isRevisionConflict:(...args)=>isRevisionConflict(...args),
 isSaveInFlight:(...args)=>isSaveInFlight(...args),
 migratePublishedState:(...args)=>migratePublishedState(...args),
+normalizeCheckDue:(...args)=>normalizeCheckDue(...args),
 normalizeState:(...args)=>normalizeState(...args),
 requireEditor:(...args)=>requireEditor(...args),
 resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
@@ -131,8 +138,9 @@ uid:(...args)=>uid(...args),
 updateDirtyState:(...args)=>updateDirtyState(...args),
 updateEditableEmpty:(...args)=>updateEditableEmpty(...args),
 writeDraftRecord:(...args)=>writeDraftRecord(...args),
-writePublicCache:(...args)=>writePublicCache(...args)});
-let {checklistItems,checklistShape,patchCheck,patchChecklist,syncChecklistControls,renderCheckFeedback,commitChecklistPatch,authorizeCheck,requestCheckToggle,queueCheck,checklistEditorDirty,openChecklistEditor,closeChecklistEditor,renderChecklistEditor,addChecklistItem,saveChecklistEditor,decorateChecklist,pendingCheckCount,pendingCheckBefore,isChecklistSaving,isChecklistEditorSaving,checklistEditorSnapshot,bindChecklistControls}=checklistController;
+writePublicCache:(...args)=>writePublicCache(...args),
+zonedDateKey:(...args)=>zonedDateKey(...args)});
+let {checklistItems,checklistShape,patchCheck,patchChecklist,syncChecklistControls,renderCheckFeedback,refreshChecklistDeadlines,commitChecklistPatch,authorizeCheck,requestCheckToggle,queueCheck,checklistEditorDirty,openChecklistEditor,closeChecklistEditor,renderChecklistEditor,addChecklistItem,saveChecklistEditor,decorateChecklist,pendingCheckCount,pendingCheckBefore,isChecklistSaving,isChecklistEditorSaving,checklistEditorSnapshot,bindChecklistControls}=checklistController;
 
 const scheduleController=createScheduleController({$:$,
 $$:$$,
@@ -149,6 +157,7 @@ focusAndSelect:(...args)=>focusAndSelect(...args),
 hashText:(...args)=>hashText(...args),
 iconSvg:(...args)=>iconSvg(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
+isValidHttpsUrl:(...args)=>isValidHttpsUrl(...args),
 mapPlaceName:(...args)=>mapPlaceName(...args),
 openMapDialog:(...args)=>openMapDialog(...args),
 parseTimetableTime:(...args)=>parseTimetableTime(...args),
@@ -161,11 +170,12 @@ scheduleClockValue:(...args)=>scheduleClockValue(...args),
 scheduleKindMode:(...args)=>scheduleKindMode(...args),
 scheduleTimeValue:(...args)=>scheduleTimeValue(...args),
 selectActiveScheduleRow:(...args)=>selectActiveScheduleRow(...args),
+setFieldError:(...args)=>setFieldError(...args),
 showDialog:(...args)=>showDialog(...args),
 timetableClock:(...args)=>timetableClock(...args),
 timetableKind:(...args)=>timetableKind(...args),
 uid:(...args)=>uid(...args)});
-let {addTimeRow,closeScheduleTimeDialog,openScheduleTimeDialog,scheduleTimeFormValue,renderScheduleClock,setScheduleClock,changeScheduleClock,undoScheduleClock,initializeScheduleClocks,updateScheduleTimePreview,saveScheduleTime,addScheduleWarning,moveScheduleRow,decorateDates,decorateMapLink,updatePhotoMoveButtons,decoratePhotoFigure,updateScheduleMoveButtons,updateScheduleKindControl,changeScheduleKind,updateEditableEmpty,decorateEditablePlaceholders,decorateScheduleRows,bindScheduleControls}=scheduleController;
+let {addTimeRow,closeScheduleTimeDialog,openScheduleTimeDialog,closeReferenceDialog,openReferenceDialog,saveReference,scheduleTimeFormValue,renderScheduleClock,setScheduleClock,changeScheduleClock,undoScheduleClock,initializeScheduleClocks,updateScheduleTimePreview,saveScheduleTime,addScheduleWarning,addScheduleNote,convertTourCostsToNote,moveScheduleRow,decorateDates,decorateMapLink,updatePhotoMoveButtons,decoratePhotoFigure,updateScheduleMoveButtons,updateScheduleKindControl,changeScheduleKind,updateEditableEmpty,decorateEditablePlaceholders,decorateScheduleRows,bindScheduleControls}=scheduleController;
 
 const editingController=createEditingController({$:$,
 $$:$$,
@@ -186,7 +196,9 @@ client:client,
 closeNotice:(...args)=>closeNotice(...args),
 closePreview:(...args)=>closePreview(...args),
 closeChecklistEditor:closeChecklistEditor,
+closeReferenceDialog:(...args)=>closeReferenceDialog(...args),
 closeScheduleTimeDialog:(...args)=>closeScheduleTimeDialog(...args),
+closeToolsMenu:(...args)=>closeToolsMenu(...args),
 currentDraftRecord:(...args)=>currentDraftRecord(...args),
 dialogs:dialogs,
 documentAdapter:documentAdapter,
@@ -239,12 +251,13 @@ iconSvg:(...args)=>iconSvg(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
 isTimetableActive:(...args)=>isTimetableActive(...args),
 syncScheduleView:(...args)=>syncScheduleView(...args)});
-let {rememberScheduleDay,prefersReducedMotion,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,bindNavigationControls}=navigationController;
+let {rememberScheduleDay,prefersReducedMotion,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls}=navigationController;
 
 const timetableController=createTimetableController({$:$,
 $$:$$,
 DESTINATION_REFERENCE_LABEL:DESTINATION_REFERENCE_LABEL,
 DESTINATION_TIME_ZONE:DESTINATION_TIME_ZONE,
+PREVIEW_NOW:PREVIEW_NOW,
 TIMETABLE_KINDS:TIMETABLE_KINDS,
 TRIP_DAYS:TRIP_DAYS,
 body:body,
@@ -254,8 +267,11 @@ layoutTimetableEvents:(...args)=>layoutTimetableEvents(...args),
 parseTimetableTime:(...args)=>parseTimetableTime(...args),
 showDialog:(...args)=>showDialog(...args),
 stripTransient:(...args)=>stripTransient(...args),
+syncDaySelection:id=>{rememberScheduleDay(id);syncSelectedPanel();revealSelectedTab('auto');},
 timetableKind:(...args)=>timetableKind(...args),
-timetableWindow:(...args)=>timetableWindow(...args)});
+timetableWindow:(...args)=>timetableWindow(...args),
+zonedDateKey:(...args)=>zonedDateKey(...args),
+zonedParts:(...args)=>zonedParts(...args)});
 let {disposeTimetable,timetableClock,timetableDate,timetableZoneName,readScheduleTime,readTimetableDays,timetableEventButton,renderTimetableOverview,renderTimetable,setScheduleView,syncScheduleView,openTimetableDetail,initializeTimetable,isTimetableActive}=timetableController;
 
 const clocksController=createClocksController({$:$,
@@ -272,6 +288,7 @@ TRIP_LAST_DATE:TRIP_LAST_DATE,
 TRIP_START:TRIP_START,
 VISITOR_TIME_ZONE:VISITOR_TIME_ZONE,
 configEscape:(...args)=>configEscape(...args),
+onProgressTick:()=>refreshChecklistDeadlines(),
 rememberScheduleDay:(...args)=>rememberScheduleDay(...args)});
 let {dateKeyNumber,zonedDateNumber,updateTripProgress,zonedParts,zonedDateKey,timeZoneOffsetMinutes,updateWorldClocks,selectInitialTab,startTripClocks,disposeTripClocks}=clocksController;
 
@@ -314,7 +331,9 @@ setStatus:(...args)=>setStatus(...args),
 resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
 setEditingUI:(...args)=>setEditingUI(...args),
 tripRepository:tripRepository,
-updateDirtyState:(...args)=>updateDirtyState(...args)});
+updateDirtyState:(...args)=>updateDirtyState(...args),
+updateTripProgress:(...args)=>updateTripProgress(...args),
+updateWorldClocks:(...args)=>updateWorldClocks(...args)});
 let {closePreview,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls}=documentController;
 const photoService=createPhotoService({client,TRIP_ID,MEDIA_BUCKET,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,operationSignal:()=>currentOperationSignal(),requestTimeout:value=>runtimeOptions.photoTimeout(value)});
 let {blobToDataUrl,dataUrlToBlob,photoExtension,compressImage,hashBlob,publicMediaUrl,isDuplicateUpload,withPhotoRequest,immutableBlobExists,uploadImmutableBlob,uploadPhotoBlobs,fetchAsDataUrl}=photoService;

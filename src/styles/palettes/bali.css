@@ -12,9 +12,9 @@
   --cream:var(--canvas);--navy:var(--heading-ink);--navy-soft:#295d4c;
   --blue:var(--timeline-accent);--blue-dark:var(--timeline-accent-hover);--sky:#f9e7df;--sand:#d4623f;
   /* Status colors keep their meaning independently of the brand palette. */
-  --danger-solid:#a93631;--on-danger:#ffffff;
+  --danger-solid:#a93631;--danger-bar:var(--danger-solid);--on-danger:#ffffff;
   --danger-bg:#fff3f1;--danger-line:#efc8c2;--edit-bg:#fff7f3;
-  --warning-bg:#fff8e9;--warning-ink:#725323;--warning-line:#f2d6a8;
+  --warning-bg:#fff8e9;--warning-ink:#725323;--warning-line:#f2d6a8;--warning-bar:#c47b19;
   --link:#1e614e;--link-bg:#f2faf6;--link-icon:#d9eee3;--link-line:#b3d6c4;
   --overlay:rgba(12,28,22,.54);--track:#dde6de;
   --shadow-sm:0 8px 24px rgba(19,49,40,.07);--shadow-lg:0 22px 60px rgba(19,49,40,.13);
@@ -38,7 +38,7 @@
   --total-primary-bg:linear-gradient(135deg,#173c30,#295d4c);
   --total-secondary-bg:linear-gradient(135deg,#7d4a26,#a36535);
   --ledger-base:var(--heading-ink);--ledger-quote:#7d4a26;
-  --total-label:#dcebe3;--total-text:#ffffff;
+  --total-label:#dcebe3;--total-text:#ffffff;--total-divider:rgba(255,255,255,.18);
   /* Timetable category roles, independent of primary action/status roles. */
   --activity-line:#31735d;--activity-bg:#eef7f1;--activity-ink:#285b49;
   --food-line:#ad5a2d;--food-bg:#fff3e9;--food-ink:#85421f;
@@ -57,8 +57,8 @@
     --sky:#3f2d27;--sand:#f09a7a;--red:#ffb3ab;
     --accent:#f09a7a;--accent-hover:#f7b49b;--on-accent:#281710;
     --solid:#2b5c4b;--on-solid:#ffffff;--focus:#f7b49b;
-    --danger-bg:#472d32;--danger-line:#83535b;--edit-bg:#382c28;
-    --warning-bg:#3f3525;--warning-ink:#f3d39d;--warning-line:#7e6843;
+    --danger-bar:#e37771;--danger-bg:#472d32;--danger-line:#83535b;--edit-bg:#382c28;
+    --warning-bg:#3f3525;--warning-ink:#f3d39d;--warning-line:#7e6843;--warning-bar:#e3b568;
     --ledger-quote:#f0b68a;
     --link:#8fd9bf;--link-bg:#1c352d;--link-icon:#294c40;--link-line:#447061;
     --overlay:rgba(5,12,9,.72);--track:#334d43;

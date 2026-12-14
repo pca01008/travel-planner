@@ -26,10 +26,31 @@ function updateEditButton(){const button=$('#editBtn'),money=$('.day-radio:check
 
 function syncSelectedPanel(){const id=$('.day-radio:checked')?.id||'prep',selector=id==='prep'?'.prepday':id==='money'?'.moneyday':/^d\d+$/.test(id)?'.day'+id.slice(1):'.prepday';$$('main .panel.day').forEach(panel=>{const active=panel.matches(selector),panelId=panel.classList.contains('prepday')?'prep':panel.classList.contains('moneyday')?'money':'d'+(Array.from(panel.classList).find(name=>/^day\d+$/.test(name))||'day1').slice(3);panel.id='panel-'+panelId;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','tab-'+panelId);panel.setAttribute('aria-hidden',String(!active));panel.classList.toggle('is-active',active);});$$('.tabs label[for]').forEach(label=>{const active=label.htmlFor===id;label.id='tab-'+label.htmlFor;label.setAttribute('role','tab');label.setAttribute('aria-controls','panel-'+label.htmlFor);label.setAttribute('aria-selected',String(active));label.tabIndex=active?0:-1;label.classList.toggle('is-active',active);});}
 
-function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();}
+function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;body.dataset.activeSection=/^d\d+$/.test(id)?'schedule':(id||'prep');syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();}
+function closeToolsMenu({restoreFocus=false}={}){
+  const menu=$('#toolsMenu'),toggle=$('#toolsToggle');
+  if(!menu||menu.hidden)return;
+  menu.hidden=true;toggle?.setAttribute('aria-expanded','false');
+  if(restoreFocus)toggle?.focus({preventScroll:true});
+}
+function toggleToolsMenu(){
+  const menu=$('#toolsMenu'),toggle=$('#toolsToggle');
+  if(!menu||!toggle||isOperationBusy())return;
+  const open=menu.hidden;
+  menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+  if(open){
+    const first=Array.from(menu.querySelectorAll('button')).find(button=>!button.disabled&&getComputedStyle(button).display!=='none');
+    first?.focus({preventScroll:true});
+  }
+}
 function bindNavigationControls(){
 $('#tabsPrev').onclick=()=>scrollTabs(-1);
 $('#tabsNext').onclick=()=>scrollTabs(1);
+$('#toolsToggle')?.addEventListener('click',event=>{event.stopPropagation();toggleToolsMenu();});
+$('#toolsMenu')?.addEventListener('click',event=>{if(event.target.closest('button'))closeToolsMenu();});
+document.addEventListener('click',event=>{if(!event.target.closest('.tools-choice'))closeToolsMenu();});
+document.addEventListener('focusin',event=>{const choice=$('.tools-choice');if(choice&&!choice.contains(event.target))closeToolsMenu();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#toolsMenu')&&!$('#toolsMenu').hidden){event.preventDefault();closeToolsMenu({restoreFocus:true});}});
 document.addEventListener('change',async event=>{if(event.target.matches('.day-radio')){const tabs=$('.tabs'),keepTabsPinned=Boolean(tabs&&tabsArePinned(tabs));cancelTabScrollRelease();if(keepTabsPinned)holdMainHeight();else releaseMainHeight();updateContextControls();revealSelectedTab();if(keepTabsPinned)requestAnimationFrame(()=>alignPageToTabs(tabs));}});
 $('.bottom-nav').addEventListener('click',event=>{
     const button=event.target.closest('[data-section]');if(!button||isOperationBusy())return;
@@ -51,5 +72,5 @@ $('.tabs').addEventListener('wheel',event=>{const tabs=event.currentTarget;if(ta
 }
 
 function rememberScheduleDay(id){lastScheduleDay=id;}
-return Object.freeze({rememberScheduleDay,prefersReducedMotion,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,bindNavigationControls});
+return Object.freeze({rememberScheduleDay,prefersReducedMotion,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls});
 }

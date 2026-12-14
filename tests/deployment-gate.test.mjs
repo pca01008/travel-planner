@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, mkdir, copyFile, writeFile } from 'node:fs/promises';
+import { readFile, mkdtemp, mkdir, copyFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,9 +29,32 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
   const root=fileURLToPath(new URL('../',import.meta.url)),site=await mkdtemp(path.join(tmpdir(),'westbound-pages-artifact-'));
   const check=()=>spawnSync(process.execPath,[path.join(root,'scripts/check-pages-artifact.mjs'),site],{stdio:'ignore'}).status;
   assert.notEqual(check(),0);
-  const required=['index.html','assets/PretendardVariable-1.3.9.woff2','daylight/index.html',...TRIPS.flatMap(trip=>[`${trip.slug}/index.html`,`${trip.slug}/trip-config.js`,`${trip.slug}/sw.js`,`${trip.slug}/pwa.js`,`${trip.slug}/manifest.webmanifest`,`${trip.slug}/assets/PretendardVariable-1.3.9.woff2`,...ICON_FILES.map(icon=>`${trip.slug}/icons/${icon}`),...(trip.assets||[]).map(asset=>`${trip.slug}/assets/${asset}`)])];
-  for(const name of required){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
-  assert.equal(check(),0);await writeFile(path.join(site,'index.html'),'wrong commit');assert.notEqual(check(),0);await copyFile(path.join(root,'index.html'),path.join(site,'index.html'));
+  // An incomplete package omitting icons, precached maps, fonts or daylight config must fail.
+  const minimal=['index.html','us-west-2027/index.html','us-west-2027/trip-config.js','us-west-2027/sw.js','us-west-2027/pwa.js','us-west-2027/manifest.webmanifest','us-west-2027/assets/PretendardVariable-1.3.9.woff2','us-west-2027/icons/icon-192.png','daylight/index.html'];
+  for(const name of minimal){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
+  assert.notEqual(check(),0,'Incomplete package must be rejected');
+
+  const complete=[
+    'index.html','assets/PretendardVariable-1.3.9.woff2','assets/OFL-Pretendard.txt',
+    ...TRIPS.flatMap(trip=>[
+      `${trip.slug}/index.html`,`${trip.slug}/trip-config.js`,`${trip.slug}/sw.js`,`${trip.slug}/pwa.js`,`${trip.slug}/manifest.webmanifest`,
+      `${trip.slug}/assets/PretendardVariable-1.3.9.woff2`,`${trip.slug}/assets/OFL-Pretendard.txt`,
+      ...ICON_FILES.map(icon=>`${trip.slug}/icons/${icon}`),
+      ...(trip.assets||[]).map(asset=>`${trip.slug}/assets/${asset}`)
+    ]),
+    'daylight/index.html','daylight/trip-config.js','daylight/sw.js','daylight/pwa.js','daylight/manifest.webmanifest',
+    'daylight/icons/icon.svg','daylight/icons/icon-192.png','daylight/icons/icon-512.png','daylight/icons/apple-touch-icon.png',
+    'daylight/assets/airbnb.webp','daylight/assets/map-airbnb.9f74cd61fac3.webp','daylight/assets/map-alexis-park.bb487c54e63d.webp','daylight/assets/map-waldorf-astoria.40158ebf193c.webp'
+  ];
+  for(const name of complete){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
+  assert.equal(check(),0);
+
+  for(const critical of ['us-west-2027/icons/icon-512.png','us-west-2027/assets/map-airbnb.9f74cd61fac3.webp','bali-2027/index.html','assets/OFL-Pretendard.txt','daylight/trip-config.js']){
+    await rm(path.join(site,critical));
+    assert.notEqual(check(),0,`Omitting ${critical} must fail deployment gate`);
+    await copyFile(path.join(root,critical),path.join(site,critical));
+  }
+  await writeFile(path.join(site,'index.html'),'wrong commit');assert.notEqual(check(),0);await copyFile(path.join(root,'index.html'),path.join(site,'index.html'));
   await mkdir(path.join(site,'docs'));await writeFile(path.join(site,'docs/private.md'),'fixture');assert.notEqual(check(),0);
 });
 

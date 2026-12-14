@@ -1,5 +1,5 @@
 import { injectBrowserFixture } from './browser-fixtures.mjs';
-import { selectTripTab, selectTheme as selectPointerTheme } from './browser-fixtures.mjs';
+import { selectTripTab, selectTheme as selectPointerTheme, ensureExpenseEntryOpen } from './browser-fixtures.mjs';
 // Exercise the real app in isolated offline fixtures; never contact production APIs.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -145,8 +145,9 @@ try {
       await buttons.first().focus();await page.keyboard.press('Shift+Tab');await focused(buttons.last());
       await page.keyboard.press('Tab');await focused(buttons.first());
     };
-    const exportTrigger=page.locator('#exportMenuBtn'),main=page.locator('main'),header=page.locator('header');
+    const toolsToggle=page.locator('#toolsToggle'),exportTrigger=page.locator('#exportMenuBtn'),main=page.locator('main'),header=page.locator('header');
     await header.evaluate(el=>el.setAttribute('inert','prior-state'));
+    await toolsToggle.focus();await page.keyboard.press('Enter');
     await open(exportTrigger,'#exportDialog','#offlineExportBtn');
     assert.equal(await main.evaluate(el=>el.inert),true);
     await page.locator('#tab-money').evaluate(el=>el.focus());
@@ -159,11 +160,11 @@ try {
     assert.equal(stayedInside,true,'Programmatic focus on a new background control is returned to the modal');
     await page.keyboard.press('Tab');
     await focused(page.locator('#exportBtn'));
-    await page.keyboard.press('Escape');await focused(exportTrigger);
+    await page.keyboard.press('Escape');await focused(toolsToggle);
     assert.equal(await main.evaluate(el=>el.inert),false);
     assert.equal(await header.getAttribute('inert'),'prior-state');
     await header.evaluate(el=>el.removeAttribute('inert'));
-    await selectTripTab(page,'money');await page.locator('#expenseName').fill('Keyboard fixture');await page.locator('#expenseKrw').fill('14500');await page.locator('#addExpense').click();
+    await selectTripTab(page,'money');await ensureExpenseEntryOpen(page);await page.locator('#expenseName').fill('Keyboard fixture');await page.locator('#expenseKrw').fill('14500');await page.locator('#addExpense').click();
     const expense=page.locator('[data-edit-expense]').first();
     for(const close of ['Escape','#expenseEditCancel','#expenseEditSave']){
       await open(expense,'#expenseDialog','#expenseEditName');
@@ -319,7 +320,31 @@ try {
     assert.equal(await page.locator('.day1 .schedule-map a').first().getAttribute('href'),validMap);
     assert.equal(await page.evaluate(()=>{const api=window.__inputsTest,state=api.normalizeState(api.captureState(),true),template=document.createElement('template');template.innerHTML=state.html;return template.content.querySelector('.day1 .schedule-map a').getAttribute('href');}),validMap,'Import preserves valid query and fragment');
     assert.equal(await page.evaluate(()=>{const api=window.__inputsTest,state=api.captureState(),template=document.createElement('template');template.innerHTML=state.html;template.content.querySelector('.day1 .schedule-map').insertAdjacentHTML('beforeend','<button class="schedule-map-delete" type="button">삭제</button>');state.html=template.innerHTML;template.innerHTML=api.normalizeState(state,false).html;return template.content.querySelector('.schedule-map-delete');}),null,'sanitizeMarkup removes .schedule-map-delete for non-imported snapshots');
-    const authStack=await page.evaluate(()=>{const z=id=>Number(getComputedStyle(document.getElementById(id)).zIndex)||0;return {auth:z('authDialog'),maxOther:Math.max(...['versionDialog','versionCompareDialog','ledgerSettingsDialog','categoryDialog','expenseDialog','mapDialog','scheduleTimeDialog','noticeDialog','photoViewer'].map(z))};});
+    const refTrigger=page.locator('.day1 [data-media="reference"]').first();await open(refTrigger,'#referenceDialog','#referenceLabel');
+    await page.locator('#referenceLabel').fill(' ');await page.locator('#referenceUrl').fill('http://example.test');await page.locator('#referenceSave').click();await fieldError('referenceLabel','#referenceDialog');
+    await page.locator('#referenceLabel').fill('예약 확인');await page.locator('#referenceSave').click();await fieldError('referenceUrl','#referenceDialog');
+    const refSnapshot=await page.evaluate(()=>({state:window.__inputsTest.normalizeState(window.__inputsTest.captureState()),history:window.__inputsTest.history()}));
+    for(const url of ['https://','https://[bad]','https://example.test/with space']){
+      await page.locator('#referenceUrl').fill(url);await page.locator('#referenceSave').click();await fieldError('referenceUrl','#referenceDialog');
+      assert.deepEqual(await page.evaluate(()=>({state:window.__inputsTest.normalizeState(window.__inputsTest.captureState()),history:window.__inputsTest.history()})),refSnapshot,'Invalid reference submission preserves document and history');
+    }
+    const validRef='https://example.test/booking?ref=123#top';
+    await page.locator('#referenceUrl').fill(validRef);assert.equal(await page.locator('#referenceUrlError').isHidden(),true);
+    await page.locator('#referenceUrl').dispatchEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true});
+    assert.equal(await page.locator('#referenceDialog').isVisible(),true,'Composing Enter must not submit #referenceDialog');
+    await page.locator('#referenceUrl').press('Enter');await focused(refTrigger);
+    assert.equal(await page.locator('.day1 .reference-link').first().textContent(),'예약 확인');
+    assert.equal(await page.locator('.day1 .reference-link').first().getAttribute('href'),validRef);
+    const refEditTrigger=page.locator('.day1 [data-edit-reference]').first();
+    await open(refEditTrigger,'#referenceDialog','#referenceLabel');
+    assert.equal(await page.locator('#referenceLabel').inputValue(),'예약 확인');
+    assert.equal(await page.locator('#referenceUrl').inputValue(),validRef);
+    await page.locator('#referenceLabel').fill('수정된 예약 링크');await page.locator('#referenceSave').click();await focused(refEditTrigger);
+    assert.equal(await page.locator('.day1 .reference-link').first().textContent(),'수정된 예약 링크');
+    assert.equal(await page.evaluate(()=>{const api=window.__inputsTest,state=api.normalizeState(api.captureState(),false),template=document.createElement('template');template.innerHTML=state.html;return template.content.querySelector('.reference-link-actions,.note-delete,.tour-costs-actions');}),null,'Captured state excludes transient reference/note/tour-costs controls');
+    await page.locator('.day1 [data-delete-reference]').first().click();
+    assert.equal(await page.locator('.day1 .reference-link').count(),0);
+    const authStack=await page.evaluate(()=>{const z=id=>Number(getComputedStyle(document.getElementById(id)).zIndex)||0;return {auth:z('authDialog'),maxOther:Math.max(...['versionDialog','versionCompareDialog','ledgerSettingsDialog','categoryDialog','expenseDialog','mapDialog','referenceDialog','scheduleTimeDialog','noticeDialog','photoViewer'].map(z))};});
     assert.ok(authStack.auth>authStack.maxOther,`#authDialog z-index (${authStack.auth}) must exceed other modals (${authStack.maxOther})`);
     // U1: Enter submits photo metadata dialog.
     const photoEditTrigger=page.locator('.day1 [data-edit-photo]').first();
@@ -350,6 +375,7 @@ try {
     assert.equal(await page.locator('#photoViewer').isHidden(),true,'Clicking backdrop closes live viewer');
     // U1: Enter submits .add-expense, #expenseDialog, and #categoryDialog.
     await selectTripTab(page,'money');
+    await ensureExpenseEntryOpen(page);
     const countBefore=await page.locator('#expenses .expense').count();
     await page.locator('#expenseName').fill('Enter coffee');await page.locator('#expenseUsd').fill('5');
     await page.locator('#expenseUsd').press('Enter');
@@ -420,7 +446,7 @@ try {
     assert.equal(await start.inputValue(), '09:30');
     await page.locator('#scheduleTimeSave').evaluate(button=>{
       button.addEventListener('click',()=>queueMicrotask(()=>{
-        const title=document.querySelector('.day1 .timeline-row:last-child h3');
+        const title=document.querySelector('.day1 .timeline-row:last-of-type h3');
         window.__newTitleReady=Boolean(title&&document.activeElement===title&&title.contains(getSelection().anchorNode));
       }),{once:true});
     });
@@ -451,6 +477,16 @@ try {
       el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '서울' }));
     });
     assert.equal(await detail.textContent(), '서울'); assert.equal(await detail.getAttribute('data-empty'), 'false');
+    await row.locator('[data-media="note"]').click();
+    const note = row.locator('.schedule-note-text');
+    await assertField(note, '상세 메모');
+    assert.equal(await note.textContent(), ''); await note.pressSequentially('Line 1');
+    assert.equal(await note.textContent(), 'Line 1');
+    await page.evaluate(() => window.__inputsTest.recordHistory());
+    await note.press('Control+a'); await note.press('Backspace');
+    await page.evaluate(() => window.__inputsTest.recordHistory());
+    await page.locator('#undoBtn').click(); assert.equal(await note.textContent(), 'Line 1');
+    await page.locator('#redoBtn').click(); assert.equal(await note.textContent(), '');
     await row.locator('[data-media="warning"]').click();
     const warning = row.locator('.schedule-warning-text');
     await assertField(warning, '주의사항');
@@ -467,20 +503,21 @@ try {
     const stored = await page.evaluate(({ snapshot, rowId }) => {
       const template = document.createElement('template'); template.innerHTML = snapshot.html;
       const saved = template.content.querySelector(`[data-row-id="${rowId}"]`);
-      return ['h3', '.remark', '.schedule-warning-text'].map(selector => saved.querySelector(selector).textContent);
+      return ['h3', '.remark', '.schedule-note-text', '.schedule-warning-text'].map(selector => saved.querySelector(selector).textContent);
     }, { snapshot, rowId });
-    assert.deepEqual(stored, ['', '', ''], 'Hints must never become saved content');
+    assert.deepEqual(stored, ['', '', '', ''], 'Hints must never become saved content');
     await page.evaluate(state => { const api = window.__inputsTest; api.applyState(api.normalizeState(state, true)); }, snapshot);
     assert.equal(await detail.getAttribute('data-empty'), 'true', 'Imported empty fields retain hints');
     await assertField(title, '일정 제목');
     await assertField(detail, '장소 또는 메모');
+    await assertField(note, '상세 메모');
     await assertField(warning, '주의사항');
     // Preserve legacy/user content even when it happens to match old hint strings.
-    await title.fill('새 일정'); await detail.fill('장소 또는 메모'); await warning.fill('새 주의사항');
+    await title.fill('새 일정'); await detail.fill('장소 또는 메모'); await note.fill('상세 메모'); await warning.fill('새 주의사항');
     await page.evaluate(() => { const api = window.__inputsTest; api.applyState(api.captureState()); });
     assert.equal(await title.textContent(), '새 일정'); assert.equal(await detail.textContent(), '장소 또는 메모');
-    assert.equal(await warning.textContent(), '새 주의사항');
-    await title.fill(''); await detail.fill(''); await warning.fill('');
+    assert.equal(await note.textContent(), '상세 메모'); assert.equal(await warning.textContent(), '새 주의사항');
+    await title.fill(''); await detail.fill(''); await note.fill(''); await warning.fill('');
     await row.locator('[data-media="time"]').click(); await page.locator('#scheduleTimeMode').selectOption('label');
     await page.locator('#scheduleTimeLabel').fill('미정'); await page.locator('#scheduleTimeSave').click();
     await row.locator('[data-media="time"]').click(); await page.locator('#scheduleTimeLabel').pressSequentially('AM');
@@ -518,6 +555,7 @@ try {
       assert.equal(await restored.locator('h3').textContent(), '');
       assert.equal(await restored.locator('h3').evaluate(el => getComputedStyle(el, '::before').content), '"제목 없음"');
       assert.equal(await restored.locator('.remark').isVisible(), false);
+      assert.equal(await restored.locator('.schedule-note').isVisible(), false);
       assert.equal(await restored.locator('.schedule-warning').isVisible(), false);
       await artifact.reload(); if (kind === 'editable') await ready(artifact); if(kind==='editable')await tab(artifact);
       assert.equal(await restored.locator('h3').textContent(), '');
@@ -525,6 +563,7 @@ try {
         await artifact.locator('#editBtn').click();
         await assertField(restored.locator('h3'), '일정 제목');
         await assertField(restored.locator('.remark'), '장소 또는 메모');
+        await assertField(restored.locator('.schedule-note-text'), '상세 메모');
         await assertField(restored.locator('.schedule-warning-text'), '주의사항');
         assert.equal(await restored.locator('.remark').isVisible(), true);
         await restored.locator('.remark').click(); await restored.locator('.remark').pressSequentially('Restored');
@@ -571,6 +610,42 @@ try {
       assert.equal(await fallbackArtifact.evaluate(() => Array.from(document.fonts).length), 0, 'Failed font has no broken relative URL in the export');
       await fallbackArtifact.close();
     }
+    // Legacy tour-costs boxes can be converted into editable multiline notes or deleted, and existing reference links can be edited/deleted.
+    await selectTripTab(page, 'd2', mobile);
+    await page.evaluate(() => {
+      const api = window.__inputsTest, state = api.captureState(), template = document.createElement('template');
+      template.innerHTML = state.html;
+      const card = template.content.querySelectorAll('.day2 .timeline-row')[1].querySelector('.card');
+      card.insertAdjacentHTML('beforeend', '<a class="reference-link" href="https://example.test/tour" target="_blank" rel="noopener noreferrer">투어 상품 상세 보기</a><div class="tour-costs"><strong>현장 비용 · 1인 기준</strong><ul><li><span>입장료</span><b>$81</b></li><li><span>가이드 팁</span><b>$60</b></li></ul><div class="tour-total">합계 $141 / 1인</div><small>현장 지불 안내</small></div>');
+      state.html = template.innerHTML;
+      api.applyState(state);
+      api.recordHistory();
+    });
+    const tourRow = page.locator('.day2 .timeline-row').nth(1);
+    assert.equal(await tourRow.locator('.tour-costs').count(), 1);
+    assert.equal(await tourRow.locator('[data-convert-tour-costs]').isVisible(), true);
+    await tourRow.locator('[data-convert-tour-costs]').click();
+    assert.equal(await tourRow.locator('.tour-costs').count(), 0);
+    const convertedNote = tourRow.locator('.schedule-note-text');
+    await assertField(convertedNote, '상세 메모');
+    const convertedText = await convertedNote.textContent();
+    assert.match(convertedText, /현장 비용 · 1인 기준\n- 입장료: \$81\n- 가이드 팁: \$60\n합계 \$141 \/ 1인\n현장 지불 안내/);
+    await page.locator('#undoBtn').click();
+    assert.equal(await tourRow.locator('.tour-costs').count(), 1);
+    assert.equal(await tourRow.locator('.schedule-note').count(), 0);
+    await tourRow.locator('[data-delete-tour-costs]').click();
+    assert.equal(await tourRow.locator('.tour-costs').count(), 0);
+    await page.locator('#undoBtn').click();
+    assert.equal(await tourRow.locator('.tour-costs').count(), 1);
+    await tourRow.locator('[data-edit-reference]').click();
+    assert.equal(await page.locator('#referenceLabel').inputValue(), '투어 상품 상세 보기');
+    await page.locator('#referenceLabel').fill('투어 상품 안내');
+    await page.locator('#referenceSave').click();
+    assert.equal(await tourRow.locator('.reference-link').textContent(), '투어 상품 안내');
+    await tourRow.locator('[data-delete-reference]').click();
+    assert.equal(await tourRow.locator('.reference-link').count(), 0);
+    await page.locator('#undoBtn').click();
+    assert.equal(await tourRow.locator('.reference-link').textContent(), '투어 상품 안내');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow');
     await diagnostics.close(context);
     console.log(`${mobile ? 'Mobile viewport/touch' : 'Desktop'}: input, composition events, undo/redo, import, exports and reload passed.`);

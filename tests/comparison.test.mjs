@@ -49,3 +49,43 @@ test('photo captions, alt text, order, additions and deletions remain visible',(
     assert.deepEqual(Array.from(api.compareSummaries(before,after)[0].items),['a 사진 구성·순서·설명 변경']);
   }
 });
+
+test('unused legacy budgetKrw metadata is intentionally omitted from comparison diffs',()=>{
+  const before={...summary([]),budgetKrw:1000000},after={...summary([]),budgetKrw:2000000};
+  assert.deepEqual(Array.from(api.compareSummaries(before,after)),[]);
+});
+
+test('ledger comparison omits null quote on base-only expenses and reports quote transitions',()=>{
+  const krwOnly={id:'e1',name:'공항 리무진',date:'2027-01-21',categoryId:'misc',amountKrw:17000,amountUsd:null,amountSource:'krw',appliedExchangeRate:null};
+  const withUsd={...krwOnly,amountUsd:12,amountSource:'both'};
+  const empty=summary([]);
+  const added=api.compareSummaries(empty,{...empty,expenses:[krwOnly]}).flatMap(g=>g.items);
+  assert.deepEqual(Array.from(added),['내역 추가: 공항 리무진 · 17000 KRW']);
+  const removed=api.compareSummaries({...empty,expenses:[krwOnly]},empty).flatMap(g=>g.items);
+  assert.deepEqual(Array.from(removed),['내역 삭제: 공항 리무진 · 17000 KRW']);
+  const updated=api.compareSummaries({...empty,expenses:[krwOnly]},{...empty,expenses:[withUsd]}).flatMap(g=>g.items);
+  assert.ok(updated.some(line=>line.includes('달러 없음 → 12')));
+  const cleared=api.compareSummaries({...empty,expenses:[withUsd]},{...empty,expenses:[krwOnly]}).flatMap(g=>g.items);
+  assert.ok(cleared.some(line=>line.includes('달러 12 → 없음')));
+});
+
+test('checklist due-date additions, changes and clears appear in comparison diffs',()=>{
+  const base={days:['first','second'],schedules:[],checks:[{id:'c1',text:'여권 확인',important:false,due:'',checked:false}],expenses:[],categories:[],exchangeRate:1450};
+  const dated=structuredClone(base);dated.checks[0].due='2026-12-15';
+  const added=structuredClone(dated);added.checks.push({id:'c2',text:'ESTA 신청',important:false,due:'2026-12-20',checked:false});
+  assert.deepEqual(Array.from(api.compareSummaries(base,dated)[0].items),['여권 확인 마감 기한: 미정 → 2026-12-15']);
+  assert.deepEqual(Array.from(api.compareSummaries(dated,base)[0].items),['여권 확인 마감 기한: 2026-12-15 → 미정']);
+  assert.deepEqual(Array.from(api.compareSummaries(dated,added)[0].items),['항목 추가: ESTA 신청 (마감 2026-12-20)']);
+  assert.equal(api.compareSummaries(dated,structuredClone(dated)).length,0);
+});
+
+test('detail notes, reference links and legacy tour costs appear in schedule comparison diffs',()=>{
+  const before=summary([{...event('tour'),note:'',references:'투어 상품 상세 보기 (https://example.test/old)',tourCosts:'현장 비용 $292'}]);
+  const converted=summary([{...event('tour'),note:'현장 비용\n- 입장료: $81',references:'새 투어 안내 (https://example.test/new)',tourCosts:''}]);
+  const items=api.compareSummaries(before,converted).flatMap(g=>g.items);
+  assert.equal(items.length,3);
+  assert.ok(items.some(text=>text.includes('상세 메모: 없음 → 현장 비용')));
+  assert.ok(items.some(text=>text.includes('참고 링크: 투어 상품 상세 보기 (https://example.test/old) → 새 투어 안내 (https://example.test/new)')));
+  assert.ok(items.some(text=>text.includes('현장 비용: 현장 비용 $292 → 없음')));
+  assert.equal(api.compareSummaries(converted,structuredClone(converted)).length,0);
+});

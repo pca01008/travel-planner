@@ -1,26 +1,43 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { TRIPS, ICON_FILES } from '../src/trips/registry.mjs';
+import vm from 'node:vm';
+import { TRIPS } from '../src/trips/registry.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const site = path.resolve(process.argv[2] || '_site');
 
-const required = [
+function normalizeRelative(prefix, entry) {
+  const normalized = path.posix.normalize((prefix ? prefix + '/' : '') + String(entry).replace(/^\.\//, ''));
+  assert.ok(!normalized.startsWith('..') && !path.posix.isAbsolute(normalized), `Invalid required asset path: ${entry}`);
+  return normalized;
+}
+
+async function collectAppAssets(prefix) {
+  const base = prefix ? path.join(root, prefix) : root;
+  const swSource = await readFile(path.join(base, 'sw.js'), 'utf8');
+  const shellMatch = swSource.match(/const\s+SHELL_PATHS\s*=\s*(\[[\s\S]*?\]);/);
+  assert.ok(shellMatch, `Missing SHELL_PATHS in ${normalizeRelative(prefix, 'sw.js')}`);
+  const shellPaths = vm.runInNewContext(`(${shellMatch[1]})`, {}, { filename: normalizeRelative(prefix, 'sw.js') });
+  const manifest = JSON.parse(await readFile(path.join(base, 'manifest.webmanifest'), 'utf8'));
+  const iconPaths = (manifest.icons || []).map(icon => icon.src).filter(Boolean);
+  return [
+    normalizeRelative(prefix, 'sw.js'),
+    ...shellPaths.map(entry => normalizeRelative(prefix, entry)),
+    ...iconPaths.map(entry => normalizeRelative(prefix, entry))
+  ];
+}
+
+const required = new Set([
   'index.html',
   'assets/PretendardVariable-1.3.9.woff2',
-  'daylight/index.html',
-  ...TRIPS.flatMap(trip => [
-    `${trip.slug}/index.html`,
-    `${trip.slug}/trip-config.js`,
-    `${trip.slug}/sw.js`,
-    `${trip.slug}/pwa.js`,
-    `${trip.slug}/manifest.webmanifest`,
-    `${trip.slug}/assets/PretendardVariable-1.3.9.woff2`,
-    ...ICON_FILES.map(icon => `${trip.slug}/icons/${icon}`),
-    ...(trip.assets || []).map(asset => `${trip.slug}/assets/${asset}`)
-  ])
-];
+  'assets/OFL-Pretendard.txt',
+  ...(await Promise.all(TRIPS.map(async trip => [
+    ...(await collectAppAssets(trip.slug)),
+    `${trip.slug}/assets/OFL-Pretendard.txt`
+  ]))).flat(),
+  ...(await collectAppAssets('daylight'))
+]);
 
 for (const name of required) {
   const actual = await readFile(path.join(site, name));
@@ -37,4 +54,4 @@ async function inspect(dir) {
   }
 }
 await inspect(site);
-console.log(`Pages artifact: required hub and ${TRIPS.length} trip asset bytes match; authoring/test/private paths excluded.`);
+console.log(`Pages artifact: ${required.size} required asset bytes match across hub and ${TRIPS.length} trips; authoring/test/private paths excluded.`);

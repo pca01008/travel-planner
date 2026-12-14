@@ -1,5 +1,5 @@
 import { injectBrowserFixture } from './browser-fixtures.mjs';
-import { selectTripTab } from './browser-fixtures.mjs';
+import { selectTripTab, clickToolAction, ensureExpenseEntryOpen } from './browser-fixtures.mjs';
 // Regression checks against the real app with a local revision-checked API.
 // All external requests are blocked; production data is never read or changed.
 import assert from 'node:assert/strict';
@@ -121,12 +121,13 @@ async function seed(page) {
   await page.reload();await ready(page);
 }
 async function preview(page) {
-  await page.locator('#versionsBtn').click();
+  await clickToolAction(page, '#versionsBtn');
   await page.locator('.version-item').getByRole('button',{name:'미리보기',exact:true}).click();
   await page.waitForFunction(()=>document.body.classList.contains('previewing'));
 }
 async function enterExpense(page,name='New expense') {
   await selectTripTab(page, 'money');
+  await ensureExpenseEntryOpen(page);
   await page.locator('#expenseName').fill(name);await page.locator('#expenseUsd').fill('25');
   await page.locator('#addExpense').click();
 }
@@ -450,7 +451,7 @@ try {
       await preview(page);
       assert.equal(await page.evaluate(()=>window.__draftTest.isDirty()),false);
       await page.evaluate(()=>window.__draftTest.flushDraftPersistence());assert.equal(await stored(page),null);
-      await page.locator('#versionsBtn').click();
+      await clickToolAction(page, '#versionsBtn');
       await page.locator('.version-item').getByRole('button',{name:'비교·복원',exact:true}).click();
       await page.locator('#versionCompareRestore').click();
       await page.getByRole('button',{name:'취소',exact:true}).click();
@@ -464,7 +465,7 @@ try {
       assert.equal(await page.evaluate(()=>window.__draftTest.revision()),3);
       assert.equal(await page.evaluate(()=>window.__draftTest.base().budgetKrw),555555);
       await preview(page);
-      await page.locator('#versionsBtn').click();
+      await clickToolAction(page, '#versionsBtn');
       await page.locator('.version-item').getByRole('button',{name:'비교·복원',exact:true}).click();
       await page.locator('#versionCompareRestore').click();
       await page.locator('#noticeDialog').getByRole('button',{name:'복원',exact:true}).click();
@@ -480,7 +481,7 @@ try {
       else if(exit==='timeout')await page.evaluate(()=>window.__draftTest.logoutPreservingDraft('자동 로그아웃되었습니다.'));
       else if(exit==='reset')await page.evaluate(()=>window.__draftTest.discardDraft());
       else{
-        await page.locator('#logoutBtn').click();
+        await clickToolAction(page, '#logoutBtn');
         await page.getByRole('button',{name:exit==='save'?'저장 후 로그아웃':'폐기 후 로그아웃',exact:true}).click();
         await page.waitForFunction(()=>!window.__signedIn);
       }
@@ -511,7 +512,8 @@ try {
       // deferred draft before opening an editor or the system file picker.
       for(const panel of ['d1','money','import']){
         if(panel!=='import')await selectTripTab(page, panel);
-        await page.locator(panel==='import'?'#importBtn':'#editBtn').click();
+        if(panel==='import')await clickToolAction(page, '#importBtn');
+        else await page.locator('#editBtn').click();
         if(source!=='reload'&&panel==='d1'){
           await page.locator('#authDialog').waitFor({state:'visible'});
           await page.locator('#editorPassword').fill('local-test-password');await page.locator('#authSubmit').click();
@@ -587,6 +589,7 @@ try {
     for(const delivery of ['visible','reconnect','realtime']) {
       reset();const ctx=await context(`shared inputs ${delivery} / ${mobile ? "mobile" : "desktop"}`, options),page=await ctx.newPage();await page.goto(origin);await ready(page);await seed(page);
       await selectTripTab(page, 'money');
+      await ensureExpenseEntryOpen(page);
       const category=row.content.categories.findLast(item=>!item.system).id;
       const values={expenseName:'택시비 Airport',expenseUsd:'37',expenseDate:'2027-03-15',expenseCategory:category};
       for(const [id,value] of Object.entries(values)) {
@@ -644,6 +647,7 @@ try {
     {
       reset();const ctx=await context(`pending entry lifecycle / ${mobile ? "mobile" : "desktop"}`, options),page=await ctx.newPage();await page.goto(origin);await ready(page);await seed(page);
       await selectTripTab(page,'money');
+      await ensureExpenseEntryOpen(page);
       const pending={expenseDate:'2027-03-16',expenseCategory:'misc',expenseName:'미추가 커피',expenseUsd:'15'};
       await page.locator('#expenseDate').fill(pending.expenseDate);
       await page.locator('#expenseCategory').selectOption(pending.expenseCategory);
@@ -665,6 +669,7 @@ try {
       assert.equal(await page.locator('#expenseUsd').inputValue(),'');
       assert.equal(await page.locator('#expenseKrw').inputValue(),'');
       assert.equal(await page.locator('#expenseKrwHint').textContent(),'');
+      await ensureExpenseEntryOpen(page);
       await page.locator('#expenseDate').fill(pending.expenseDate);
       await page.locator('#expenseCategory').selectOption(pending.expenseCategory);
       await page.locator('#expenseName').fill(pending.expenseName);
@@ -741,15 +746,15 @@ try {
   {
     const ctx = await context('logout draft choices'), page = await ctx.newPage(); await page.goto(origin); await ready(page);
     await edit(page, 'Keep after Escape');
-    await page.locator('#logoutBtn').click(); await page.locator('#noticeDialog').waitFor({ state: 'visible' });
+    await clickToolAction(page, '#logoutBtn'); await page.locator('#noticeDialog').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => window.__signedIn), true);
     assert.equal(await title(page).textContent(), 'Keep after Escape');
     assert.ok((await stored(page)).state.html.includes('Keep after Escape'));
-    await page.locator('#logoutBtn').click(); await page.locator('#noticeDialog').waitFor({ state: 'visible' });
+    await clickToolAction(page, '#logoutBtn'); await page.locator('#noticeDialog').waitFor({ state: 'visible' });
     await page.evaluate(() => window.__draftTest.closeNotice('replaced'));
     assert.equal(await page.evaluate(() => window.__signedIn), true);
-    await page.locator('#logoutBtn').click(); await page.getByRole('button', { name: '폐기 후 로그아웃', exact: true }).click();
+    await clickToolAction(page, '#logoutBtn'); await page.getByRole('button', { name: '폐기 후 로그아웃', exact: true }).click();
     await page.waitForFunction(() => !window.__signedIn);
     assert.equal(await stored(page), null);
     assert.deepEqual(await page.evaluate(()=>window.__signOutOptions),{scope:'local'});
