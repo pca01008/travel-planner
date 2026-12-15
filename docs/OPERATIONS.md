@@ -159,7 +159,7 @@ Without local prerequisites, push the work branch and dispatch Validate there. R
 
 ### GitHub email classification
 
-Gmail label **GitHub/작업 브랜치 CI** classifies failed workflow mail for this repository outside main. Update the repository filter (`pca01008/travel-planner` after renaming from `pca01008/us-west-2027-trip`) with `subject:"Run failed" -subject:"- main"`. Apply the label only; retain inbox and unread state. Main failures and security/account notices do not match. The separately named Gate probe makes deliberate failures recognizable in Actions and email. Gmail filters are account settings, not deployed repository configuration.
+Gmail label **GitHub/작업 브랜치 CI** classifies failed workflow mail for this repository outside main. Update the `pca01008/travel-planner` repository filter with `subject:"Run failed" -subject:"- main"`. Apply the label only; retain inbox and unread state. Main failures and security/account notices do not match. The separately named Gate probe makes deliberate failures recognizable in Actions and email. Gmail filters are account settings, not deployed repository configuration.
 
 ### Source editing and build
 
@@ -420,7 +420,7 @@ Rotate function secrets/scheduler headers together and Test Run. Project/public-
 
 ## UI concept comparison
 
-Use [online comparison](https://pca01008.github.io/us-west-2027-trip/ui-preview/) remotely. Loopback means the viewing device, not another development PC. Open `docs/ui-concepts/index.html` or serve from root:
+Use [online comparison](https://pca01008.github.io/travel-planner/ui-preview/) remotely. Loopback means the viewing device, not another development PC. Open `docs/ui-concepts/index.html` or serve from root:
 
 ```sh
 node docs/ui-concepts/serve.mjs
@@ -475,9 +475,9 @@ See [live record](archive/2026-10-23-daylight-live.md), [implementation](archive
 
 ### Equal-condition comparison
 
-[Existing standalone](https://pca01008.github.io/us-west-2027-trip/ui-preview/daylight-before.html)/[Daylight standalone](https://pca01008.github.io/us-west-2027-trip/ui-preview/daylight-after.html) use full browser width and HTTPS on phones. Titles identify versions. Same origin, independent trip/cache/draft/offline/theme IDs; direct URLs use persistent `standalone` space. Date/theme/check/editing state remains local per version/device.
+[Existing standalone](https://pca01008.github.io/travel-planner/ui-preview/daylight-before.html)/[Daylight standalone](https://pca01008.github.io/travel-planner/ui-preview/daylight-after.html) use full browser width and HTTPS on phones. Titles identify versions. Same origin, independent trip/cache/draft/offline/theme IDs; direct URLs use persistent `standalone` space. Date/theme/check/editing state remains local per version/device.
 
-Examples have no auth/production save/concurrency server. Save downloads a file. To reset, choose Start fresh on [comparison](https://pca01008.github.io/us-west-2027-trip/ui-preview/daylight-compare.html), then each New tab link. See [publication](archive/2026-10-23-daylight-standalone.md).
+Examples have no auth/production save/concurrency server. Save downloads a file. To reset, choose Start fresh on [comparison](https://pca01008.github.io/travel-planner/ui-preview/daylight-compare.html), then each New tab link. See [publication](archive/2026-10-23-daylight-standalone.md).
 
 Comparison uses identical itinerary/PREP/three expenses. Shared controls: date/theme/trip phase/daily-or-timetable/390/768/1440px; side-by-side/single/new tab. Internal interactions remain independent; Align screens reapplies common navigation/top. Editing may restrict timetable switching. Start fresh isolates session/version IDs/storage/theme. No production API/SDK/PWA; auth/shared save/conflicts are outside scope. Source commits/fixture hash appear in UI and `ui-preview/daylight-comparison.json`.
 
