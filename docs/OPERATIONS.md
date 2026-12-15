@@ -216,7 +216,7 @@ The paused Daylight artifact and an explicitly supplied pre-marker `VERSIONS_FIX
 | Reusable currencies | `node scripts/check-currency-browser.mjs`: synthetic KRW/JPY and EUR/USD entry, precision, draft recovery, CSV, editable/read-only HTML and mismatch write blocking |
 | Palette | `node scripts/check-palette-browser.mjs`: mobile/desktop, light/dark, itinerary/PREP/ledger/timetable/print and role aliases; optional `PALETTE_BASELINE_HTML` compares computed styles and exact PNG bytes against a saved HTML source |
 | Navigation | `node scripts/check-navigation-browser.mjs`: real Pretendard loading/failure fallback, Seoul/US West date edges, menus/day/timetable/input, draft reopen/theme keyboard/focus, 320–1440px/breakpoints/reduced viewport/zoom simulation |
-| PWA | `node scripts/check-pwa-browser.mjs`: install/cache/offline/timeouts |
+| PWA | `node scripts/check-pwa-browser.mjs` checks installability, offline artwork and refresh for US West and Bali |
 
 Navigation supports `TRIP_BROWSER_ENGINE=firefox`/`webkit`, default Chromium; install that browser first and clear with `Remove-Item Env:TRIP_BROWSER_ENGINE`. Firefox uses a touch viewport, not mobile emulation. Paths are printed. Daylight checks belong to the preserved candidate, not the current root suite; use the runner for current counts.
 
@@ -284,7 +284,9 @@ Recover by reverting the faulty release on a work branch, validating that candid
 
 Active settings rechecked October 28: Pages source `workflow`/`built`; main requires strict `required` checks including administrators, with force pushes/deletion disabled. Publish through a PR after required checks and Pages artifact validation pass, then verify the main-push validation/deployment. A successful manual run is candidate evidence; this release's direct push was rejected (`required` expected), so PR checks and an expected-head merge were used without changing protection. [Current release receipt](archive/2026-10-28-review-fixes.md#production-result) records the deployed SHA and remaining local/device limits; [October 27 evidence](archive/2026-10-27-review-follow-up.md#production-result) remains historical.
 
-Bump worker `VERSION` for cache-list/strategy/icon/image/font changes. Retain the bundled font and license when deploying or reusing the app; see [typography](PROJECT_GUIDE.md#typography) for loading/export behavior. SDK updates must synchronize pinned HTML URL/SRI and worker `SDK_URL`/`SDK_INTEGRITY`. Close old windows for activation; avoid forced refresh while editing. Update the trip's `iconVersion` when replacing install artwork so the manifest offers a new icon URL. `scripts/generate-icons.ps1` generates PNGs from the trip icon source.
+Bump the trip's `swVersion` for cache-list, strategy, icon, image or font changes. Retain the bundled font and license when deploying or reusing the app. See [typography](PROJECT_GUIDE.md#typography) for loading and export behavior. SDK updates must synchronize the pinned HTML URL/SRI and worker `SDK_URL`/`SDK_INTEGRITY`. Close old windows for activation after saving edits.
+
+Update `iconVersion` when replacing install artwork. For Bali, keep `src/trips/bali-2027/icons/icon.svg` and its matching `icon-512.png` together. Run `./scripts/generate-icons.ps1 -Slug bali-2027` to resize the PNG to 180 and 192 pixels. US West uses the polygon SVG directly with `-Slug us-west-2027`. Run `npm run build` afterward.
 
 <a id="db-health"></a>
 

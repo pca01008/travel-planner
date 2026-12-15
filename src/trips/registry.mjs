@@ -49,7 +49,9 @@ export const TRIPS = [
     schemaVersion: 7,
     configEntry: 'trips/bali-2027/config.js',
     palette: 'styles/palettes/bali.css',
-    swVersion: 'v1',
+    swVersion: 'v2',
+    iconVersion: 'ubud',
+    headerArt: 'ubud',
     chrome: {
       lightThemeColor: '#133128',
       darkThemeColor: '#0f1a16',
@@ -61,7 +63,7 @@ export const TRIPS = [
       description: '우붓과 울루와뚜 발리 여행 일정, 준비물, 경비',
       appleTitle: '발리여행 2027'
     },
-    assets: []
+    assets: ['ubud-morning.webp']
   }
 ];
 

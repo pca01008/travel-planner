@@ -1,7 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#133128"/>
-  <circle cx="322" cy="190" r="48" fill="#e78b64"/>
-  <path d="M102 326 203 170 269 273 307 223 410 326Z" fill="#f4f6f1"/>
-  <path d="m203 170-32 50 32-12 32 12Z" fill="#e78b64"/>
-  <path d="M119 359H393" stroke="#e78b64" stroke-width="14" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
+  <title>우붓의 아침</title>
+  <path fill="#ffe5a1" d="M0 0h120v120H0z"/>
+  <circle cx="48" cy="45" r="24" fill="#f5763e"/>
+  <path fill="#74a56b" d="M0 62Q26 35 48 53T120 60V120H0Z"/>
+  <path fill="#123d2d" d="M82 72Q77 45 77 33Q64 37 62 49Q56 36 70 32Q58 31 51 39Q52 24 70 26Q59 18 53 20Q66 9 77 24Q82 10 98 13Q84 19 82 26Q99 17 106 34Q91 27 83 31Q100 36 95 49Q90 37 80 34Q82 52 91 72Z"/>
+  <path fill="#aace52" d="M0 79Q30 52 66 54Q101 53 120 42V120H0Z"/>
+  <path fill="#348050" d="M0 55Q29 51 57 65Q80 77 120 76V120H0Z"/>
+  <path fill="#103f32" d="M120 54C88 68 56 55 35 77C70 74 88 79 96 85C40 78 22 88 0 104V120H120Z"/>
+  <path fill="#f3d16a" d="M120 57C98 65 65 60 48 74Q79 73 101 83Q106 86 100 88C56 84 37 91 23 99Q36 83 82 81Q57 77 32 80C34 69 56 64 70 62C86 60 109 60 120 54Z"/>
 </svg>

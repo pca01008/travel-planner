@@ -21,6 +21,7 @@
   --canvas-glow-warm:rgba(226,96,79,.08);--canvas-glow-cool:rgba(47,112,139,.08);
   /* Header retains its composed colors in both brightness modes. */
   --header-bg:#0e243f;
+  --header-cover:url("./assets/canyon-sunset.webp");
   --header-shade:linear-gradient(90deg,rgba(8,28,51,.99),rgba(8,28,51,.90) 24%,rgba(8,28,51,.58) 44%,transparent 69%);
   --header-divider:#597084;
   --header-glow:radial-gradient(circle,rgba(255,170,139,.2),rgba(255,170,139,0) 69%);
