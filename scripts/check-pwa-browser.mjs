@@ -37,12 +37,13 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(published)); return;
   }
-  const relative = url.pathname.replace(/^\/trip\//, '').replace(/^\//, '') || 'index.html';
+  const appRoot = url.pathname.startsWith('/bali-2027/') ? new URL('bali-2027/', root) : tripRoot;
+  const relative = url.pathname.replace(/^\/(?:trip|bali-2027)\//, '').replace(/^\//, '') || 'index.html';
   if (!/^(index\.html|trip-config\.js|pwa\.js|sw\.js|manifest\.webmanifest|(?:icons|assets)\/[\w.-]+)$/.test(relative)) {
     res.writeHead(404); res.end(); return;
   }
   try {
-    let body = await readBrowserFixture(new URL(relative, tripRoot));
+    let body = await readBrowserFixture(new URL(relative, appRoot));
     if (relative === 'index.html' || relative === 'sw.js') body = Buffer.from(body.toString()
       .replaceAll(sdkURL, `http://127.0.0.1:${server.address().port}/fixture-supabase.js`)
       .replaceAll(sdkIntegrity, localIntegrity));
@@ -55,7 +56,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.PWA_BROWSER_CHANNEL ? { channel: process.env.PWA_BROWSER_CHANNEL } : {}) });
-  for (const basePath of ['/trip/', '/']) {
+  for (const [basePath, cover] of [['/trip/', 'canyon-sunset.webp'], ['/', 'canyon-sunset.webp'], ['/bali-2027/', 'ubud-morning.webp']]) {
     published = null;
     diagnostics.scenario(`install, offline reload and refresh / ${basePath}`);
     const context = await diagnostics.context(browser, { viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2 });
@@ -128,7 +129,8 @@ try {
     await page.waitForFunction(() => !document.body.classList.contains('hydrating'));
     assert.equal(await page.evaluate(() => typeof window.supabase), 'undefined');
     assert.ok(await page.evaluate(async () => (await document.fonts.load('700 16px "Pretendard Variable"', '여행 ABC 0123')).length > 0), 'PWA font loads from precache with HTTP cache cleared and network disconnected');
-    for (const path of ['./assets/canyon-sunset.webp', manifest.icons.find(icon => icon.sizes === '192x192').src]) {
+    assert.ok(await page.locator('.hero-top').evaluate((el, file) => getComputedStyle(el).backgroundImage.includes(file), cover));
+    for (const path of ['./assets/' + cover, manifest.icons.find(icon => icon.sizes === '192x192').src]) {
       const width = await page.evaluate(async path => {
         const image = new Image();
         image.src = path;

@@ -12,7 +12,7 @@ window.TRIP_CONFIG = {
   pageTitle: 'BALI 2027 · Ubud & Uluwatu',
   title: '발리 여행',
   kicker: 'BALI · 2027',
-  travelDatesLabel: '2027. 10. 02 - 10. 07',
+  travelDatesLabel: '2027. 10. 2 – 10. 7',
   routeLabel: 'Ubud → Uluwatu',
   tripStart: '2027-10-02T09:00:00+09:00',
   tripEnd: '2027-10-07T22:00:00+09:00',
@@ -22,8 +22,8 @@ window.TRIP_CONFIG = {
     after: '2027. 10. 07 귀국 완료'
   },
   clocks: {
-    home: { label: 'SEOUL', timeZone: 'Asia/Seoul' },
-    destination: { label: 'BALI / DENPASAR', timeZone: 'Asia/Makassar' },
+    home: { label: '서울', timeZone: 'Asia/Seoul' },
+    destination: { label: '발리', timeZone: 'Asia/Makassar' },
     differenceLabel: '발리',
     homeReferenceLabel: '한국'
   },

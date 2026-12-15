@@ -1,6 +1,6 @@
-/* The US West cover and install mark share the same canyon artwork. */
+/* Landscape trips share the layout. Each trip palette supplies its own cover and crop. */
 @layer refinement {
-  html[data-header-art="canyon"] {
+  html[data-header-art]:not([data-header-art=""]) {
     @media screen {
       header { --hero-gutter: max(26px, 50% - 430px); padding: env(safe-area-inset-top) 0 0; color: var(--header-text); }
       .hero-shell { max-width: none; grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -9,7 +9,12 @@
         min-height: 132px; padding: 18px var(--hero-gutter);
         background: var(--header-bg) center 46% / cover no-repeat;
       }
-      &:not([data-artifact-type]) .hero-top { background-image: var(--header-shade), url("./assets/canyon-sunset.webp"); }
+      .hero-top > .trip-list-link { grid-column: 1 / -1; }
+      &:not([data-artifact-type]) .hero-top {
+        background-image: var(--header-shade), var(--header-cover);
+        background-position: var(--header-position, center 46%);
+        background-size: var(--header-size, cover);
+      }
       .hero-copy, .hero-title-row { display: flex; grid-area: auto; align-items: center; gap: 12px; }
       .hero-copy .title { font-size: 32px; line-height: 1.2; letter-spacing: -.035em; font-weight: 770; }
       .trip-progress {
@@ -75,7 +80,13 @@
 
     @media screen and (max-width: 810px) {
       header { --hero-gutter: max(18px, env(safe-area-inset-left), env(safe-area-inset-right)); }
-      .hero-top { min-height: 158px; padding-right: calc(var(--hero-gutter) + 48px); background-position: center, 61% 50%; }
+      .hero-top { min-height: 158px; padding-right: calc(var(--hero-gutter) + 48px); }
+      &:not([data-artifact-type]) .hero-top {
+        row-gap: 6px;
+        background-image: var(--header-mobile-shade, var(--header-shade)), var(--header-cover);
+        background-position: center, var(--header-mobile-position, 61% 50%);
+        background-size: cover;
+      }
       .hero-title-row { flex-direction: column-reverse; align-items: flex-start; gap: 9px; }
       .hero-copy .title { font-size: 25px; }
       #tripProgressLabel { font-size: 15px; }
@@ -108,6 +119,19 @@
       .world-clock small { font-size: 12px; }
       .world-clock span { font-size: 11px; }
       .world-clock time { font-size: 15px; }
+    }
+
+    &[data-header-art="ubud"] {
+      @media screen {
+        .hero-top { grid-template-columns: minmax(0, 1fr); padding-block: 13px; }
+        .hero-meta { grid-template-columns: minmax(0, 1fr); }
+        .tabs label.is-active::after { display: block; }
+        .tabs:not(:has(label:nth-of-type(7))) .tab-scroll { display: none; }
+        @media (max-width: 810px) {
+          .hero-top { padding-block: 10px; }
+          .theme-toolbar { margin-top: 14px; }
+        }
+      }
     }
   }
 }

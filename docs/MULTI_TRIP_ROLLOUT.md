@@ -102,7 +102,7 @@ Rename `pca01008/us-west-2027-trip` to `pca01008/travel-planner` so the GitHub P
   gh repo rename travel-planner --repo pca01008/us-west-2027-trip
   ```
 
-> GitHub automatically redirects requests from `pca01008.github.io/us-west-2027-trip/...` and the old Git URL as long as no new repository is created with the name `us-west-2027-trip`.
+> GitHub redirects repository and Git URLs. The Pages project site moves to the new address. Update bookmarks and reinstall the app shortcuts after deployment. See [GitHub's rename guidance](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
 
 ### 2.2 Update local Git remote
 
@@ -116,7 +116,7 @@ git remote -v
 ### 2.3 Check GitHub Pages and alerts
 
 1. Open **Settings → Pages** and confirm **Source** remains **GitHub Actions** and the site URL shows `https://pca01008.github.io/travel-planner/`.
-2. Merge the validated PR into `main` and wait for the `main` **Validate** workflow (`deploy` job) to finish.
+2. Merge the validated PR into `main` if needed. Wait for its `main` **Validate** workflow (`deploy` job) to finish, then check the hub at the new Pages address.
 3. Optional: update the Gmail CI alert filter described in [OPERATIONS.md](OPERATIONS.md#github-email-classification) from `subject:"pca01008/us-west-2027-trip"` to `subject:"pca01008/travel-planner"`.
 
 ---

@@ -62,7 +62,7 @@ Pages serves files; browser JavaScript renders and manages data; Supabase handle
 - `index.html`: generated root trip-selector hub (`src/hub/index.html`) linking to each trip directory without registering a root service worker.
 - `<slug>/index.html`: generated standalone HTML/CSS/dialogs and `tripAppV4` per trip (`us-west-2027/`, `bali-2027/`); edit shared source modules in `src/`. An immediately invoked function limits variable collisions.
 - `<slug>/trip-config.js`: generated from `src/trips/<slug>/config.js` (settings) and `src/trips/<slug>/days.js` (initial itinerary). `days` generates date tabs and itinerary.
-- `src/trips/registry.mjs`: single source of truth listing all built trips (`slug`, `tripId`, `schemaVersion`, `palette`, `chrome`, `manifest`, `hub`, `assets`).
+- `src/trips/registry.mjs`: single source of truth listing all built trips (`slug`, `tripId`, `schemaVersion`, `palette`, `chrome`, `manifest`, `assets`).
 - `trip-config.template.js`: [new-trip starting point](OPERATIONS.md#new-trip).
 - `supabase_setup.sql`, `register_trip.sql`: shared schema and per-trip registration; they do not run when visiting the app.
 - `assets/`, `<slug>/assets/`: root holds the bundled UI font (`PretendardVariable-1.3.9.woff2`) and license; `build-app.mjs` copies the font and each trip's static photos/maps into `<slug>/assets/` so each trip's service worker can cache them within its own scope. User uploads belong to Storage.
@@ -189,7 +189,9 @@ Editor entry, refresh, and Realtime share one adoption rule: remote revisions mu
 
 ### Navigation and theme
 
-The US West canyon header applies in `styles/canyon-header.css` using the registry's header art setting. Its cover and install mark are copied from the US West trip sources. Exported HTML keeps the readable header without fetching the cover or mark.
+The build reads the trip list title, date range, and route from each trip configuration and sorts by `tripStart`. The shared trip header uses a relative link to the parent directory so the list works under the Pages project path. Standalone exports hide the link.
+
+The registry's `headerArt` enables `src/styles/landscape-header.css` for US West (`canyon`) and Bali (`ubud`). Each palette defines the cover, shading and crop. Register the cover under the trip's `assets` for offline use. The trip list, app and manifest share the trip's versioned icons. Exported HTML keeps a readable header without fetching the cover or mark. See the [Ubud review](archive/2026-12-15-ubud-header.md).
 
 One `.bottom-nav` outside `main` selects existing day radios without duplicating itinerary DOM. `lastScheduleDay` remembers only this run's itinerary date and does not override initial-screen logic. `timetableActive` preserves view choice; PREP/ledger hide the timetable, dates, and view controls. Clock/shared-state refreshes do not reset navigation. `applyStatePreservingInputs` retains unadded expense input and auto-expands the mobile collapsible entry form when unsubmitted input exists.
 

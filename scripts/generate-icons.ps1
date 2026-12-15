@@ -1,4 +1,6 @@
-# Reproduce each trip's geometric SVG mark as PNGs without third-party dependencies.
+# Canyon uses SVG polygons. Ubud uses the approved 512px raster of its curved SVG.
+param([ValidateSet('us-west-2027', 'bali-2027')][string[]]$Slug = @('us-west-2027', 'bali-2027'))
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 function Write-CanyonIcon {
@@ -22,44 +24,38 @@ function Write-CanyonIcon {
   }
 }
 
-$trips = @(
-  @{ Slug = 'us-west-2027'; Canyon = $true },
-  @{ Slug = 'bali-2027'; Background = '#133128'; Accent = '#e78b64'; Peak = '#f4f6f1' }
-)
-foreach ($trip in $trips) {
-  $iconDirectory = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../src/trips/$($trip.Slug)/icons"))
-  New-Item -ItemType Directory -Force $iconDirectory | Out-Null
-  $mark = if ($trip.Canyon) { ([xml](Get-Content -Raw -LiteralPath (Join-Path $iconDirectory 'icon.svg'))).svg }
-  foreach ($iconSize in @(180, 192, 512)) {
-    $bitmap = [Drawing.Bitmap]::new($iconSize, $iconSize)
-    $graphics = [Drawing.Graphics]::FromImage($bitmap)
-    $accent = $peak = $line = $null
-    try {
-      $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
-      if ($mark) {
-        Write-CanyonIcon $graphics $mark $iconSize
-      } else {
-        $accent = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($trip.Accent))
-        $peak = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($trip.Peak))
-        $line = [Drawing.Pen]::new($accent, 14)
-        $graphics.Clear([Drawing.ColorTranslator]::FromHtml($trip.Background))
-        $graphics.ScaleTransform($iconSize / 512.0, $iconSize / 512.0)
-        $graphics.FillEllipse($accent, 274, 142, 96, 96)
-        $graphics.FillPolygon($peak, [Drawing.PointF[]]@(
-          [Drawing.PointF]::new(102,326), [Drawing.PointF]::new(203,170),
-          [Drawing.PointF]::new(269,273), [Drawing.PointF]::new(307,223), [Drawing.PointF]::new(410,326)))
-        $graphics.FillPolygon($accent, [Drawing.PointF[]]@(
-          [Drawing.PointF]::new(203,170), [Drawing.PointF]::new(171,220),
-          [Drawing.PointF]::new(203,208), [Drawing.PointF]::new(235,220)))
-        $line.StartCap = $line.EndCap = [Drawing.Drawing2D.LineCap]::Round
-        $graphics.DrawLine($line, 119, 359, 393, 359)
-      }
-      $filename = if ($iconSize -eq 180) { 'apple-touch-icon.png' } else { "icon-$iconSize.png" }
-      $bitmap.Save((Join-Path $iconDirectory $filename), [Drawing.Imaging.ImageFormat]::Png)
-    } finally {
-      foreach ($drawing in @($line, $peak, $accent, $graphics, $bitmap)) {
-        if ($drawing) { $drawing.Dispose() }
+foreach ($trip in $Slug) {
+  $iconDirectory = Join-Path $PSScriptRoot "../src/trips/$trip/icons"
+  $master = $null
+  try {
+    if ($trip -eq 'bali-2027') {
+      $master = [Drawing.Image]::FromFile((Join-Path $iconDirectory 'icon-512.png'))
+      $sizes = @(180, 192)
+    } else {
+      $mark = ([xml](Get-Content -Raw -LiteralPath (Join-Path $iconDirectory 'icon.svg'))).svg
+      $sizes = @(180, 192, 512)
+    }
+    foreach ($iconSize in $sizes) {
+      $bitmap = [Drawing.Bitmap]::new($iconSize, $iconSize)
+      $graphics = [Drawing.Graphics]::FromImage($bitmap)
+      try {
+        if ($master) {
+          $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+          $graphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+          $graphics.Clear($master.GetPixel(0, 0))
+          $graphics.DrawImage($master, 0, 0, $iconSize, $iconSize)
+        } else {
+          $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
+          Write-CanyonIcon $graphics $mark $iconSize
+        }
+        $filename = if ($iconSize -eq 180) { 'apple-touch-icon.png' } else { "icon-$iconSize.png" }
+        $bitmap.Save((Join-Path $iconDirectory $filename), [Drawing.Imaging.ImageFormat]::Png)
+      } finally {
+        $graphics.Dispose()
+        $bitmap.Dispose()
       }
     }
+  } finally {
+    if ($master) { $master.Dispose() }
   }
 }

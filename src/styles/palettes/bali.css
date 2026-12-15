@@ -20,9 +20,14 @@
   --shadow-sm:0 8px 24px rgba(19,49,40,.07);--shadow-lg:0 22px 60px rgba(19,49,40,.13);
   --canvas-glow-warm:rgba(212,98,63,.08);--canvas-glow-cool:rgba(42,99,80,.08);
   /* Header retains its composed colors in both brightness modes. */
-  --header-bg:linear-gradient(145deg,#133128 0%,#1d4a3c 58%,#2a6350 100%);
+  --header-bg:#103a2e;--header-divider:#517668;
+  --header-cover:url("./assets/ubud-morning.webp");
+  --header-position:right 29%;--header-size:min(74%,980px) auto;
+  --header-mobile-position:96% center;
+  --header-shade:linear-gradient(90deg,#103a2e,rgba(8,46,33,.88) 11%,transparent 40%);
+  --header-mobile-shade:linear-gradient(90deg,rgba(8,46,33,.98),rgba(8,46,33,.86) 23%,rgba(8,46,33,.60) 38%,transparent 56%);
   --header-glow:radial-gradient(circle,rgba(244,162,126,.22),rgba(244,162,126,0) 69%);
-  --header-disc:rgba(212,98,63,.30);--header-text:#ffffff;--header-kicker:#f6b99c;
+  --header-disc:rgba(212,98,63,.30);--header-text:#ffffff;--header-kicker:#ffd194;
   --header-meta-label:#a8c6ba;--header-meta-text:#f6fbf8;
   --header-meta-bg:rgba(255,255,255,.075);--header-meta-line:rgba(255,255,255,.14);
   --header-meta-shine:rgba(255,255,255,.05);--header-progress-bg:rgba(8,28,21,.28);
@@ -31,8 +36,8 @@
   --header-progress-fill:linear-gradient(90deg,#e77b54,#f7c78a);--header-progress-glow:rgba(231,123,84,.4);
   --header-clock-bg:rgba(10,32,24,.24);--header-clock-line:rgba(255,255,255,.16);
   --header-clock-shine:rgba(255,255,255,.08);--header-clock-label:#b2cec2;
-  --header-clock-date:#dbe9e2;--header-clock-gap:#d6e7df;
-  --header-control-line:rgba(255,255,255,.3);--header-control-bg:rgba(255,255,255,.08);
+  --header-clock-date:#c4dbcf;--header-clock-gap:#c4dbcf;
+  --header-control-line:transparent;--header-control-bg:transparent;
   --header-control-hover:rgba(255,255,255,.16);--header-storage-warning:#ffdab5;
   /* Ledger totals stay composed in both brightness modes. */
   --total-primary-bg:linear-gradient(135deg,#173c30,#295d4c);

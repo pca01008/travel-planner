@@ -22,7 +22,9 @@ The app is publicly readable. Keep original confirmations and personal informati
 
 ## Screens and navigation
 
-The US West app shows a canyon sunset above the two clocks and uses a matching app icon. If an installed shortcut still displays the previous icon, review the icon update in Chrome or add the shortcut again from the US West app after saving any drafts.
+Choose a trip on the [trip list](https://pca01008.github.io/travel-planner/). Trips show dates and routes and appear earliest departure first. Use **여행 목록** at the top of either trip to return to the list.
+
+The header and app icon identify each trip. Bali shows sunrise over Ubud's rice terraces, and US West shows a canyon sunset. If an installed shortcut keeps its old icon, save any drafts and close the app. Review the icon update in Chrome or add the shortcut again from that trip's page.
 
 Section and Edit controls retain focus after pointer activation, including Safari/WebKit. Focus stays in the active dialog and returns to the opening control when it closes.
 
@@ -30,7 +32,7 @@ These instructions describe this branch's existing-app refinement. See the [impl
 
 <a id="shared-daylight"></a>
 
-Use the [US West app](https://pca01008.github.io/travel-planner/us-west-2027/) for the US West trip (schema 6) and the [Bali app](https://pca01008.github.io/travel-planner/bali-2027/) for Bali (schema 7); the root hub links to each trip. Separate trips have isolated data, versions, photos, drafts, theme preferences, and PWA installations, while sharing same-browser authentication when signed in (so signing out of one affects the other). Paused [Daylight](https://pca01008.github.io/travel-planner/daylight/) remains pinned to schema 5 and rejects loading or editing schema-6 shared documents (showing only a refresh notice). `ui-preview` examples do not connect to actual data.
+Use the [US West app](https://pca01008.github.io/travel-planner/us-west-2027/) for the US West trip (schema 6) and the [Bali app](https://pca01008.github.io/travel-planner/bali-2027/) for Bali (schema 7). Separate trips have isolated data, versions, photos, drafts, theme preferences, and PWA installations, while sharing same-browser authentication when signed in (so signing out of one affects the other). Paused [Daylight](https://pca01008.github.io/travel-planner/daylight/) remains pinned to schema 5 and rejects loading or editing schema-6 shared documents (showing only a refresh notice). `ui-preview` examples do not connect to actual data.
 
 Viewing requires no login; editing requires a designated Supabase editor account. Login distinguishes password errors from server connection failures. Retry later after connection failures; failed login does not delete drafts.
 
@@ -38,7 +40,7 @@ Viewing requires no login; editing requires a designated Supabase editor account
 - The initial screen uses the device date: PREP before travel, that day's itinerary during travel, ledger afterward.
 - Date selection and daily itinerary/timetable controls appear only in itinerary. Selected day/view survive menu changes in the current session. Opening itinerary before/after travel initially selects day one. Date tabs support arrows, Home, and End.
 - Navigation preserves edits and expense inputs. Clock/shared-document updates preserve the selected menu/day.
-- The header shows the trip title, prominent D-day status pill (with a progress bar during active travel), travel dates/route, and Seoul/US West clocks with an automatic offset. On phones, the theme button sits beside the title to bring task controls higher on the opening screen.
+- The header shows the trip title, D-day status, travel dates and route, and Seoul and destination clocks with an automatic offset.
 - Secondary actions (**편집본 불러오기**, **내보내기**, **버전 관리**, and **로그아웃** when signed in) are grouped in the **도구** dropdown in the action bar; closing a dialog launched from it returns focus to **도구**. On narrow phones (`<= 520px`), dialogs open as bottom sheets.
 
 ## Editing, drafts, and sign-out
