@@ -35,17 +35,6 @@ export const TRIPS = [
       description: '라스베이거스와 로스앤젤레스 여행 일정, 준비물, 경비',
       appleTitle: '서부여행 2027'
     },
-    hub: {
-      kicker: 'WESTBOUND · 2027',
-      title: '미국 서부 여행',
-      dates: '2027. 01. 21 - 01. 31',
-      route: 'Las Vegas → Los Angeles',
-      currency: 'KRW / USD',
-      headerGradient: 'linear-gradient(145deg, #10243a 0%, #183a55 58%, #24526c 100%)',
-      kickerColor: '#ffb69e',
-      accent: '#a93f35',
-      onAccent: '#ffffff'
-    },
     assets: [
       'airbnb.webp',
       'canyon-sunset.webp',
@@ -71,17 +60,6 @@ export const TRIPS = [
       short_name: '발리여행 2027',
       description: '우붓과 울루와뚜 발리 여행 일정, 준비물, 경비',
       appleTitle: '발리여행 2027'
-    },
-    hub: {
-      kicker: 'BALI · 2027',
-      title: '발리 여행',
-      dates: '2027. 10. 02 - 10. 07',
-      route: 'Ubud → Uluwatu',
-      currency: 'KRW / IDR',
-      headerGradient: 'linear-gradient(145deg, #133128 0%, #1d4a3c 58%, #2a6350 100%)',
-      kickerColor: '#f6b99c',
-      accent: '#b2492a',
-      onAccent: '#ffffff'
     },
     assets: []
   }

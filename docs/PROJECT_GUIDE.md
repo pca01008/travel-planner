@@ -62,7 +62,7 @@ Pages serves files; browser JavaScript renders and manages data; Supabase handle
 - `index.html`: generated root trip-selector hub (`src/hub/index.html`) linking to each trip directory without registering a root service worker.
 - `<slug>/index.html`: generated standalone HTML/CSS/dialogs and `tripAppV4` per trip (`us-west-2027/`, `bali-2027/`); edit shared source modules in `src/`. An immediately invoked function limits variable collisions.
 - `<slug>/trip-config.js`: generated from `src/trips/<slug>/config.js` (settings) and `src/trips/<slug>/days.js` (initial itinerary). `days` generates date tabs and itinerary.
-- `src/trips/registry.mjs`: single source of truth listing all built trips (`slug`, `tripId`, `schemaVersion`, `palette`, `chrome`, `manifest`, `hub`, `assets`).
+- `src/trips/registry.mjs`: single source of truth listing all built trips (`slug`, `tripId`, `schemaVersion`, `palette`, `chrome`, `manifest`, `assets`).
 - `trip-config.template.js`: [new-trip starting point](OPERATIONS.md#new-trip).
 - `supabase_setup.sql`, `register_trip.sql`: shared schema and per-trip registration; they do not run when visiting the app.
 - `assets/`, `<slug>/assets/`: root holds the bundled UI font (`PretendardVariable-1.3.9.woff2`) and license; `build-app.mjs` copies the font and each trip's static photos/maps into `<slug>/assets/` so each trip's service worker can cache them within its own scope. User uploads belong to Storage.
@@ -188,6 +188,8 @@ Editor entry, refresh, and Realtime share one adoption rule: remote revisions mu
 ## State and rendering
 
 ### Navigation and theme
+
+The build reads the trip list title, date range, and route from each trip configuration and sorts by `tripStart`. The shared trip header uses a relative link to the parent directory so the list works under the Pages project path. Standalone exports hide the link.
 
 The US West canyon header applies in `styles/canyon-header.css` using the registry's header art setting. Its cover and install mark are copied from the US West trip sources. Exported HTML keeps the readable header without fetching the cover or mark.
 

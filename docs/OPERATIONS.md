@@ -85,7 +85,7 @@ This repository publishes multiple trips from one shared `src/` codebase. The ro
 
 1. Create `src/trips/<slug>/config.js` (starting from `trip-config.template.js`), `src/trips/<slug>/days.js`, and optional `src/trips/<slug>/assets/`.
 2. Add a palette file under `src/styles/palettes/<name>.css` (or reuse an existing palette) and generate trip icons in `src/trips/<slug>/icons/` (`scripts/generate-icons.ps1`).
-3. Register the trip in `src/trips/registry.mjs` (`slug`, `tripId`, `schemaVersion`, `palette`, `chrome`, `manifest`, `hub`, `assets`).
+3. Register the trip in `src/trips/registry.mjs` (`slug`, `tripId`, `schemaVersion`, `palette`, `chrome`, `manifest`, `assets`). The trip list uses the trip configuration described in [navigation and theme](PROJECT_GUIDE.md#navigation-and-theme).
 4. Assign unique `tripId`, `cacheNamespace`, and `exportBaseName`, and run [register_trip.sql](../register_trip.sql) once on the shared Supabase project (or follow [setup](#setup) for a separate project).
 5. Run `npm run build` and `npm test` to generate the hub, `<slug>/index.html`, `<slug>/trip-config.js`, `<slug>/manifest.webmanifest`, `<slug>/sw.js`, `<slug>/pwa.js`, `<slug>/icons/`, and `<slug>/assets/`.
 6. Complete validation and the checklist below.

@@ -9,6 +9,7 @@
         min-height: 132px; padding: 18px var(--hero-gutter);
         background: var(--header-bg) center 46% / cover no-repeat;
       }
+      .hero-top > .trip-list-link { grid-column: 1 / -1; }
       &:not([data-artifact-type]) .hero-top { background-image: var(--header-shade), url("./assets/canyon-sunset.webp"); }
       .hero-copy, .hero-title-row { display: flex; grid-area: auto; align-items: center; gap: 12px; }
       .hero-copy .title { font-size: 32px; line-height: 1.2; letter-spacing: -.035em; font-weight: 770; }
@@ -76,6 +77,7 @@
     @media screen and (max-width: 810px) {
       header { --hero-gutter: max(18px, env(safe-area-inset-left), env(safe-area-inset-right)); }
       .hero-top { min-height: 158px; padding-right: calc(var(--hero-gutter) + 48px); background-position: center, 61% 50%; }
+      &:not([data-artifact-type]) .hero-top { row-gap: 6px; }
       .hero-title-row { flex-direction: column-reverse; align-items: flex-start; gap: 9px; }
       .hero-copy .title { font-size: 25px; }
       #tripProgressLabel { font-size: 15px; }

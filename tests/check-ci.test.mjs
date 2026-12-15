@@ -36,26 +36,40 @@ test('child exit failure, setup failure, deadline and cancellation remain distin
 test('actual generated-output check rejects changed source without repairing output',async()=>{
   const root=await mkdtemp(path.join(tmpdir(),'westbound-stale-output-'));
   await mkdir(path.join(root,'scripts'));
-  await mkdir(path.join(root,'src/trips/sample/icons'),{recursive:true});
+  const trips = ['late', 'early'].map(slug => ({
+    slug,
+    configEntry: `trips/${slug}/config.js`,
+    chrome: { lightThemeColor: '#133128', darkThemeColor: '#0f1a16', backgroundColor: '#f4f6f1' },
+    manifest: { name: slug, short_name: slug, description: 'Fixture' }
+  }));
+  for (const { slug } of trips) await mkdir(path.join(root, 'src/trips', slug, 'icons'), { recursive: true });
   await mkdir(path.join(root,'src/hub'),{recursive:true});
   await mkdir(path.join(root,'src/pwa'),{recursive:true});
-  await mkdir(path.join(root,'src/styles/palettes'),{recursive:true});
   await mkdir(path.join(root,'assets'),{recursive:true});
   const script=path.join(root,'scripts/build-app.mjs');
   await writeFile(script,await readFile(new URL('../scripts/build-app.mjs',import.meta.url)));
-  await writeFile(path.join(root,'src/trips/registry.mjs'),`export const SITE_TITLE='Fixture';export const SHARED_FONT_ASSETS=[];export const ICON_FILES=['icon.svg'];export const TRIPS=[{slug:'sample',tripId:'sample',schemaVersion:7,configEntry:'trips/sample/config.js',palette:'styles/palettes/sample.css',swVersion:'v1',chrome:{lightThemeColor:'#133128',darkThemeColor:'#0f1a16',backgroundColor:'#f4f6f1'},manifest:{name:'Sample',short_name:'Sample',description:'Fixture',appleTitle:'Sample'},hub:{kicker:'FIX',title:'Sample',dates:'2027',route:'A',currency:'KRW/IDR',headerGradient:'#133128',kickerColor:'#fff',accent:'#b2492a'},assets:[]}];\n`);
+  await writeFile(path.join(root,'src/trips/registry.mjs'),`export const ICON_FILES = ['icon.svg'];\nexport const TRIPS = ${JSON.stringify(trips)};\n`);
   await writeFile(path.join(root,'src/hub/index.html'),'<!doctype html>\n<main>{{tripCards}}</main>\n');
   const source=path.join(root,'src/index.html');
   await writeFile(source,'<!doctype html>\n<p>Fixture {{lightThemeColor}}</p>\n');
-  await writeFile(path.join(root,'src/styles/palettes/sample.css'),'/* PALETTE START */\n:root{}\n/* PALETTE END */\n');
-  await writeFile(path.join(root,'src/trips/sample/config.js'),'// fixture\n');
-  await writeFile(path.join(root,'src/trips/sample/icons/icon.svg'),'<svg/>\n');
+  for (const [slug, month] of [['late', '10'], ['early', '01']]) {
+    const config = {
+      tripStart: `2027-${month}-02T09:00:00+09:00`,
+      title: `${slug} trip`,
+      travelDatesLabel: `2027. ${month}. 02 - ${month}. 08`,
+      routeLabel: 'A & B → C'
+    };
+    await writeFile(path.join(root,'src/trips',slug,'config.js'),`window.TRIP_CONFIG = ${JSON.stringify(config)};\n`);
+    await writeFile(path.join(root,'src/trips',slug,'icons','icon.svg'),'<svg/>\n');
+  }
   await writeFile(path.join(root,'src/pwa/pwa.js'),'// pwa\n');
   await writeFile(path.join(root,'src/pwa/sw.template.js'),'const VERSION="{{swVersion}}";const SHELL_PATHS={{shellPaths}};\n');
   assert.equal(spawnSync(process.execPath,[script]).status,0);
-  const before=await readFile(path.join(root,'sample/index.html'),'utf8');
+  const hub = await readFile(path.join(root, 'index.html'), 'utf8');
+  assert.match(hub, /href="\.\/early\/"[\s\S]*2027\. 01\. 02 – 01\. 08[\s\S]*A &amp; B → C[\s\S]*href="\.\/late\/"/);
+  const before=await readFile(path.join(root,'early/index.html'),'utf8');
   await writeFile(source,'<!doctype html>\n<p>Changed source</p>\n');
   const result=spawnSync(process.execPath,[script,'--check'],{encoding:'utf8'});
   assert.notEqual(result.status,0);assert.match(result.stderr,/is stale/);
-  assert.equal(await readFile(path.join(root,'sample/index.html'),'utf8'),before);
+  assert.equal(await readFile(path.join(root,'early/index.html'),'utf8'),before);
 });

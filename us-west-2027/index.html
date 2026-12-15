@@ -1100,6 +1100,31 @@ input:disabled,select:disabled{opacity:.7}
   .theme-toolbar{grid-column:2;grid-row:1;align-self:start;margin:0;gap:0 12px}
   .hero-shell:has(#themeStorageStatus:not([hidden])) .theme-toolbar{grid-column:1/-1;grid-row:1}
   .hero-shell:has(#themeStorageStatus:not([hidden])) .hero-copy{grid-column:1/-1;grid-row:2}
+  .trip-list-link{
+    display:inline-flex;align-items:center;justify-self:start;gap:5px;min-height:32px;
+    color:var(--header-text);font-size:13px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap
+  }
+  .trip-list-link span{font-size:15px}
+  .trip-list-link:hover{text-decoration:underline;text-underline-offset:3px}
+  .trip-list-link:focus-visible{border-radius:4px;outline:2px solid var(--header-kicker);outline-offset:3px}
+  html[data-artifact-type] .trip-list-link{display:none}
+  @media screen{
+    html:not([data-header-art="canyon"],[data-artifact-type]){
+      .trip-list-link{grid-area:1/1}
+      .hero-copy{grid-area:2/1/auto/-1}
+      .hero-shell:has(#themeStorageStatus:not([hidden])){
+        .trip-list-link{grid-row:2}
+        .hero-copy{grid-row:3}
+      }
+    }
+  }
+  @media screen and (max-width:520px){
+    html:not([data-header-art="canyon"],[data-artifact-type]){
+      .hero-copy .title{grid-area:2/1/auto/-1}
+      .hero-shell:has(#themeStorageStatus:not([hidden])) .hero-copy .title{grid-row:3}
+    }
+  }
+  @media print{.trip-list-link{display:none}}
   .trip-progress{display:inline-flex;flex-direction:column;gap:6px;max-width:100%;margin:0;padding:6px 12px;border:1px solid var(--header-meta-line);border-radius:10px;background:var(--header-progress-bg);box-shadow:none;backdrop-filter:none}
   .trip-progress-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-start;gap:4px 8px;margin:0}
   .trip-progress-head strong{color:var(--header-text);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -1458,6 +1483,7 @@ input:disabled,select:disabled{opacity:.7}
         min-height: 132px; padding: 18px var(--hero-gutter);
         background: var(--header-bg) center 46% / cover no-repeat;
       }
+      .hero-top > .trip-list-link { grid-column: 1 / -1; }
       &:not([data-artifact-type]) .hero-top { background-image: var(--header-shade), url("./assets/canyon-sunset.webp"); }
       .hero-copy, .hero-title-row { display: flex; grid-area: auto; align-items: center; gap: 12px; }
       .hero-copy .title { font-size: 32px; line-height: 1.2; letter-spacing: -.035em; font-weight: 770; }
@@ -1525,6 +1551,7 @@ input:disabled,select:disabled{opacity:.7}
     @media screen and (max-width: 810px) {
       header { --hero-gutter: max(18px, env(safe-area-inset-left), env(safe-area-inset-right)); }
       .hero-top { min-height: 158px; padding-right: calc(var(--hero-gutter) + 48px); background-position: center, 61% 50%; }
+      &:not([data-artifact-type]) .hero-top { row-gap: 6px; }
       .hero-title-row { flex-direction: column-reverse; align-items: flex-start; gap: 9px; }
       .hero-copy .title { font-size: 25px; }
       #tripProgressLabel { font-size: 15px; }
@@ -1563,7 +1590,9 @@ input:disabled,select:disabled{opacity:.7}
 </style>
 </head>
 <body class="viewing hydrating">
-<header><div class="hero-shell"><div class="theme-toolbar"><div class="theme-choice"><button id="themeToggle" aria-label="테마" type="button" aria-expanded="false" aria-controls="themeMenu" aria-describedby="themeStorageStatus"><span class="button-icon" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="theme-label">테마</span></button><div id="themeMenu" hidden><fieldset><legend>화면 테마</legend><label><input type="radio" name="themePreference" value="light"><span>밝게</span></label><label><input type="radio" name="themePreference" value="dark"><span>어둡게</span></label><label><input type="radio" name="themePreference" value="system"><span>기기 설정</span></label></fieldset></div></div><p id="themeStorageStatus" role="status" hidden></p></div><div class="hero-top"><div class="hero-copy"><div class="hero-title-row"><h1 class="title">여행 일정</h1><div class="trip-progress" id="tripProgress" data-phase="before"><div class="trip-progress-head"><strong id="tripProgressLabel" aria-describedby="tripProgressMeta">여행 준비 중</strong><span id="tripProgressMeta">일정을 계산하고 있습니다.</span></div><div class="trip-progress-track" aria-label="여행 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" role="progressbar"><i id="tripProgressFill"></i></div></div></div></div><div class="hero-meta"><div class="hero-meta-card hero-meta-dates"><small>TRAVEL DATES</small><strong>여행 기간</strong></div><div class="hero-meta-card"><small>ROUTE</small><strong>여행 경로</strong></div></div></div><div class="world-clocks" aria-label="두 지역 현재 시각"><div class="world-clock"><div class="world-clock-copy"><small>HOME</small><span id="homeDate">날짜 계산 중</span></div><time id="homeClock">--:--</time></div><div class="world-clock"><div class="world-clock-copy"><small>DESTINATION</small><span id="destinationDate">날짜 계산 중</span></div><time id="destinationClock">--:--</time></div><div class="time-gap" id="timeGap">시차 계산 중</div></div></div></header>
+<header><div class="hero-shell"><div class="theme-toolbar"><div class="theme-choice"><button id="themeToggle" aria-label="테마" type="button" aria-expanded="false" aria-controls="themeMenu" aria-describedby="themeStorageStatus"><span class="button-icon" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="theme-label">테마</span></button><div id="themeMenu" hidden><fieldset><legend>화면 테마</legend><label><input type="radio" name="themePreference" value="light"><span>밝게</span></label><label><input type="radio" name="themePreference" value="dark"><span>어둡게</span></label><label><input type="radio" name="themePreference" value="system"><span>기기 설정</span></label></fieldset></div></div><p id="themeStorageStatus" role="status" hidden></p></div><div class="hero-top">
+<a class="trip-list-link" href="../"><span aria-hidden="true">←</span> 여행 목록</a>
+<div class="hero-copy"><div class="hero-title-row"><h1 class="title">여행 일정</h1><div class="trip-progress" id="tripProgress" data-phase="before"><div class="trip-progress-head"><strong id="tripProgressLabel" aria-describedby="tripProgressMeta">여행 준비 중</strong><span id="tripProgressMeta">일정을 계산하고 있습니다.</span></div><div class="trip-progress-track" aria-label="여행 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" role="progressbar"><i id="tripProgressFill"></i></div></div></div></div><div class="hero-meta"><div class="hero-meta-card hero-meta-dates"><small>TRAVEL DATES</small><strong>여행 기간</strong></div><div class="hero-meta-card"><small>ROUTE</small><strong>여행 경로</strong></div></div></div><div class="world-clocks" aria-label="두 지역 현재 시각"><div class="world-clock"><div class="world-clock-copy"><small>HOME</small><span id="homeDate">날짜 계산 중</span></div><time id="homeClock">--:--</time></div><div class="world-clock"><div class="world-clock-copy"><small>DESTINATION</small><span id="destinationDate">날짜 계산 중</span></div><time id="destinationClock">--:--</time></div><div class="time-gap" id="timeGap">시차 계산 중</div></div></div></header>
 <script id="tripThemeControls">document.dispatchEvent(new Event('trip-theme-controls-ready'));</script>
 <nav class="tabs" aria-label="여행 날짜"></nav>
 <nav class="bottom-nav" aria-label="주 메뉴"><div class="sidebar-brand" aria-hidden="true"><div class="sidebar-brand-top"><span class="sidebar-dates">여행 기간</span><span class="sidebar-dday">D-DAY</span></div><strong class="sidebar-title">여행 일정</strong><span class="sidebar-route">여행 경로</span></div><div class="nav-items">

@@ -117,7 +117,9 @@ try {
         window.scrollTo({top:0,behavior:'instant'});
         const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
         const heading=bounds('.hero-copy .title'),theme=bounds('#themeToggle'),clocks=bounds('.world-clocks'),dday=bounds('#tripProgress');
-        return {sameRow:heading.top<theme.bottom&&heading.right<=theme.left,
+        const tripLink=bounds('.trip-list-link');
+        return {sameRow:tripLink.top<theme.bottom&&theme.top<tripLink.bottom&&tripLink.right<=theme.left,
+          listAboveHeading:tripLink.bottom<=heading.top,
           cover:getComputedStyle(document.querySelector('.hero-top')).backgroundImage,
           height:bounds('header').height,
           ddayVisible:dday.width>0&&dday.height>0&&dday.bottom<=bounds('header').bottom+1,
@@ -125,7 +127,8 @@ try {
           clockText:['#homeClock','#destinationClock'].map(selector=>document.querySelector(selector).textContent),
           control:bounds(selector).bottom,nav:bounds('.bottom-nav').top};
       },selector);
-      assert.equal(geometry.sameRow,true,`theme beside heading / ${width}px`);
+      assert.equal(geometry.sameRow,true,`theme beside trip list link / ${width}px`);
+      assert.equal(geometry.listAboveHeading,true,`trip list link above heading / ${width}px`);
       assert.equal(geometry.ddayVisible,true,`header D-Day visible / ${width}px`);
       assert.equal(geometry.clocksBelow,true);
       assert.match(geometry.cover,/canyon-sunset\.webp/);
