@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
+  <title>울루와뚜의 노을</title>
+  <path fill="#fa684d" d="M0 0h120v120H0z"/>
+  <circle cx="42" cy="50" r="25" fill="#ffda76"/>
+  <path fill="#0e877f" d="M0 62H120V120H0Z"/>
+  <path fill="#ffce69" d="M17 62H67L39 67H55L32 72L37 68Z"/>
+  <path fill="#08383b" d="M85 13Q82 22 71 26L80 27Q76 32 65 35L79 36Q74 41 60 45L77 46V52L65 54L68 62L63 69L64 76L120 87V41L92 51V46L108 45Q96 41 90 36L102 35Q91 31 88 27L97 26Q88 22 85 13Z"/>
+  <path fill="#07383d" d="M0 89Q18 84 44 94T120 88V120H0Z"/>
+  <path fill="#fff0c6" d="M0 87C34 71 47 100 79 79Q55 79 56 73Q59 69 76 68Q62 71 63 73C66 77 93 71 103 78C81 78 75 96 48 95C24 95 22 84 0 92Z"/>
+  <path fill="#37b9a1" d="M73 100Q99 83 120 89V103Q105 93 73 100"/>
+</svg>
