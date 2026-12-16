@@ -31,9 +31,9 @@ export const TRIPS = [
     },
     manifest: {
       name: '미국 서부 여행 2027',
-      short_name: '서부여행 2027',
+      short_name: '미국 서부여행 2027',
       description: '라스베이거스와 로스앤젤레스 여행 일정, 준비물, 경비',
-      appleTitle: '서부여행 2027'
+      appleTitle: '미국 서부여행 2027'
     },
     assets: [
       'airbnb.webp',
@@ -59,9 +59,9 @@ export const TRIPS = [
     },
     manifest: {
       name: '발리 여행 2027',
-      short_name: '발리여행 2027',
+      short_name: '발리 1차 신혼여행 2027',
       description: '우붓과 울루와뚜 발리 여행 일정, 준비물, 경비',
-      appleTitle: '발리여행 2027'
+      appleTitle: '발리 1차 신혼여행 2027'
     },
     assets: ['ubud-morning.webp']
   }
