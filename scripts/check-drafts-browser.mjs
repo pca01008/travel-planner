@@ -116,7 +116,8 @@ async function context(scenario, options = {}) {
 }
 async function seed(page) {
   row.content=await page.evaluate(()=>window.__draftTest.captureState());
-  versions=[{id:1,created_at:new Date().toISOString(),note:'Historical version',content:{...structuredClone(row.content),budgetKrw:0}}];
+  const historicalHtml=await page.evaluate(html=>{const t=document.createElement('template');t.innerHTML=html;t.content.querySelector('.day1 .timeline-row h3').textContent='Historical preview title';return t.innerHTML;},row.content.html);
+  versions=[{id:1,created_at:new Date().toISOString(),note:'Historical version',content:{...structuredClone(row.content),html:historicalHtml,budgetKrw:0}}];
   row={...row,content:{...row.content,budgetKrw:987654},revision:2};
   await page.reload();await ready(page);
 }

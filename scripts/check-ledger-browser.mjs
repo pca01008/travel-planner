@@ -450,8 +450,10 @@ try {
       await activate(page.locator('#expenseEditSave'));
       assert.equal((await saved())[3].amountUsd,null);assert.equal((await saved())[3].appliedExchangeRate,null);
       // Actual validation must preserve the string and focus the invalid field.
+      await ensureExpenseEntryOpen(page, mobile);
       for(const [value,hint] of [['0','0보다'],['1.1','원 단위'],['1e3','올바른'],['1,00','올바른'],['9007199254740992','범위']]){
         await page.locator('#expenseName').fill('검증');await krw.fill(value);await activate(page.locator('#addExpense'));
+        assert.equal(await page.locator('#expenseName').isVisible(),true,'Invalid submit keeps entry open');
         assert.equal((await saved()).length,4);assert.equal(await krw.inputValue(),value);
         assert.match(await text('#expenseKrwHint'),new RegExp(hint));assert.equal(await krw.getAttribute('aria-invalid'),'true');
         assert.equal(await page.evaluate(()=>document.activeElement.id),'expenseKrw');
