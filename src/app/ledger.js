@@ -316,9 +316,10 @@ $('#expenseEditCancel').onclick=()=>{$('#expenseDialog').hidden=true;editingExpe
 $('#expenseEditSave').onclick=saveExpenseChanges;
 $('#expenseDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input')){event.preventDefault();saveExpenseChanges();}});
 document.addEventListener('keydown',event=>{if(isOperationBusy()||event.key!=='Enter'||event.isComposing)return;if(event.target.closest?.('.add-expense')&&event.target.matches('input')){event.preventDefault();addExpense();}});
-document.addEventListener('click',event=>{if(isOperationBusy())return;
+document.addEventListener('click',event=>{
 const entryToggle=event.target.closest('[data-toggle-expense-entry]');if(entryToggle){if(entryToggle.classList.contains('expense-entry-collapse'))setExpenseEntryOpen(false);else setExpenseEntryOpen(!expenseEntryExpanded,{focus:true});return;}
 const repeatToggle=event.target.closest('[data-toggle-expense-repeat]');if(repeatToggle){expenseRepeatEntry=!expenseRepeatEntry;repeatToggle.setAttribute('aria-checked',String(expenseRepeatEntry));return;}
+if(isOperationBusy())return;
 const autoKrwBtn=event.target.closest('[data-auto-krw]');if(autoKrwBtn){enableAutoKrw(autoKrwBtn.dataset.autoKrw==='edit');return;}
 if(event.target.closest('#addExpense')){addExpense();return;}
 if(event.target.closest('#expenseCsvExport')){exportExpensesCsv();return;}
