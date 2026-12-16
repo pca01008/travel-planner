@@ -1,0 +1,78 @@
+name: Sync trip snapshots
+
+on:
+  schedule:
+    # Daily at 04:00 Asia/Seoul (19:00 UTC).
+    # scripts/sync-trip-snapshots.mjs applies the per-trip cadence:
+    # weekly on Sunday by default, daily from 14 days before trip start through 1 day after trip end.
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+    inputs:
+      respect_schedule:
+        description: Only check trips due under the weekly / pre-trip daily schedule
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-trip-snapshots
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.SNAPSHOT_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Fetch latest published trip snapshots
+        env:
+          RESPECT_SCHEDULE: ${{ github.event_name == 'schedule' || inputs.respect_schedule }}
+        run: |
+          if [ "$RESPECT_SCHEDULE" = "true" ]; then
+            node scripts/sync-trip-snapshots.mjs --respect-schedule
+          else
+            node scripts/sync-trip-snapshots.mjs
+          fi
+      - name: Check for snapshot changes
+        id: changes
+        run: |
+          if [ -n "$(git status --porcelain -- 'src/trips/*/snapshot.json' '*/trip-config.js')" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify updated build and tests
+        if: steps.changes.outputs.changed == 'true'
+        run: npm test
+      - name: Open or update snapshot sync PR
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SNAPSHOT_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="chore/sync-trip-snapshots"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -- 'src/trips/*/snapshot.json' '*/trip-config.js'
+          git commit -m "chore: sync local trip snapshots"
+          git fetch origin "$BRANCH" || true
+          git push --force-with-lease origin "$BRANCH"
+
+          EXISTING_PR=$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          BODY="Automated sync of published Supabase trip documents into bundled local snapshots (\`src/trips/<slug>/snapshot.json\` and rebuilt \`<slug>/trip-config.js\`)."
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "chore: sync local trip snapshots" --body "$BODY"
+          else
+            gh pr create --base main --head "$BRANCH" --title "chore: sync local trip snapshots" --body "$BODY"
+          fi

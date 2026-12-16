@@ -25,6 +25,7 @@ const sdk = await readFile(new URL('node_modules/@supabase/supabase-js/dist/umd/
 const localIntegrity = 'sha384-' + createHash('sha384').update(sdk).digest('base64');
 const mime = { html: 'text/html', js: 'text/javascript', webmanifest: 'application/manifest+json', png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' };
 let published = null;
+let bundledSnapshot = null;
 let disconnected = false;
 const server = createServer(async (req, res) => {
   if (disconnected) { req.socket.destroy(); return; }
@@ -47,7 +48,7 @@ const server = createServer(async (req, res) => {
     if (relative === 'index.html' || relative === 'sw.js') body = Buffer.from(body.toString()
       .replaceAll(sdkURL, `http://127.0.0.1:${server.address().port}/fixture-supabase.js`)
       .replaceAll(sdkIntegrity, localIntegrity));
-    if (relative === 'trip-config.js') body = Buffer.from(body + `\nwindow.TRIP_CONFIG.supabase={url:'http://127.0.0.1:${server.address().port}',publishableKey:'sb_publishable_test'};`);
+    if (relative === 'trip-config.js') body = Buffer.from(body + `\nwindow.TRIP_CONFIG.supabase={url:'http://127.0.0.1:${server.address().port}',publishableKey:'sb_publishable_test'};` + (bundledSnapshot ? `\nwindow.TRIP_PUBLISHED_SNAPSHOT=${JSON.stringify(bundledSnapshot)};` : ''));
     res.writeHead(200, { 'Content-Type': mime[relative.split('.').at(-1)], 'Cache-Control': 'no-cache' });
     res.end(body);
   } catch { res.writeHead(404); res.end(); }
@@ -110,6 +111,7 @@ try {
     await page.reload();
     await page.waitForFunction(() => !document.body.classList.contains('hydrating'));
     assert.match(await page.locator('main').textContent(), /PWA 저장본 검증/);
+    await page.waitForFunction(() => /오프라인 캐시 표시/.test(document.querySelector('#status')?.textContent || ''));
     assert.match(await page.locator('#status').textContent(), /오프라인 캐시 표시/);
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', 'Offline restart restores theme');
     await selectTheme(page, 'light');
@@ -154,6 +156,41 @@ try {
     console.log(`${basePath}: installability, mobile tabs, offline reload, theme persistence, missing SDK, online refresh passed`);
     await diagnostics.close(context);
   }
+
+  diagnostics.scenario('bundled snapshot fallback on fresh offline context');
+  bundledSnapshot = {
+    tripId: 'browser-fixture',
+    schemaVersion: 6,
+    revision: 55,
+    updatedAt: '2026-12-16T09:00:00Z',
+    syncedAt: '2026-12-16T10:00:00Z',
+    content: {
+      schemaVersion: 6,
+      html: published.content.html.replace('PWA 최신본 검증', '번들 스냅샷 검증'),
+      expenses: [{ id: 'snap-exp-1', name: '번들 지출', amountKrw: 15000, amountUsd: null, amountSource: 'krw', appliedExchangeRate: null, date: '2027-01-21', categoryId: 'food' }],
+      checks: [true]
+    }
+  };
+  const snapContext = await diagnostics.context(browser, { viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2 });
+  await snapContext.route('**/*', route => {
+    const url = route.request().url();
+    if (!url.startsWith(`http://127.0.0.1:${server.address().port}/`)) return route.abort();
+    if (url.includes('/rest/v1/trip_documents')) return route.abort();
+    return route.continue();
+  });
+  const snapPage = await snapContext.newPage(), snapErrors = [];
+  snapPage.setDefaultTimeout(10000);
+  snapPage.on('pageerror', error => { snapErrors.push(error.message); console.error('Browser error:', error.message); });
+  await snapPage.goto(`http://127.0.0.1:${server.address().port}/trip/`);
+  await snapPage.waitForFunction(() => !document.body.classList.contains('hydrating'));
+  assert.match(await snapPage.locator('main').textContent(), /번들 스냅샷 검증/);
+  await snapPage.waitForFunction(() => /로컬 저장본 표시/.test(document.querySelector('#status')?.textContent || ''));
+  await selectTripTab(snapPage, 'money');
+  assert.match(await snapPage.locator('#expenses').textContent(), /번들 지출/);
+  assert.deepEqual(snapErrors, []);
+  console.log('/trip/: bundled local snapshot fallback (itinerary + ledger) passed');
+  await diagnostics.close(snapContext);
+  bundledSnapshot = null;
 } catch (error) {
   await diagnostics.fail(error);
   throw error;

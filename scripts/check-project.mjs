@@ -25,15 +25,15 @@ function isValidHttpsUrl(value) {
   }
 }
 
-function loadConfig(source, filename) {
+function loadConfigModule(source, filename) {
   const context = { window: {} };
   vm.createContext(context);
   vm.runInContext(source, context, { filename });
   assert.ok(context.window.TRIP_CONFIG, `${filename}: TRIP_CONFIG가 없습니다.`);
-  return context.window.TRIP_CONFIG;
+  return { config: context.window.TRIP_CONFIG, snapshot: context.window.TRIP_PUBLISHED_SNAPSHOT ?? null };
 }
 
-const template = loadConfig(templateSource, 'trip-config.template.js');
+const { config: template } = loadConfigModule(templateSource, 'trip-config.template.js');
 assert.equal(template.schemaVersion, 7, 'New trips must use currency-aware schema 7.');
 vm.runInNewContext(currencySource + '\ncreateCurrencyPolicy(CONFIG);', { CONFIG: template }, { filename: 'src/app/currency.js' });
 
@@ -60,8 +60,18 @@ for (const trip of TRIPS) {
     read(`${trip.slug}/manifest.webmanifest`)
   ]);
 
-  const config = loadConfig(configSource, `${trip.slug}/trip-config.js`);
+  const { config, snapshot } = loadConfigModule(configSource, `${trip.slug}/trip-config.js`);
   vm.runInNewContext(currencySource + '\ncreateCurrencyPolicy(CONFIG);', { CONFIG: config }, { filename: 'src/app/currency.js' });
+  if (snapshot) {
+    assert.equal(snapshot.tripId, trip.tripId, `${trip.slug}: 번들 스냅샷 tripId가 일치하지 않습니다.`);
+    assert.ok(Number.isInteger(snapshot.revision) && snapshot.revision >= 0, `${trip.slug}: 번들 스냅샷 revision이 올바르지 않습니다.`);
+    assert.ok(typeof snapshot.content?.html === 'string' && snapshot.content.html.trim().length > 0, `${trip.slug}: 번들 스냅샷 본문이 비어 있습니다.`);
+    const snapSchema = Number(snapshot.content.schemaVersion ?? 0);
+    assert.ok(Number.isInteger(snapSchema) && snapSchema >= 0 && snapSchema <= config.schemaVersion, `${trip.slug}: 번들 스냅샷 스키마가 지원 범위를 벗어났습니다.`);
+    if (config.schemaVersion === 7) {
+      assert.deepEqual(snapshot.content.currencyCodes, config.ledger.currencies, `${trip.slug}: 스키마 7 번들 스냅샷 통화 쌍이 일치하지 않습니다.`);
+    }
+  }
 
   const appMatch = html.match(/<script id="tripAppV4">([\s\S]*?)<\/script>/);
   assert.ok(appMatch, `${trip.slug}/index.html: tripAppV4 스크립트를 찾지 못했습니다.`);
