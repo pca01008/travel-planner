@@ -369,12 +369,12 @@ try {
       assert.equal(await page.locator('.version-item strong').first().textContent(), 'Enter 버전 메모');
       assert.equal(await aiNotes.count(), 1);
       // V7: Date group headings and expandable exact timestamp/byte details.
-      assert.ok(await page.locator('.version-date-heading').count() >= 1);
+      assert.ok(await page.locator('.version-date-group').count() >= 1);
       const firstDetail = page.locator('.version-item .version-detail').first();
       assert.equal(await firstDetail.evaluate(el => el.open), false);
       await firstDetail.locator('summary').click();
       assert.equal(await firstDetail.evaluate(el => el.open), true);
-      assert.match(await firstDetail.locator('.version-detail-body').textContent(), /KB|B/);
+      assert.match(await firstDetail.locator('small').textContent(), /KB|B/);
       // V3: Independent per-group 80-item expansion preserves <ul><li> semantics and sibling groups.
       const largeState = await page.evaluate(base => {
         const template = document.createElement('template');
@@ -406,8 +406,8 @@ try {
       assert.equal(await diffGroups.count(), 2, 'V3 renders separate collapsible groups for PREP and ledger');
       assert.equal(await diffGroups.nth(0).locator('ul > li').count(), 80);
       assert.equal(await diffGroups.nth(1).locator('ul > li').count(), 80);
-      assert.match(await diffGroups.nth(0).locator('.diff-group-more').textContent(), /4건 더보기/);
-      await diffGroups.nth(0).locator('.diff-group-more').click();
+      assert.match(await diffGroups.nth(0).locator('.diff-more-btn').textContent(), /4건 더보기/);
+      await diffGroups.nth(0).locator('.diff-more-btn').click();
       assert.equal(await diffGroups.nth(0).locator('ul > li').count(), 84, 'Expanding group 1 reveals all 84 items');
       assert.equal(await diffGroups.nth(1).locator('ul > li').count(), 80, 'Expanding group 1 leaves group 2 limit untouched');
       await page.locator('#versionCompareClose').click();

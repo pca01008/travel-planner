@@ -370,6 +370,19 @@ try {
     const summaryText=await duePage.locator('.checklist-summary-counts').innerText();
     assert.match(summaryText,/지남\s+1/);assert.match(summaryText,/임박\s+1/);assert.match(summaryText,/여유\s+1/);
     const beforeSortOrder=await duePage.evaluate(()=>window.__prepTest.checklistItems(window.__prepTest.captureState()).map(item=>item.id));
+    await duePage.locator('.checklist-sort-btn').click();
+    assert.equal(await duePage.locator('.checklist-sort-btn').getAttribute('aria-pressed'),'true');
+    assert.equal(await duePage.locator('.prepday .check-group-label').count(),0,'Group dividers hide while sorted by deadline');
+    assert.equal(await duePage.evaluate(()=>window.__prepTest.isDirty()),false,'Temporary due sort does not dirty the document');
+    const visualOrders=await duePage.locator('.prepday .checklist label').evaluateAll(labels=>labels.slice(0,4).map(l=>Number(l.style.order)));
+    assert.ok(visualOrders[2]<visualOrders[1]&&visualOrders[1]<visualOrders[0]&&visualOrders[0]<visualOrders[3],'Overdue < soon < ok < tbd in temporary due sort');
+    assert.deepEqual(await duePage.evaluate(()=>window.__prepTest.checklistItems(window.__prepTest.captureState()).map(item=>item.id)),beforeSortOrder,'Saved order remains intact while temporarily sorted');
+    await duePage.screenshot({path:path.join(output,'desktop-deadlines-sorted.png'),fullPage:true});
+    await duePage.setViewportSize({width:390,height:844});
+    await duePage.screenshot({path:path.join(output,'mobile-deadlines-sorted.png'),fullPage:true});
+    await duePage.setViewportSize({width:1440,height:900});
+    await duePage.locator('.checklist-sort-btn').click();
+    assert.equal(await duePage.locator('.checklist-sort-btn').getAttribute('aria-pressed'),'false');
     // U5: Interactive status filter chips filter without mutating saved order or dirty state.
     const filterButtons=duePage.locator('.checklist-summary-counts [data-check-filter]');
     assert.equal(await filterButtons.count(),6,'U5 renders 6 interactive status filter chips');
@@ -387,29 +400,16 @@ try {
     assert.equal(await duePage.locator('.prepday .checklist label:not([data-filter-hidden="true"])').count(),0);
     assert.equal(await duePage.locator('.checklist-filter-empty').isVisible(),true);
     assert.equal(await duePage.evaluate(()=>document.activeElement?.dataset?.checkFilter||''),'overdue','Focus stays on active filter button when last filtered item leaves view');
-    // Done filter now shows the completed item; unchecking restores original state for sort assertions below.
+    // Done filter now shows the completed item; unchecking moves it to top of incomplete group.
     await duePage.locator('[data-check-filter="done"]').click();
     assert.equal(await duePage.locator('.prepday .checklist label:not([data-filter-hidden="true"])').count(),1);
     await duePage.locator('.prepday .checklist label:not([data-filter-hidden="true"]) input').first().click();
     await duePage.waitForFunction(()=>window.__prepTest.pending()===0);
     await duePage.locator('[data-check-filter="all"]').click();
     assert.equal(await duePage.locator('.prepday .checklist label[data-filter-hidden="true"]').count(),0);
-    await duePage.locator('.checklist-sort-btn').click();
-    assert.equal(await duePage.locator('.checklist-sort-btn').getAttribute('aria-pressed'),'true');
-    assert.equal(await duePage.locator('.prepday .check-group-label').count(),0,'Group dividers hide while sorted by deadline');
-    assert.equal(await duePage.evaluate(()=>window.__prepTest.isDirty()),false,'Temporary due sort does not dirty the document');
-    const visualOrders=await duePage.locator('.prepday .checklist label').evaluateAll(labels=>labels.slice(0,4).map(l=>Number(l.style.order)));
-    assert.ok(visualOrders[2]<visualOrders[1]&&visualOrders[1]<visualOrders[0]&&visualOrders[0]<visualOrders[3],'Overdue < soon < ok < tbd in temporary due sort');
-    assert.deepEqual(await duePage.evaluate(()=>window.__prepTest.checklistItems(window.__prepTest.captureState()).map(item=>item.id)),beforeSortOrder,'Saved order remains intact while temporarily sorted');
-    await duePage.screenshot({path:path.join(output,'desktop-deadlines-sorted.png'),fullPage:true});
-    await duePage.setViewportSize({width:390,height:844});
-    await duePage.screenshot({path:path.join(output,'mobile-deadlines-sorted.png'),fullPage:true});
-    await duePage.setViewportSize({width:1440,height:900});
-    await duePage.locator('.checklist-sort-btn').click();
-    assert.equal(await duePage.locator('.checklist-sort-btn').getAttribute('aria-pressed'),'false');
-    await duePage.locator('#editBtn').click();await duePage.locator('[data-check-action="clear-due"]').nth(2).click();
+    await duePage.locator('#editBtn').click();await duePage.locator('[data-check-action="clear-due"]').nth(0).click();
     await duePage.locator('#checklistSave').click();await duePage.locator('#checklistDialog').waitFor({state:'hidden'});
-    assert.equal(await duePage.locator('.prepday .checklist label').nth(2).getAttribute('data-due-status'),'tbd');
+    assert.equal(await duePage.locator('.prepday .checklist label').nth(0).getAttribute('data-due-status'),'tbd');
     await diagnostics.close(dueContext);
     console.log('Deadlines: status colors, summary counts, temporary due sort and clear-to-TBD passed.');
   }

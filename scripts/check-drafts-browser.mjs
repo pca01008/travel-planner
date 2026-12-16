@@ -122,7 +122,7 @@ async function seed(page) {
 }
 async function preview(page) {
   await clickToolAction(page, '#versionsBtn');
-  await page.locator('.version-item').getByRole('button',{name:'미리보기',exact:true}).click();
+  await page.locator('.version-item [data-version-action^="preview:"]').first().click();
   await page.waitForFunction(()=>document.body.classList.contains('previewing'));
 }
 async function enterExpense(page,name='New expense') {
@@ -453,7 +453,7 @@ try {
       assert.equal(await page.evaluate(()=>window.__draftTest.isDirty()),false);
       await page.evaluate(()=>window.__draftTest.flushDraftPersistence());assert.equal(await stored(page),null);
       await clickToolAction(page, '#versionsBtn');
-      await page.locator('.version-item').getByRole('button',{name:'비교',exact:true}).click();
+      await page.locator('.version-item [data-version-action^="compare:"]').first().click();
       await page.locator('#versionCompareRestore').click();
       await page.getByRole('button',{name:'취소',exact:true}).click();
       assert.equal(row.content.budgetKrw,987654);assert.equal(saveCalls,0);

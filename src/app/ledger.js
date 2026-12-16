@@ -156,7 +156,8 @@ function configureCurrencyLabels(){
         const money=drawExpenseInput(false,true),name=$('#expenseName').value.trim();if(!money||!name)return;
         expenses.push({id:uid('expense'),name,date:$('#expenseDate').value||todayLocal(),categoryId:$('#expenseCategory').value||'misc',...money});
         $('#expenseName').value='';expenseInput=emptyExpenseInput();
-        const keepOpen=expenseRepeatEntry;
+        const narrow=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia('(max-width:767px)').matches;
+        const keepOpen=!narrow||expenseRepeatEntry;
         expenseEntryExpanded=keepOpen;
         renderLedger();finishMutation();
         queueMicrotask(()=>{

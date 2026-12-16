@@ -130,11 +130,12 @@ try {
     assert.equal(await u8Page.locator('[data-tt-range="1"]').getAttribute('aria-pressed'),'true','U8 tracks narrow breakpoint even before first timetable open');
     assert.equal(await u8Page.locator('#timetableStart').inputValue(),'2');
     await u8Page.setViewportSize({width:700,height:844});
-    assert.equal(await u8Page.locator('[data-tt-range="all"]').getAttribute('aria-pressed'),'true','U8 switches to overview when widened before explicit range choice');
+    await u8Page.waitForFunction(()=>document.querySelector('[data-tt-range="all"]')?.getAttribute('aria-pressed')==='true');
     assert.equal(await u8Page.locator('#timetableStart').inputValue(),'2','U8 preserves timetableStart across resize');
     await u8Page.locator('[data-tt-range="1"]').click();
     await u8Page.setViewportSize({width:500,height:844});
     await u8Page.setViewportSize({width:700,height:844});
+    await u8Page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     assert.equal(await u8Page.locator('[data-tt-range="1"]').getAttribute('aria-pressed'),'true','U8 stops overriding range after explicit user choice');
     await u8Page.close();
   }
