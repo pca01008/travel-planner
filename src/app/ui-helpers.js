@@ -35,4 +35,37 @@ function showDraftStorageWarning(kind='') {
   }
 function fingerprint(state){return JSON.stringify(normalizeState(state||{}));}
 
-function renderDiff(summary,list,groups,message=''){const count=groups.reduce((sum,group)=>sum+group.items.length,0);summary.textContent=message||(count?count+'개 변경 사항이 있습니다.':'변경 사항이 없습니다.');list.innerHTML=groups.length?groups.map(group=>'<div class="diff-group"><strong>'+escapeHtml(group.title)+'</strong><ul>'+group.items.slice(0,80).map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></div>').join(''):'<div class="diff-empty">변경 사항이 없습니다.</div>';return count;}
+const DIFF_INITIAL_LIMIT = 80;
+function renderDiff(summary,list,groups,message='',{initialLimit=DIFF_INITIAL_LIMIT}={}){
+  const count=groups.reduce((sum,group)=>sum+group.items.length,0);
+  summary.textContent=message||(count?count+'개 변경 사항이 있습니다.':'변경 사항이 없습니다.');
+  if(!groups.length){list.innerHTML='<div class="diff-empty">변경 사항이 없습니다.</div>';return 0;}
+  const limits=groups.map(group=>Math.min(group.items.length,Math.max(1,Number(initialLimit)||DIFF_INITIAL_LIMIT)));
+  const openState=groups.map(()=>true);
+  function draw(focusInfo=null){
+    list.innerHTML=groups.map((group,index)=>{
+      const total=group.items.length,visible=Math.min(total,limits[index]),remaining=total-visible;
+      return '<details class="diff-group" data-diff-group="'+index+'"'+(openState[index]?' open':'')+'>'
+        +'<summary><strong>'+escapeHtml(group.title)+'</strong><span class="diff-count">'+visible+' / '+total+'건</span></summary>'
+        +'<ul>'+group.items.slice(0,visible).map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul>'
+        +(remaining>0?'<button type="button" class="diff-more-btn" data-diff-more="'+index+'">나머지 '+remaining+'건 더보기</button>':'')
+        +'</details>';
+    }).join('');
+    list.querySelectorAll('details.diff-group').forEach(details=>{
+      details.addEventListener('toggle',()=>{openState[Number(details.dataset.diffGroup)]=details.open;});
+    });
+    list.querySelectorAll('[data-diff-more]').forEach(button=>{
+      button.onclick=()=>{
+        const index=Number(button.dataset.diffMore),previousVisible=limits[index];
+        limits[index]=groups[index].items.length;
+        draw({groupIndex:index,itemIndex:previousVisible});
+      };
+    });
+    if(focusInfo){
+      const item=list.querySelector('details[data-diff-group="'+focusInfo.groupIndex+'"] li:nth-child('+(focusInfo.itemIndex+1)+')');
+      if(item){item.tabIndex=-1;item.focus({preventScroll:true});}
+    }
+  }
+  draw();
+  return count;
+}

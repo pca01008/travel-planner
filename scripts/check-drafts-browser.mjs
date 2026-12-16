@@ -1,5 +1,5 @@
 import { injectBrowserFixture } from './browser-fixtures.mjs';
-import { selectTripTab, clickToolAction, ensureExpenseEntryOpen } from './browser-fixtures.mjs';
+import { selectTripTab, clickToolAction, ensureExpenseEntryOpen, ensureScheduleMoreOpen } from './browser-fixtures.mjs';
 // Regression checks against the real app with a local revision-checked API.
 // All external requests are blocked; production data is never read or changed.
 import assert from 'node:assert/strict';
@@ -192,6 +192,7 @@ try {
     await redo.click();
     assert.equal(await row.count(),0);
     await undo.click();
+    await ensureScheduleMoreOpen(row);
     await row.locator('[data-media="warning"]').click();
     const warning=row.getByRole('textbox',{name:'주의사항',exact:true});
     await warning.fill('Latest caution before deletion');
@@ -452,25 +453,21 @@ try {
       assert.equal(await page.evaluate(()=>window.__draftTest.isDirty()),false);
       await page.evaluate(()=>window.__draftTest.flushDraftPersistence());assert.equal(await stored(page),null);
       await clickToolAction(page, '#versionsBtn');
-      await page.locator('.version-item').getByRole('button',{name:'비교·복원',exact:true}).click();
+      await page.locator('.version-item').getByRole('button',{name:'비교',exact:true}).click();
       await page.locator('#versionCompareRestore').click();
       await page.getByRole('button',{name:'취소',exact:true}).click();
       assert.equal(row.content.budgetKrw,987654);assert.equal(saveCalls,0);
-      // Switching to the latest remote revision on restore conflict closes both version dialogs.
+      // A newer remote revision after opening compare refreshes comparison and keeps preview open until re-confirmed.
       row={...row,content:{...row.content,budgetKrw:555555},revision:3};
       await page.locator('#versionCompareRestore').click();
-      await page.locator('#noticeDialog').getByRole('button',{name:'복원',exact:true}).click();
-      await page.locator('#noticeDialog').getByRole('button',{name:'최신본으로 전환',exact:true}).click();
-      await page.waitForFunction(()=>document.querySelector('#versionCompareDialog').hidden&&document.querySelector('#versionDialog').hidden&&!document.querySelector('main').inert);
-      assert.equal(await page.evaluate(()=>window.__draftTest.revision()),3);
-      assert.equal(await page.evaluate(()=>window.__draftTest.base().budgetKrw),555555);
-      await preview(page);
-      await clickToolAction(page, '#versionsBtn');
-      await page.locator('.version-item').getByRole('button',{name:'비교·복원',exact:true}).click();
+      await page.locator('#noticeDialog').getByRole('button',{name:'복원하고 공개',exact:true}).click();
+      await page.waitForFunction(()=>!document.querySelector('#versionCompareDialog').hidden&&document.querySelector('#status').textContent.includes('다시 비교'));
+      assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('previewing')),true);
+      assert.equal(row.content.budgetKrw,555555);assert.equal(row.revision,3);assert.equal(saveCalls,0);
       await page.locator('#versionCompareRestore').click();
-      await page.locator('#noticeDialog').getByRole('button',{name:'복원',exact:true}).click();
-      await page.waitForFunction(()=>!document.body.classList.contains('previewing')&&!window.__draftTest.busy());
-      assert.equal(row.content.budgetKrw,0);assert.equal(row.revision,4);assert.equal(saveCalls,2);
+      await page.locator('#noticeDialog').getByRole('button',{name:'복원하고 공개',exact:true}).click();
+      await page.waitForFunction(()=>!document.body.classList.contains('previewing')&&!window.__draftTest.busy()&&document.querySelector('#versionCompareDialog').hidden&&document.querySelector('#versionDialog').hidden&&!document.querySelector('main').inert);
+      assert.equal(row.content.budgetKrw,0);assert.equal(row.revision,4);assert.equal(saveCalls,1);
       assert.equal(await stored(page),null);
       await diagnostics.close(ctx);console.log(`Preview (${mobile?'mobile':'desktop'}): clean view and explicit restore confirmation passed.`);
     }
@@ -629,6 +626,7 @@ try {
       await enterExpense(page,'First saved expense');saveMode='delayed';
       await page.evaluate(()=>{window.__saveResult=undefined;window.__draftTest.saveAndFinish().then(result=>window.__saveResult=Boolean(result));});
       await page.waitForFunction(()=>window.__draftTest.busy());
+      await ensureExpenseEntryOpen(page);
       await page.locator('#expenseName').fill('During save');await page.locator('#expenseUsd').fill('25');
       await page.locator('#expenseDate').fill('2027-03-15');
       await page.locator('#expenseCategory').selectOption('misc');

@@ -1,7 +1,7 @@
 /** Single owner of publication, preview, dirty and undo transitions. */
 function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>400}) {
   let lastSavedState=null, publishedRevision=0, publishedUpdatedAt='', hasPublishedSnapshot=false;
-  let pendingRemoteState=null, draftBaselineUnknown=false, previewReturnState=null;
+  let pendingRemoteState=null, draftBaselineUnknown=false, previewReturnState=null, previewVersionId=null;
   let pendingDraft=false, documentWriteBlock='', history=[], historyIndex=-1, historyTimer=null;
 
   let baselineFingerprint,historyFingerprint;
@@ -12,7 +12,7 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   function snapshot() {
     return Object.freeze({lastSavedState:clone(lastSavedState),publishedRevision,publishedUpdatedAt,
       pendingRemoteState:clone(pendingRemoteState),draftBaselineUnknown,previewReturnState:clone(previewReturnState),
-      ...flags()});
+      previewVersionId,...flags()});
   }
   function establishBaseline(state){lastSavedState=clone(state);baselineFingerprint=undefined;}
   function acceptPublished(row,state){
@@ -48,8 +48,8 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
     return workingFingerprint!==baselineFingerprint;
   }
   function updateDirty(current,currentFingerprint){const wasDirty=pendingDraft;pendingDraft=dirty(current,currentFingerprint);return {wasDirty,pendingDraft};}
-  function enterPreview(current){if(!previewReturnState)previewReturnState=clone(current);}
-  function leavePreview(){const state=previewReturnState;previewReturnState=null;return clone(state);}
+  function enterPreview(current,versionId=null){if(!previewReturnState)previewReturnState=clone(current);if(versionId!==undefined)previewVersionId=versionId;}
+  function leavePreview(){const state=previewReturnState;previewReturnState=null;previewVersionId=null;return clone(state);}
   function blockWrites(message){documentWriteBlock=message;}
 
   // PREP may adopt only its own changes while unrelated edits keep their old revision.

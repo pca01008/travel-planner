@@ -109,7 +109,7 @@ export async function publishItinerary({ event, readPublished, openWriter, attem
       let saved;
       retainAttempt = true;
       try {
-        saved = await writer.save(prepared.content, document.revision, note);
+        saved = await writer.save(prepared.content, document.revision, note, { source: 'ai', areas: { schedule: 1 } });
       } catch (error) {
         if (rejectedBeforeSave(error)) {
           retainAttempt = false;

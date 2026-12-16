@@ -195,9 +195,9 @@ The registry's `headerArt` enables `src/styles/landscape-header.css` for US West
 
 One `.bottom-nav` outside `main` selects existing day radios without duplicating itinerary DOM. `lastScheduleDay` remembers only this run's itinerary date and does not override initial-screen logic. `timetableActive` preserves view choice; PREP/ledger hide the timetable, dates, and view controls. Clock/shared-state refreshes do not reset navigation. `applyStatePreservingInputs` retains unadded expense input and auto-expands the mobile collapsible entry form when unsubmitted input exists.
 
-The final `@layer refinement` CSS layer defines the slim header (retaining prominent D-day status), 12px+ type floor, mobile bottom-sheet dialogs, consolidated `#toolsToggle`/`#toolsMenu` popover, fixed navigation/safe-area spacing, ledger controls, and theme menu. All `refinement.css` rules stay inside `@layer refinement`. The same `.bottom-nav` becomes a 232px left sidebar at screen widths of 1024px or more (with `.sidebar-brand`, live `.nav-badge` counts, and `.sidebar-footer`); body padding reserves its space. Smaller screens keep bottom navigation. Print and read-only exports reserve no navigation space. Expense entry starts collapsed on mobile (`< 768px`), uses two columns at 1100px or below and three on wider screens, retaining navy/coral and theme tokens. Transient presentation nodes (`.prep-progress`, `.check-group-label`, `.schedule-kind-badge`, `.day-add-row-btn`) are included in `TRANSIENT_MARKUP_SELECTOR` so saved `schemaVersion 6` snapshots remain byte-compatible.
+The final `@layer refinement` CSS layer defines the slim header (retaining prominent D-day status), 12px+ type floor, mobile bottom-sheet dialogs, consolidated `#toolsToggle`/`#toolsMenu` popover, fixed navigation/safe-area spacing, ledger controls, and theme menu. All `refinement.css` rules stay inside `@layer refinement`. A `ResizeObserver` in `navigation.js` measures visible sticky bar heights (`.tabs`, `.editor-bar`, `#previewBanner`) into `--tabs-height`, `--editor-bar-height`, `--preview-banner-height`, and `--sticky-top-offset` (`scroll-padding-top`) while keeping `.day-radio`, `.tabs`, `.editor-bar`, and `#previewBanner` as direct `body` children. The same `.bottom-nav` becomes a 232px left sidebar at screen widths of 1024px or more (with `.sidebar-brand`, live `.nav-badge` counts, `.sidebar-pending` unsaved indicator, and `.sidebar-footer`); body padding reserves its space. Smaller screens keep bottom navigation. Print and read-only exports reserve no navigation space. Expense entry starts collapsed on mobile (`< 768px`), collapses after Add unless the transient `role="switch"` (`계속 입력`) toggle is active, uses two columns at 1100px or below and three on wider screens, retaining navy/coral and theme tokens. Transient presentation nodes (`.prep-progress`, `.check-group-label`, `.checklist-filter-empty`, `.schedule-kind-badge`, `.schedule-more`, `.day-add-row-btn`, `.expense-repeat-row`) are included in `TRANSIENT_MARKUP_SELECTOR` so saved `schemaVersion 6`/`7` snapshots remain canonical; checkbox capture/apply/export queries scope strictly to `.prepday .checklist input[type="checkbox"]`.
 
-`#toolsToggle` / `#toolsMenu` follows the same accessible popover pattern as `#themeToggle` / `#themeMenu` (Esc, outside click, focusout closing); `dialogs.js` falls back to `#toolsToggle` when closing a dialog launched from inside `#toolsMenu`.
+`#toolsToggle` / `#toolsMenu` follows the same accessible popover pattern as `#themeToggle` / `#themeMenu` (Esc, outside click, focusout closing); `#versionsBtn` sits directly on `.editor-bar`. `dialogs.js` falls back to `#toolsToggle` when closing a dialog launched from inside `#toolsMenu` and to `.schedule-more > summary` if a schedule-card disclosure closed before dialog dismissal.
 
 Independent `tripThemeBootstrap` synchronizes `aria-expanded`, native radios, and effective-brightness icon. Selection/Esc restores button focus; outside click/focusin does not steal it. Storage-failure messages remain outside the menu. Theme is not part of state/drafts/versions.
 
@@ -241,7 +241,7 @@ View-mode checks call `requireEditor('checklist')`; canceled authentication rest
 
 `commitChecklistPatch` verifies ambiguous writes with one bounded public read: checkboxes match stable ID/value; list edits match ordered IDs/text/importance/due date, allowing subsequent completion changes. Verified snapshots retain newer remote content and completion flags. Unverified outcomes retain confirmed local state/list inputs with an uncertain-result message, never automatically resending. Explicit retries skip an unchanged patch. Unrelated drafts/history remain private; differing remote content stays pending under the existing conflict baseline.
 
-Checklist items optionally persist `data-check-due="YYYY-MM-DD"` on `.prepday .checklist label` (omitted when unset; validated to real calendar dates in `sanitizeMarkup()`). `refreshChecklistDeadlines()` renders transient `.prep-progress`, `.check-group-label` (default order only), `.checklist-summary-bar` counts (`지남`, `임박`, `여유`, `미정`, `완료`), `.check-due` badges, `data-due-status` (`overdue`, `soon` within 7 days in `HOME_TIME_ZONE`, `ok`, `tbd`, `done`), and optional temporary CSS flex `order` sorting (`마감 임박순`) without mutating DOM order, `checks` indices, or dirty state. `captureState()` and `sanitizeMarkup()` strip transient deadline markup/attributes so saved snapshots remain canonical; `exportStaticHtml()` retains rendered summary counts and due badges while removing `.checklist-sort-btn`. `stateSummary()` and `buildDiff()` include due-date changes.
+Checklist items optionally persist `data-check-due="YYYY-MM-DD"` on `.prepday .checklist label` (omitted when unset; validated to real calendar dates in `sanitizeMarkup()`). `refreshChecklistDeadlines()` renders transient `.prep-progress`, `.check-group-label` (default unfiltered order only), interactive `.checklist-summary-bar` filter buttons (`data-check-filter` for `all`/`overdue`/`soon`/`ok`/`tbd`/`done`, hiding non-matching rows with `data-filter-hidden="true"` without altering DOM order, `checks` indices, or dirty state), `.checklist-filter-empty`, `.check-due` badges, `data-due-status` (`overdue`, `soon` within 7 days in `HOME_TIME_ZONE`, `ok`, `tbd`, `done`), and optional temporary CSS flex `order` sorting (`마감 임박순`). `captureState()` and `sanitizeMarkup()` strip transient deadline/filter markup and attributes so saved snapshots remain canonical; `exportStaticHtml()` reveals all items, converts filter buttons into static count chips, and omits `.checklist-sort-btn`. `stateSummary()` and `buildDiff()` include due-date changes.
 
 <a id="currency-binding"></a>
 
@@ -272,7 +272,8 @@ client.rpc('save_trip_document', {
   p_trip_id: TRIP_ID,
   p_content: normalizedState,
   p_expected_revision: baseRevision,
-  p_version_note: note
+  p_version_note: note,
+  p_version_summary: summary // optional { source, areas }; falls back to 4-arg RPC on pre-migration DBs
 })
 ```
 
@@ -294,7 +295,7 @@ Deferred drafts may have `pendingDraft=false` because they are not applied. Chec
 
 `handleExternalSignOut()` saves the draft, defers recovery, and restores the last saved state, including under duplicate notifications. After reauthentication, `runPurpose()` runs recovery before itinerary/ledger/settings/import/save entry; dismissing recovery cancels that action.
 
-Versions load metadata first (`order by created_at desc, id desc`), content on demand. Preview preserves the original draft and unsubmitted ledger entry before entry; autosave/pagehide/refresh during preview retain original work. Editing/normal saves are blocked. Switching to the latest remote revision on a save conflict closes open version dialogs and clears selection. Restore confirms publication and creates a new version. Undo holds up to 100 in-memory states; the server retains 50 versions.
+Versions load metadata (`id`, `note`, `content_size`, `created_at`, plus optional `revision` and `summary` with automatic 4-column fallback on unmigrated servers) alongside the live public document, loading version content on demand. `verifiedLatestId()` marks a row as `최신 공개본` only when its `revision` matches the freshly read public revision. Preview preserves the original draft and unsubmitted ledger entry before entry; autosave/pagehide/refresh during preview retain original work, and editing/normal saves remain blocked. Comparisons always diff the freshly fetched public snapshot against the selected version; `renderDiff()` renders collapsible `<details class="diff-group">` lists with independent 80-item per-group expansion while keeping `<ul><li>` semantics. Restore uses a dedicated `publishRestore()` path that passes the compared public revision explicitly, bypasses ordinary draft conflict resolution (refreshing the comparison on revision mismatch instead of offering overwrite), enforces deferred-draft recovery first, requires **복원하고 공개** confirmation, and leaves preview only after verified success. Undo holds up to 100 in-memory states; the server retains 50 versions. `editing.js` also maintains a debounced/cached unsaved-area summary (`#pendingSummary` and `.sidebar-pending`) separate from transient `#status` messages.
 
 An input event captures the document once for dirty checking and immediate draft persistence. Structural itinerary and media actions commit any pending history before mutating the DOM, then record the result. Inline itinerary fields expose named multiline textboxes while editing. Snapshot and export serialization remove those editor-only attributes so reading mode retains native semantics.
 
@@ -304,7 +305,7 @@ The session caches the normalized fingerprint of its private baseline and curren
 
 Photo summaries compare full-image and thumbnail resources separately from IDs, captions, alt text and order. Decoded embedded bytes use synchronous SHA-256 to match immutable Storage filenames without network reads. Public Storage URL query/fragment changes are ignored. Asset and legacy-path exports record their source plus embedded digest; the source remains equivalent only while the bytes match. Replaced bytes invalidate that link. Old asset-only exports without this link may show an image change because their original bytes cannot be inferred locally. See the [F5 verification record](archive/2026-10-26-photo-comparison.md).
 
-Version list/content reads share one interaction request identity and AbortController. Close, comparison dismissal, a newer selection/open, and sign-out invalidate pending work. Check identity, session and dialog visibility after content loading and draft persistence before opening comparisons or applying previews. Reads race cancellation with an eight-second deadline, even if transport ignores abort; only current results enter the five-item content cache. Loading/errors appear inside the version dialog, with explicit retry through selection or list reopening.
+Version list/content reads share one interaction request identity and AbortController. Close, comparison dismissal, a newer selection/open, and sign-out invalidate pending work. Check identity, session and dialog visibility after content loading and draft persistence before opening comparisons or applying previews. Reads race cancellation with an eight-second deadline, even if transport ignores abort; only current results enter the five-item content cache. Loading/errors appear inside the fixed-header version dialog with inline retry controls (`#retryVersionListBtn` for list reads, `[data-version-retry]` repeating the exact failed preview or compare action). Dates group by `VISITOR_TIME_ZONE` with exact timestamp/time zone/byte size tucked inside a `<details>` element.
 
 Idle warning occurs at 29 minutes; at 30, `scheduleSessionTimers()` or expiry in `getEditorSession()` calls `logoutPreservingDraft()`, reusing external-sign-out preservation. `recoverOnlineDraft()` checks authentication/expiry before prompting; signed-out refresh shows public state until reauthentication. Explicit Discard and sign out still deletes. `scope: 'local'` applies manual/automatic sign-out to this browser session and synchronizes its tabs.
 
@@ -330,7 +331,7 @@ Ledger entry inputs/selects have a 44px minimum height. Row actions use at least
 
 `budgetKrw`/`defaultBudgetKrw` remain compatibility-only fields; UI neither uses nor changes them, and `compareSummaries()` intentionally omits `budgetKrw` so removed-feature diffs do not surface in imports or version history. Schema 6 expands document JSON without new tables. HTML normalization replaces old ledger markup with current `moneyTemplateHtml`, preventing removed budgets/filters from returning after loading documents/drafts/versions/files. Filter variables/events/render paths are removed while expenses, budget values, importance/stay metadata, and order remain.
 
-Timetable is a read-only projection. Start-only events have no inferred end; explicit intervals scale by duration, overlaps use columns, overnight spans continue. Unspecified/all-day/other-zone events are separate. Manual categories override keywords and survive state/version/offline round trips. See [usage](USER_GUIDE.md).
+Timetable is a read-only projection. `timetable.js` tracks `matchMedia('(max-width:620px)')` from startup so narrow/wide resizes update the default 1-day/all-days view (preserving `timetableStart`) until an explicit user range selection (`[data-tt-range]`, `[data-tt-open-day]`, or clicking a day tab from overview). Start-only events have no inferred end; explicit intervals scale by duration, overlaps use columns, overnight spans continue. Unspecified/all-day/other-zone events are separate. Manual categories override keywords and survive state/version/offline round trips. See [usage](USER_GUIDE.md).
 
 ## Dialog focus
 
@@ -453,21 +454,23 @@ Current-document RLS permits `SELECT` to `anon`/`authenticated` with `using (tru
 | `content` | Full saved JSON |
 | `note` | Save note, at most 120 characters |
 | `content_size` | Serialized UTF-8 byte size |
-| `created_by` | Saving user's UUID |
+| `revision` | Nullable public document revision recorded at save time |
+| `summary` | Nullable JSON object (`<= 1024` UTF-8 bytes) with `{ source, areas }` for version filters |
+| `created_by` | Saving user's UUID (private; excluded from column `SELECT` grant) |
 | `created_at` | Save time |
 
-An index speeds newest-first lookup. Anonymous privileges are revoked; authenticated reads still require an RLS editor match. Public viewers see current content but not history.
+An index speeds newest-first lookup (plus a `(trip_id, revision)` index). Anonymous privileges are revoked; authenticated column-level `SELECT` omits `created_by` and still requires an RLS editor match. Public viewers see current content but not history.
 
 ### Save function
 
-`save_trip_document(p_trip_id, p_content, p_expected_revision, p_version_note)`:
+`save_trip_document(p_trip_id, p_content, p_expected_revision, p_version_note, p_version_summary default null)`:
 
 1. Checks the caller in `trip_editors`.
-2. Validates JSON shape and the 4 MiB limit.
+2. Validates JSON shape, the 4 MiB content limit, and optional summary object shape (`<= 1024` bytes).
 3. Locks the trip row and reads revision.
 4. Rejects a mismatching expected revision.
-5. Inserts state/note/size into history.
-6. Replaces current content and increments revision.
+5. Increments revision and inserts state/note/size/revision/summary into history.
+6. Replaces current content and updates revision.
 7. Keeps the newest 50 versions.
 8. Returns new version ID, revision, and timestamp as JSON.
 

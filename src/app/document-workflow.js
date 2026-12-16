@@ -1,4 +1,4 @@
-function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isSaveInFlight,migratePublishedState,normalizeState,pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
+function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isSaveInFlight,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
 let refreshGeneration=0,previewExpenseEntry=null;
 const canAdoptStartup=row=>typeof documentSession.canAdoptRemote==='function'?documentSession.canAdoptRemote(row,{initial:true}):true;
 const hasPublished=()=>Boolean(documentSession.snapshot?.().hasPublishedSnapshot);
@@ -18,6 +18,7 @@ function setPublishedBaseline(row,state,cacheMetadata={}) {
 
 function receivePublishedState(row,reason){
     if(!row?.content?.html||!documentSession.canAdoptRemote(row))return false;
+    onRemoteRevision?.(Number(row.revision)||0);
     const state=normalizeState(migratePublishedState(row.content));
     if(body.classList.contains('editing')||documentSession.snapshot().pendingDraft||body.classList.contains('previewing')||isChecklistSaving()||pendingCheckCount()||!$('#checklistDialog').hidden){
       if(!documentSession.rememberRemote(row,state))return false;
@@ -93,12 +94,13 @@ function bindDocumentControls(){
 window.addEventListener('online',()=>void refreshPublishedState('reconnect'));
 window.addEventListener('offline',()=>setStatus(documentSession.snapshot().pendingDraft?'오프라인 · 초안은 이 브라우저에 보관 중':'오프라인 · 저장된 화면 표시 중'));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){updateTripProgress();updateWorldClocks();void refreshPublishedState('visible');}else void flushDraftPersistence();});
-window.addEventListener('pagehide',event=>{void flushDraftPersistence();if(!event.persisted){tripRepository.dispose();sessionService.dispose();dialogs.dispose();disposeTimetable();disposeTripClocks();cancelTabScrollRelease();documentSession.cancelHistory();}});
+window.addEventListener('pagehide',event=>{void flushDraftPersistence();if(!event.persisted){tripRepository.dispose();sessionService.dispose();dialogs.dispose();disposeNavigation();disposeTimetable();disposeTripClocks();cancelTabScrollRelease();documentSession.cancelHistory();}});
 window.addEventListener('beforeunload',event=>{if(!isDirty()&&!isSaveInFlight()&&!pendingCheckCount()&&!isChecklistEditorSaving()&&!checklistEditorDirty())return;void flushDraftPersistence();event.preventDefault();event.returnValue='';});
 }
 
-function closePreview(){const previous=documentSession.snapshot().previewReturnState,savedEntry=previewExpenseEntry;if(previous)applyState(previous);previewExpenseEntry=null;if(savedEntry)restorePendingEntry(savedEntry);documentSession.leavePreview();body.classList.remove('previewing');updateDirtyState();setStatus(documentSession.snapshot().pendingDraft?'저장 대기 중':'보기 모드');resetInactivityTimer();}
-function enterHistoricalPreview(state){if(!documentSession.snapshot().previewReturnState)previewExpenseEntry=capturePendingEntry();documentSession.enterPreview(captureState());body.classList.add('previewing');setEditingUI(false);applyState(state);}
+function closePreview(){const previous=documentSession.snapshot().previewReturnState,savedEntry=previewExpenseEntry;if(previous)applyState(previous);previewExpenseEntry=null;if(savedEntry)restorePendingEntry(savedEntry);documentSession.leavePreview();body.classList.remove('previewing');onPreviewChange(null);syncStickyOffsets();updateDirtyState();setStatus(documentSession.snapshot().pendingDraft?'저장 대기 중':'보기 모드');resetInactivityTimer();}
+function completePreviewRestore(){const savedEntry=previewExpenseEntry;previewExpenseEntry=null;documentSession.leavePreview();body.classList.remove('previewing');onPreviewChange(null);syncStickyOffsets();return savedEntry;}
+function enterHistoricalPreview(state,versionId=null){if(!documentSession.snapshot().previewReturnState)previewExpenseEntry=capturePendingEntry();documentSession.enterPreview(captureState(),versionId);body.classList.add('previewing');setEditingUI(false);applyState(state);onPreviewChange(versionId);syncStickyOffsets();}
 function applyImportSnapshot(incoming,baseline,revision,updatedAt){applyState(incoming);documentSession.adoptImportBaseline(baseline,revision,updatedAt);initializeHistory();updateDirtyState();}
-return Object.freeze({closePreview,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
+return Object.freeze({closePreview,completePreviewRestore,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
 }

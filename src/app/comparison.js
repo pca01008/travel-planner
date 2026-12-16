@@ -43,5 +43,50 @@ function compareSummaries(before,after){
     if(before.exchangeRate!==after.exchangeRate)addGroup('환율',['1 '+CURRENCY_CODES.quote+' = '+before.exchangeRate+' '+CURRENCY_CODES.base+' → '+after.exchangeRate+' '+CURRENCY_CODES.base]);
     return groups;
   }
-return Object.freeze({compareSummaries});
+  function summarizeDiffAreas(groups, source='manual') {
+    const counts={schedule:0,prep:0,ledger:0};
+    (groups||[]).forEach(group=>{
+      const n=Array.isArray(group?.items)?group.items.length:0;
+      if(!n)return;
+      if(group.title==='일정')counts.schedule+=n;
+      else if(group.title==='체크리스트')counts.prep+=n;
+      else if(group.title==='가계부 내역'||group.title==='가계부 카테고리'||group.title==='환율')counts.ledger+=n;
+    });
+    const areas={};
+    for(const key of ['schedule','prep','ledger'])if(counts[key]>0)areas[key]=counts[key];
+    const cleanSource=['manual','prep','ai','restore'].includes(source)?source:'manual';
+    return {source:cleanSource,areas};
+  }
+  function normalizeVersionSummary(summary) {
+    if(!summary||typeof summary!=='object'||Array.isArray(summary))return null;
+    const rawAreas=summary.areas&&typeof summary.areas==='object'&&!Array.isArray(summary.areas)?summary.areas:null;
+    if(!rawAreas)return null;
+    const areas={};
+    for(const key of ['schedule','prep','ledger']){
+      const count=Number(rawAreas[key]);
+      if(Number.isInteger(count)&&count>0)areas[key]=count;
+    }
+    const source=['manual','prep','ai','restore'].includes(summary.source)?summary.source:'manual';
+    return {source,areas};
+  }
+  function formatAreaSummary(summary,{empty='요약 없음'}={}) {
+    const normalized=normalizeVersionSummary(summary);
+    if(!normalized)return empty;
+    const labels=[['schedule','일정'],['prep','준비'],['ledger','가계부']];
+    const parts=labels.filter(([key])=>normalized.areas[key]>0).map(([key,label])=>label+' '+normalized.areas[key]+'건');
+    return parts.length?parts.join(' · '):empty;
+  }
+  function isAiVersionRecord(version) {
+    const normalized=normalizeVersionSummary(version?.summary);
+    if(normalized)return normalized.source==='ai';
+    return /^AI\s*·/.test(String(version?.note||'').trim());
+  }
+  function matchesVersionFilter(version,filter='all') {
+    if(!filter||filter==='all')return true;
+    if(filter==='ai')return isAiVersionRecord(version);
+    const normalized=normalizeVersionSummary(version?.summary);
+    if(!normalized)return false;
+    return Number(normalized.areas[filter])>0;
+  }
+return Object.freeze({compareSummaries,summarizeDiffAreas,normalizeVersionSummary,formatAreaSummary,isAiVersionRecord,matchesVersionFilter});
 }

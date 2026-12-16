@@ -73,6 +73,7 @@ Each request uses one UUID. Reuse the exact UUID and fields to check or retry th
 
 - Review SQL/migrations, target project, preserved data, execution results, especially `drop table`, `delete`, `truncate`.
 - Apply current setup SQL before deploying to older structures. It preserves content but updates functions/grants/bucket policies.
+- For version-management metadata (`revision` and `summary` on `trip_document_versions`, plus optional 5th `p_version_summary` parameter on `save_trip_document`), apply [20261216_version_metadata.sql](../migrations/20261216_version_metadata.sql) in Supabase SQL Editor. The migration is additive and idempotent; until it is applied, the web app and AI CLI automatically fall back to 4-column metadata reads and 4-argument RPC saves.
 - For pre-JPEG servers, first apply [20260920_photo_jpeg_fallback.sql](../migrations/20260920_photo_jpeg_fallback.sql): MIME/upload policies change; trips/photos/editor mappings remain.
 - Health-table changes need migrations; function changes need deployment. Git push does neither.
 - Update owning docs with implementation/configuration changes; link elsewhere and preserve dated observations.

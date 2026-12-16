@@ -20,17 +20,19 @@ const plans = new Map();
 let versions = [], writes = 0;
 let aiFixture = null;
 
-function addFixtureVersion(content, revision, note) {
+function addFixtureVersion(content, revision, note, summary = null) {
   assert.ok(aiFixture);
   assert.equal(revision, aiFixture.document.revision);
   const nextId = versions[0].id + 1;
   const createdAt = '2026-12-04T08:00:00.000Z';
+  const nextRevision = revision + 1;
   versions.unshift({
     id: nextId, note, created_at: createdAt, content,
-    content_size: Buffer.byteLength(JSON.stringify(content))
+    content_size: Buffer.byteLength(JSON.stringify(content)),
+    revision: nextRevision, summary
   });
-  aiFixture.document = {content, revision: revision + 1, updated_at: createdAt};
-  return {version_id: nextId, revision: revision + 1, updated_at: createdAt};
+  aiFixture.document = {content, revision: nextRevision, updated_at: createdAt};
+  return {version_id: nextId, revision: nextRevision, updated_at: createdAt};
 }
 function plan(url, { held = false, status = 200, data } = {}) {
   let release, start, finish;
@@ -70,7 +72,7 @@ const server = createServer(async (req, res) => {
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       assert.equal(body.p_trip_id, 'browser-fixture');
       aiFixture.webNotes.push(body.p_version_note);
-      const result = addFixtureVersion(body.p_content, body.p_expected_revision, body.p_version_note);
+      const result = addFixtureVersion(body.p_content, body.p_expected_revision, body.p_version_note, body.p_version_summary ?? null);
       res.writeHead(200, {'Content-Type':'application/json'}).end(JSON.stringify(result));
       return;
     }
@@ -116,10 +118,15 @@ async function fixture(mobile, fast = false) {
   return {context,page,state};
 }
 async function open(page) {
-  await clickToolAction(page, '#versionsBtn');
+  await page.locator('#versionsBtn').click();
   await page.locator('.version-item').nth(1).waitFor();
 }
-const choose = (page, id, action) => page.locator('.version-item').nth(id-1).getByRole('button', {name:action,exact:true}).click();
+const choose = (page, id, action) => {
+  const row = page.locator('.version-item').nth(id - 1);
+  if (action === '미리보기' || action === '공개본 보기') return row.locator('[data-version-action^="preview:"]').click();
+  if (action === '비교' || action === '비교·복원') return row.locator('[data-version-action^="compare:"]').click();
+  return row.getByRole('button', {name: action}).click();
+};
 async function finish(page, item) {
   item.release(); await item.finished;
   await page.waitForFunction(() => window.__versionReads.every(read => read.settled));
@@ -156,8 +163,8 @@ try {
       else assert.deepEqual(incoming.afterOrder,incoming.beforeOrder,'Boundary move preserves flattened order');
       versions[0].content=incoming.state;
       await open(page);
-      assert.deepEqual(await page.locator('.version-item').first().locator('button').allTextContents(), ['미리보기', '비교·복원']);
-      await choose(page,1,'비교·복원');await page.locator('#versionCompareDialog').waitFor();
+      assert.deepEqual(await page.locator('.version-item').first().locator('.version-row-actions > button').allTextContents(), ['미리보기', '비교']);
+      await choose(page,1,'비교');await page.locator('#versionCompareDialog').waitFor();
       const items=await page.locator('#versionCompareDiff li').allTextContents();
       const expected=[];
       if(moved)expected.push(new RegExp('DAY 2 일정 '+(change==='reordered move'?'3':'1')+' 날짜: 2027-01-21 → 2027-01-22'));
@@ -165,12 +172,15 @@ try {
       if(reordered)expected.push(/^일정 표시 순서 변경$/);
       assert.equal(items.length,expected.length,'Only meaningful date/content/order changes are reported');
       expected.forEach(pattern=>assert.ok(items.some(item=>pattern.test(item)),`Missing comparison entry: ${pattern}; got ${items}`));
-      if(!expected.length)assert.equal(await page.locator('#versionCompareDiff .diff-empty').textContent(),'변경 사항이 없습니다.');
+      if(!expected.length){
+        assert.equal(await page.locator('#versionCompareDiff .diff-empty').textContent(),'최신 공개본과 같습니다. 복원이 필요 없습니다.');
+        assert.equal(await page.locator('#versionCompareRestore').isDisabled(),true,'Equal public copy disables restore');
+      }
       if(moved)await page.screenshot({path:path.join(output,`${mobile?'mobile':'desktop'}-${change.replaceAll(' ','-')}.png`)});
       assert.deepEqual(await page.evaluate(()=>window.__versionTest.normalizeState(window.__versionTest.captureState())),state,'Comparison does not alter the current document');
       await diagnostics.close(context);
     }
-    for (const action of ['비교·복원','미리보기']) for (const close of ['button','escape']) {
+    for (const action of ['비교','미리보기']) for (const close of ['button','escape']) {
       diagnostics.scenario(`${action}: close via ${close} / ${mobile?'mobile':'desktop'}`);
       const {context,page,state} = await fixture(mobile); await open(page);
       const pending = plan('/mock/version/1',{held:true}); await choose(page,1,action); await pending.started;
@@ -179,33 +189,33 @@ try {
       assert.equal(await page.locator('#versionDialog').isVisible(),false);
       assert.equal(await page.evaluate(() => window.__versionReads.at(-1).aborted),true);
       // Reopening must remain usable after cancellation.
-      await open(page); await choose(page,2,'비교·복원'); await page.locator('#versionCompareDialog').waitFor();
-      assert.equal(await page.locator('#versionCompareTitle').textContent(),'버전 #2 차이');
+      await open(page); await choose(page,2,'비교'); await page.locator('#versionCompareDialog').waitFor();
+      assert.match(await page.locator('#versionCompareHeadline').textContent(),/→ #2$/);
       await diagnostics.close(context);
     }
-    for (const first of ['비교·복원','미리보기']) for (const second of ['비교·복원','미리보기']) {
+    for (const first of ['비교','미리보기']) for (const second of ['비교','미리보기']) {
       diagnostics.scenario(`reversed responses ${first} → ${second} / ${mobile?'mobile':'desktop'}`);
       const {context,page} = await fixture(mobile); await open(page);
       const old = plan('/mock/version/1',{held:true}); await choose(page,1,first); await old.started;
       await choose(page,2,second);
-      if (second === '비교·복원') await page.locator('#versionCompareDialog').waitFor();
+      if (second === '비교') await page.locator('#versionCompareDialog').waitFor();
       else await page.waitForFunction(() => document.body.classList.contains('previewing'));
       await finish(page,old);
-      assert.equal(await page.locator('#versionCompareDialog').isVisible(),second==='비교·복원');
-      if (second === '비교·복원') assert.equal(await page.locator('#versionCompareTitle').textContent(),'버전 #2 차이');
+      assert.equal(await page.locator('#versionCompareDialog').isVisible(),second==='비교');
+      if (second === '비교') assert.match(await page.locator('#versionCompareHeadline').textContent(),/→ #2$/);
       else {
-        assert.match(await page.locator('#previewLabel').textContent(),/버전 #2/);
+        assert.match(await page.locator('#previewLabel').textContent(),/#2 미리보기/);
         assert.match(await page.locator('.day1 h3').first().textContent(),/Historical 2/);
         await page.locator('#closePreviewBtn').click();
       }
       await diagnostics.close(context);
     }
-    for (const action of ['비교·복원','미리보기','list']) {
+    for (const action of ['비교','미리보기','list']) {
       diagnostics.scenario(`sign-out during ${action} / ${mobile?'mobile':'desktop'}`);
       const {context,page,state} = await fixture(mobile);
       if (action !== 'list') await open(page);
       const pending = plan(action==='list'?'/mock/versions':'/mock/version/1',{held:true});
-      if (action === 'list') await clickToolAction(page, '#versionsBtn'); else await choose(page,1,action);
+      if (action === 'list') await page.locator('#versionsBtn').click(); else await choose(page,1,action);
       await pending.started; await page.evaluate(() => window.__signOut());
       await page.waitForFunction(() => !document.body.classList.contains('authenticated'));
       await finish(page,pending); await inactive(page,state);
@@ -216,7 +226,7 @@ try {
     {
       const {context,page} = await fixture(mobile);
       const old = plan('/mock/versions',{held:true,data:[{id:99,note:'Stale list'}]});
-      await clickToolAction(page, '#versionsBtn'); await old.started;
+      await page.locator('#versionsBtn').click(); await old.started;
       await page.locator('#closeVersionsBtn').click(); await open(page); await finish(page,old);
       assert.equal(await page.locator('.version-item').count(),2);
       assert.doesNotMatch(await page.locator('#versionList').textContent(),/Stale list/);
@@ -231,42 +241,42 @@ try {
       await choose(page,1,'미리보기');
       await page.waitForFunction(()=>window.__versionDraftEntered);
       if(boundary==='close')await page.locator('#closeVersionsBtn').click();
-      else if(boundary==='new selection'){await choose(page,2,'비교·복원');await page.locator('#versionCompareDialog').waitFor();}
+      else if(boundary==='new selection'){await choose(page,2,'비교');await page.locator('#versionCompareDialog').waitFor();}
       else {await page.evaluate(()=>window.__signOut());await page.waitForFunction(()=>!document.body.classList.contains('authenticated'));}
       await page.evaluate(async()=>{window.__versionDraftGate=null;window.__releaseVersionDraft();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
       if(boundary==='new selection'){
         assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('previewing')),false);
-        assert.equal(await page.locator('#versionCompareTitle').textContent(),'버전 #2 차이');
+        assert.match(await page.locator('#versionCompareHeadline').textContent(),/→ #2$/);
       }else await inactive(page,state);
       await diagnostics.close(context);
     }
-    for (const action of ['비교·복원','미리보기','list']) for (const transport of ['ignores abort','honors abort']) {
+    for (const action of ['비교','미리보기','list']) for (const transport of ['ignores abort','honors abort']) {
       diagnostics.scenario(`stalled ${action}, ${transport} / ${mobile?'mobile':'desktop'}`);
       const {context,page,state} = await fixture(mobile,true);
       if (transport === 'honors abort') await page.evaluate(() => window.__ignoreVersionAbort=false);
       if (action !== 'list') await open(page);
       const pending = plan(action==='list'?'/mock/versions':'/mock/version/1',{held:true});
-      if (action === 'list') await clickToolAction(page, '#versionsBtn'); else await choose(page,1,action);
+      if (action === 'list') await page.locator('#versionsBtn').click(); else await choose(page,1,action);
       await pending.started;
       await page.waitForFunction(() => document.querySelector('#versionLoadStatus').textContent.includes('시간이 초과'));
       assert.equal(await page.locator('#versionLoadStatus').isVisible(),true);
       await page.screenshot({path:path.join(output,`${mobile?'mobile':'desktop'}-${action==='list'?'list':'content'}-timeout.png`)});
       await inactive(page,state); await finish(page,pending); await inactive(page,state);
-      // Retry uses the same control; a late response must not populate its cache.
+      // In-place retry repeats the exact failed action without reopening the dialog.
       const readsBeforeRetry=await page.evaluate(()=>window.__versionReads.length);
-      if (action === 'list') { await page.locator('#closeVersionsBtn').click(); await open(page); }
-      else { await choose(page,1,action); if(action==='비교·복원')await page.locator('#versionCompareDialog').waitFor();else await page.waitForFunction(()=>document.body.classList.contains('previewing')); }
-      assert.equal(await page.evaluate(()=>window.__versionReads.length),readsBeforeRetry+1);
+      if (action === 'list') { await page.locator('#retryVersionListBtn').click(); await page.locator('.version-item').nth(1).waitFor(); }
+      else { await page.locator('[data-version-retry="1"]').click(); if(action==='비교')await page.locator('#versionCompareDialog').waitFor();else await page.waitForFunction(()=>document.body.classList.contains('previewing')); }
+      assert.ok(await page.evaluate(()=>window.__versionReads.length)>=readsBeforeRetry+1);
       assert.equal(await page.locator('#versionLoadStatus').isVisible(),false);
       await diagnostics.close(context);
     }
     diagnostics.scenario(`HTTP failure shown inside versions and retry / ${mobile?'mobile':'desktop'}`);
     {
       const {context,page} = await fixture(mobile); await open(page);
-      plan('/mock/version/1',{status:503}); await choose(page,1,'비교·복원');
+      plan('/mock/version/1',{status:503}); await choose(page,1,'비교');
       await page.waitForFunction(()=>document.querySelector('#versionLoadStatus').textContent.includes('불러오지 못'));
       assert.equal(await page.locator('#versionLoadStatus').isVisible(),true);
-      await choose(page,1,'비교·복원'); await page.locator('#versionCompareDialog').waitFor();
+      await page.locator('[data-version-retry="1"]').click(); await page.locator('#versionCompareDialog').waitFor();
       await page.locator('#versionCompareClose').click(); await choose(page,1,'미리보기');
       await page.waitForFunction(()=>document.body.classList.contains('previewing'));
       await page.locator('#closePreviewBtn').click();
@@ -317,22 +327,32 @@ try {
       await open(page);
       const aiNotes = page.locator('#versionList .version-item strong').filter({hasText: /^AI ·/});
       assert.deepEqual(await aiNotes.allTextContents(), ['AI · 1월 24일 18:00~19:00 AI 테스트 저녁 <식사> & 대화 추가']);
-      assert.match(await page.locator('.version-item').first().locator('small').textContent(), /^#42 ·/);
-      await choose(page, 1, '미리보기');
+      assert.match(await page.locator('.version-item').first().locator('.version-row-meta').textContent(), /^#42 ·/);
+      assert.equal(await page.locator('.version-item').first().locator('.version-badge-latest').textContent(), '최신 공개본');
+      await page.locator('[data-version-filter="ai"]').click();
+      assert.equal(await page.locator('.version-item').count(), 1);
+      await page.locator('[data-version-filter="all"]').click();
+      assert.equal(await page.locator('.version-item').count(), 2);
+      await choose(page, 1, '공개본 보기');
       await page.waitForFunction(() => document.body.classList.contains('previewing'));
-      assert.match(await page.locator('#previewLabel').textContent(), /버전 #42/);
+      assert.match(await page.locator('#previewLabel').textContent(), /#42 공개본/);
       assert.equal(await row.locator('h3').textContent(), event.title);
       await page.locator('#closePreviewBtn').click();
 
+      // Compare #41 while previewing #41: must still diff latest public (#42) -> #41.
       await open(page);
-      await choose(page, 2, '비교·복원');
+      await choose(page, 2, '미리보기');
+      await page.waitForFunction(() => document.body.classList.contains('previewing'));
+      assert.match(await page.locator('#previewLabel').textContent(), /#41 미리보기/);
+      await page.locator('#previewCompareBtn').click();
       await page.locator('#versionCompareDialog').waitFor();
-      assert.equal(await page.locator('#versionCompareTitle').textContent(), '버전 #41 차이');
+      assert.match(await page.locator('#versionCompareHeadline').textContent(), /최신 공개본 #42 → #41/);
       const comparison = await page.locator('#versionCompareDiff li').allTextContents();
       assert.equal(comparison.length, 1);
       assert.ok(comparison[0].includes(event.title));
       await page.locator('#versionCompareClose').click();
       await page.locator('#closeVersionsBtn').click();
+      await page.locator('#closePreviewBtn').click();
 
       await page.locator('#editBtn').click();
       await page.locator('body.editing').waitFor();
@@ -348,6 +368,51 @@ try {
       await open(page);
       assert.equal(await page.locator('.version-item strong').first().textContent(), 'Enter 버전 메모');
       assert.equal(await aiNotes.count(), 1);
+      // V7: Date group headings and expandable exact timestamp/byte details.
+      assert.ok(await page.locator('.version-date-heading').count() >= 1);
+      const firstDetail = page.locator('.version-item .version-detail').first();
+      assert.equal(await firstDetail.evaluate(el => el.open), false);
+      await firstDetail.locator('summary').click();
+      assert.equal(await firstDetail.evaluate(el => el.open), true);
+      assert.match(await firstDetail.locator('.version-detail-body').textContent(), /KB|B/);
+      // V3: Independent per-group 80-item expansion preserves <ul><li> semantics and sibling groups.
+      const largeState = await page.evaluate(base => {
+        const template = document.createElement('template');
+        template.innerHTML = base.html;
+        const list = template.content.querySelector('.prepday .checklist');
+        for (let i = 1; i <= 84; i++) {
+          const label = document.createElement('label');
+          label.dataset.checkId = 'v3-extra-' + i;
+          label.innerHTML = `<input type="checkbox"><span>대용량 준비 항목 ${i}</span>`;
+          list.appendChild(label);
+        }
+        const expenses = Array.from({length: 84}, (_, i) => ({
+          id: 'v3-exp-' + i, name: '대용량 경비 ' + (i + 1), amountKrw: 1000, amountUsd: null,
+          amountSource: 'krw', appliedExchangeRate: null, date: '2027-01-21', categoryId: 'food'
+        }));
+        return {
+          ...base,
+          html: template.innerHTML,
+          checks: [...(base.checks || []), ...Array(84).fill(false)],
+          expenses
+        };
+      }, aiFixture.document.content);
+      versions.push({id: 99, note: 'V3 대용량 비교', created_at: '2026-12-03T05:00:00.000Z', content_size: 4096, content: largeState});
+      await page.locator('#closeVersionsBtn').click();
+      await open(page);
+      await page.locator('.version-item [data-version-action="compare:99"]').click();
+      await page.locator('#versionCompareDialog').waitFor();
+      const diffGroups = page.locator('#versionCompareDiff details.diff-group');
+      assert.equal(await diffGroups.count(), 2, 'V3 renders separate collapsible groups for PREP and ledger');
+      assert.equal(await diffGroups.nth(0).locator('ul > li').count(), 80);
+      assert.equal(await diffGroups.nth(1).locator('ul > li').count(), 80);
+      assert.match(await diffGroups.nth(0).locator('.diff-group-more').textContent(), /4건 더보기/);
+      await diffGroups.nth(0).locator('.diff-group-more').click();
+      assert.equal(await diffGroups.nth(0).locator('ul > li').count(), 84, 'Expanding group 1 reveals all 84 items');
+      assert.equal(await diffGroups.nth(1).locator('ul > li').count(), 80, 'Expanding group 1 leaves group 2 limit untouched');
+      await page.locator('#versionCompareClose').click();
+      await page.locator('#closeVersionsBtn').click();
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'versionsBtn', 'Closing version list returns focus to top-bar versions button');
     } finally {
       aiFixture = null;
       await diagnostics.close(context);

@@ -40,9 +40,39 @@ test('version list reads only metadata; selected content has an ID and the same 
   };
   const api=loadFactory('repository',{tripId:'fixture',client:{from(table){assert.equal(table,'trip_document_versions');return query;}}});
   await api.readVersionMetadata(signal);
-  assert.deepEqual(calls,[['select','id,note,content_size,created_at'],['eq','trip_id','fixture']]);
+  assert.deepEqual(calls,[['select','id,note,content_size,created_at,revision,summary'],['eq','trip_id','fixture']]);
   assert.deepEqual(orders,[['created_at',false],['id',false]]);
   calls.length=0;
   await api.readVersionContent(17,signal);
   assert.deepEqual(calls,[['select','content'],['eq','trip_id','fixture'],['eq','id',17]]);
+});
+
+test('repository falls back cleanly to legacy 4-column metadata and 4-arg save on older deployments', async () => {
+  const selected=[],rpcCalls=[],signal=new AbortController().signal;
+  const query={
+    select(columns){this._columns=columns;selected.push(columns);return this;},
+    eq(){return this;},abortSignal(){return this;},order(){return this;},
+    limit(){
+      if(this._columns.includes('revision'))return {error:{code:'42703',message:'column trip_document_versions.revision does not exist'}};
+      return {data:[{id:1,note:'legacy',content_size:10,created_at:'2026-12-16T00:00:00Z'}]};
+    }
+  };
+  const api=loadFactory('repository',{tripId:'fixture',client:{
+    from:()=>query,
+    rpc(name,args){
+      rpcCalls.push(JSON.parse(JSON.stringify(args)));
+      return {abortSignal:()=>args.p_version_summary?{error:{code:'PGRST202',message:'Could not find function'}}:{data:{version_id:2,revision:2}}};
+    }
+  }});
+  const meta=await api.readVersionMetadata(signal);
+  assert.deepEqual(selected,['id,note,content_size,created_at,revision,summary','id,note,content_size,created_at']);
+  assert.equal(meta.data.length,1);
+  selected.length=0;
+  await api.readVersionMetadata(signal);
+  assert.deepEqual(selected,['id,note,content_size,created_at']);
+  const saved=await api.saveDocument({html:'<main/>'},1,'note',signal,{source:'manual',areas:{schedule:1}});
+  assert.equal(saved.data.version_id,2);
+  assert.equal(rpcCalls.length,2);
+  assert.equal(Object.hasOwn(rpcCalls[0],'p_version_summary'),true);
+  assert.equal(Object.hasOwn(rpcCalls[1],'p_version_summary'),false);
 });

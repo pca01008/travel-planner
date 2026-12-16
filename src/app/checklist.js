@@ -1,4 +1,4 @@
-function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
+function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
 const CHECKLIST_SOON_DAYS = 7;
 const pendingChecks = new Map();
 const checkFeedback = new Map();
@@ -6,6 +6,7 @@ let checklistQueue = Promise.resolve();
 let checklistSaving = false;
 let checklistAuthPending = false;
 let checklistSortByDue = false;
+let checklistFilter = 'all';
 let checklistEditorBase = [];
 let checklistEditorItems = [];
 const newChecklistItemIds = new Set();
@@ -78,7 +79,7 @@ let dropPosition = 'before';
   function patchChecklist(state,items) {
     const next=clone(state),template=document.createElement('template');template.innerHTML=next.html;
     const list=template.content.querySelector('.prepday .checklist');
-    list.querySelectorAll('label,.check-feedback,.checklist-summary-bar,.prep-progress,.check-group-label').forEach(el=>el.remove());
+    list.querySelectorAll('label,.check-feedback,.checklist-summary-bar,.checklist-filter-empty,.prep-progress,.check-group-label').forEach(el=>el.remove());
     items.forEach(item=>{const label=document.createElement('label');label.dataset.checkId=item.id;if(item.important)label.dataset.checkImportant='true';const due=parseDue(item.due);if(due)label.dataset.checkDue=due;const input=document.createElement('input');input.type='checkbox';const span=document.createElement('span');span.contentEditable='false';span.textContent=item.text;label.append(input,span);list.append(label);});
     next.html=template.innerHTML;next.checks=items.map(item=>Boolean(item.checked));return next;
   }
@@ -103,7 +104,7 @@ let dropPosition = 'before';
     progress.innerHTML='<div class="prep-progress-head"><strong>'+done+' / '+total+' 완료 ('+pct+'%)</strong><span>'+(left?'남은 항목 '+left+'개':'모든 준비 완료')+'</span></div><div class="prep-progress-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
     const heading=list.querySelector(':scope > h3');
     if(heading)heading.after(progress);else list.prepend(progress);
-    if(checklistSortByDue)return;
+    if(checklistSortByDue||checklistFilter!=='all')return;
     const lastChecked=states.lastIndexOf(true),firstUnchecked=states.indexOf(false);
     if(done>0&&left>0&&lastChecked<firstUnchecked){
       const doneGroup=document.createElement('div');doneGroup.className='check-group-label is-done';doneGroup.textContent='완료됨 ('+done+')';labels[0].before(doneGroup);
@@ -127,9 +128,17 @@ let dropPosition = 'before';
       return {label,index,due,checked,meta:classifyChecklistDue(due,checked,todayKey)};
     });
     const counts={overdue:0,soon:0,ok:0,tbd:0,done:0};
+    let visibleCount=0;
     entries.forEach(({label,meta})=>{
       counts[meta.status]++;
       label.dataset.dueStatus=meta.status;
+      const visible=checklistFilter==='all'||meta.status===checklistFilter;
+      if(visible){label.removeAttribute('data-filter-hidden');visibleCount++;}
+      else label.dataset.filterHidden='true';
+      const feedback=label.nextElementSibling;
+      if(feedback?.classList.contains('check-feedback')){
+        if(visible||feedback.dataset.error==='true'||feedback.textContent)feedback.removeAttribute('data-filter-hidden');
+      }
       let dueEl=label.querySelector(':scope > .check-due');
       if(!dueEl){dueEl=document.createElement('div');dueEl.className='check-due';label.append(dueEl);}
       dueEl.innerHTML=(meta.primary?'<strong>'+escapeHtml(meta.primary)+'</strong>':'')+(meta.secondary?'<small>'+escapeHtml(meta.secondary)+'</small>':'');
@@ -138,17 +147,24 @@ let dropPosition = 'before';
     let bar=list.querySelector(':scope > .checklist-summary-bar');
     if(!bar){
       bar=document.createElement('div');bar.className='checklist-summary-bar';
-      bar.innerHTML='<div class="checklist-summary-counts" aria-label="마감 기한 요약"></div><button type="button" class="checklist-sort-btn" aria-pressed="false">마감 임박순</button>';
+      bar.innerHTML='<div class="checklist-summary-counts" role="group" aria-label="마감 기한 필터"></div><button type="button" class="checklist-sort-btn" aria-pressed="false">기한순 ⇅</button>';
       const progress=list.querySelector(':scope > .prep-progress'),heading=list.querySelector(':scope > h3');
       if(progress)progress.after(bar);else if(heading)heading.after(bar);else list.prepend(bar);
     }
     const countsEl=bar.querySelector('.checklist-summary-counts');
-    const summarySpecs=[['overdue','지남'],['soon','임박'],['ok','여유'],['tbd','미정'],['done','완료']];
-    countsEl.innerHTML=summarySpecs.map(([key,label])=>'<span class="check-summary-chip" data-summary-status="'+key+'" data-zero="'+String(counts[key]===0)+'">'+label+' '+counts[key]+'</span>').join('');
+    const summarySpecs=[['all','전체',labels.length],['overdue','지남',counts.overdue],['soon','임박',counts.soon],['ok','여유',counts.ok],['tbd','미정',counts.tbd],['done','완료',counts.done]];
+    countsEl.innerHTML=summarySpecs.map(([key,label,n])=>'<button type="button" class="check-summary-chip check-filter-btn" data-check-filter="'+key+'" data-summary-status="'+key+'" data-zero="'+String(n===0)+'" aria-pressed="'+String(checklistFilter===key)+'"><span>'+label+'</span><b>'+n+'</b></button>').join('');
     const sortBtn=bar.querySelector('.checklist-sort-btn');
     if(sortBtn){
       sortBtn.setAttribute('aria-pressed',String(checklistSortByDue));
       sortBtn.textContent=checklistSortByDue?'마감 임박순 ✓':'마감 임박순';
+    }
+    list.querySelectorAll(':scope > .checklist-filter-empty').forEach(el=>el.remove());
+    if(labels.length&&visibleCount===0){
+      const empty=document.createElement('p');
+      empty.className='checklist-filter-empty';
+      empty.textContent='해당하는 준비 항목이 없습니다.';
+      list.append(empty);
     }
     if(checklistSortByDue){
       list.dataset.checklistSorted='due';
@@ -200,9 +216,10 @@ let dropPosition = 'before';
         if(!OFFLINE_MODE&&fingerprint(saved)===fingerprint(remote)){
           transform(remote,'verified');saved=remote;result=row;
         }else if(!OFFLINE_MODE){
+          const summary=summarizeDiffAreas&&buildDiff?summarizeDiffAreas(buildDiff(remote,saved),'prep'):undefined;
           const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),runtimeOptions.saveMs);
           let response,failure;
-          try{response=await tripRepository.saveDocument(saved,Number(row.revision)||0,note,controller.signal);}
+          try{response=await tripRepository.saveDocument(saved,Number(row.revision)||0,note,controller.signal,summary);}
           catch(error){failure=error;}finally{clearTimeout(timeout);}
           if(response?.error&&isRevisionConflict(response.error)){if(attempt<2)continue;throw response.error;}
           const uncertain=controller.signal.aborted||failure||response?.status>=500||response?.status===408||response?.status===0||(!response?.data&&!response?.error);
@@ -267,9 +284,17 @@ let dropPosition = 'before';
       try{saved=await commitChecklistPatch(state=>patchCheck(state,id,value),'준비 체크 변경',state=>checklistItems(state).some(item=>item.id===id&&item.checked===value));checkFeedback.set(id,{message:OFFLINE_MODE?'이 브라우저에 저장됨':'저장됨'});}
       catch(error){checkFeedback.set(id,{error:true,value,message:error.uncertain||/항목이 삭제/.test(error.message||'')?error.message:'저장 실패'});}
       finally{
-        const before=pendingChecks.get(id)?.before,restoreFocus=document.activeElement===document.body;pendingChecks.delete(id);
-        const current=$$('.prepday .checklist label').find(label=>label.dataset.checkId===id)?.querySelector('input');if(current)current.checked=saved?value:before;
-        updateDirtyState();renderCheckFeedback();if(restoreFocus&&current&&$('.day-radio:checked')?.id==='prep'&&$('#authDialog').hidden)current.focus({preventScroll:true});resetInactivityTimer();
+        const before=pendingChecks.get(id)?.before,activeEl=document.activeElement,restoreFocus=activeEl===document.body||activeEl?.closest?.('label')?.dataset.checkId===id;pendingChecks.delete(id);
+        const currentLabel=$$('.prepday .checklist label').find(label=>label.dataset.checkId===id),current=currentLabel?.querySelector('input');if(current)current.checked=saved?value:before;
+        updateDirtyState();renderCheckFeedback();
+        if(restoreFocus&&$('.day-radio:checked')?.id==='prep'&&$('#authDialog').hidden){
+          if(current&&currentLabel.dataset.filterHidden!=='true')current.focus({preventScroll:true});
+          else{
+            const fallback=$('.prepday .checklist label:not([data-filter-hidden="true"]) input[type="checkbox"]')||$('.prepday .check-filter-btn[aria-pressed="true"]');
+            fallback?.focus({preventScroll:true});
+          }
+        }
+        resetInactivityTimer();
         if(saved&&!documentSession.snapshot().pendingDraft&&!OFFLINE_MODE&&!draftWorkflow.isRecoveryDeferred())await clearDraftRecord();
         if(saved){const feedback=checkFeedback.get(id);setTimeout(()=>{if(checkFeedback.get(id)===feedback){checkFeedback.delete(id);renderCheckFeedback();}},3500);}
       }
@@ -416,11 +441,25 @@ function isChecklistSaving(){return checklistSaving;}
 function isChecklistEditorSaving(){return checklistEditorSaving;}
 function checklistEditorSnapshot(){return clone(checklistEditorItems);}
 function isChecklistSortedByDue(){return checklistSortByDue;}
+function activeChecklistFilter(){return checklistFilter;}
 
 function bindChecklistControls(){
 document.addEventListener('change',async event=>{if(event.target.matches('.prepday .checklist input[type="checkbox"]')){await requestCheckToggle(event.target);return;}});
 document.addEventListener('click',event=>{if((pendingChecks.size||checklistSaving)&&event.target.closest('.editor-bar')){event.preventDefault();event.stopImmediatePropagation();}},true);
-document.addEventListener('click',event=>{const sortBtn=event.target.closest('.checklist-sort-btn');if(!sortBtn)return;checklistSortByDue=!checklistSortByDue;refreshChecklistDeadlines();resetInactivityTimer();});
+document.addEventListener('click',event=>{
+  const filterBtn=event.target.closest('[data-check-filter]');
+  if(filterBtn){
+    const next=filterBtn.dataset.checkFilter||'all';
+    checklistFilter=next;
+    refreshChecklistDeadlines();
+    $('.prepday [data-check-filter="'+next+'"]')?.focus({preventScroll:true});
+    resetInactivityTimer();
+    return;
+  }
+  const sortBtn=event.target.closest('.checklist-sort-btn');
+  if(!sortBtn)return;
+  checklistSortByDue=!checklistSortByDue;refreshChecklistDeadlines();resetInactivityTimer();
+});
 $('#checklistAdd').onclick=addChecklistItem;
 $('#checklistCancel').onclick=()=>{if(!checklistEditorSaving)closeChecklistEditor();};
 if($('#checklistClose'))$('#checklistClose').onclick=()=>{if(!checklistEditorSaving)closeChecklistEditor();};
@@ -538,5 +577,5 @@ window.addEventListener('resize',syncChecklistEditorHeights);
 document.addEventListener('click',event=>{const retry=event.target.closest('[data-retry-check]');if(!retry)return;const item=checkFeedback.get(retry.dataset.retryCheck);if(item)void authorizeCheck(retry.dataset.retryCheck,item.value);});
 }
 
-return Object.freeze({CHECKLIST_SOON_DAYS,classifyChecklistDue,summarizeChecklistItems,sortChecklistEntries,checklistItems,checklistShape,patchCheck,patchChecklist,syncChecklistControls,renderCheckFeedback,refreshChecklistDeadlines,commitChecklistPatch,authorizeCheck,requestCheckToggle,queueCheck,checklistEditorDirty,openChecklistEditor,closeChecklistEditor,renderChecklistEditor,addChecklistItem,saveChecklistEditor,decorateChecklist,pendingCheckCount,pendingCheckBefore,isChecklistSaving,isChecklistEditorSaving,checklistEditorSnapshot,isChecklistSortedByDue,bindChecklistControls});
+return Object.freeze({CHECKLIST_SOON_DAYS,classifyChecklistDue,summarizeChecklistItems,sortChecklistEntries,checklistItems,checklistShape,patchCheck,patchChecklist,syncChecklistControls,renderCheckFeedback,refreshChecklistDeadlines,commitChecklistPatch,authorizeCheck,requestCheckToggle,queueCheck,checklistEditorDirty,openChecklistEditor,closeChecklistEditor,renderChecklistEditor,addChecklistItem,saveChecklistEditor,decorateChecklist,pendingCheckCount,pendingCheckBefore,isChecklistSaving,isChecklistEditorSaving,checklistEditorSnapshot,isChecklistSortedByDue,activeChecklistFilter,bindChecklistControls});
 }

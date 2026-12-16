@@ -24,8 +24,9 @@ const B = '00000000-0000-4000-8000-000000000002';
 const VIEWER = '00000000-0000-4000-8000-000000000003';
 const TRIP = 'sql-trip-a';
 const OTHER = 'sql-trip-b';
-const versionColumns = 'id, trip_id, content, note, content_size, created_at';
+const versionColumns = 'id, trip_id, content, note, content_size, created_at, revision, summary';
 const saveSQL = 'select public.save_trip_document($1, $2::jsonb, $3::bigint, $4) as saved';
+const saveWithSummarySQL = 'select public.save_trip_document($1, $2::jsonb, $3::bigint, $4, $5::jsonb) as saved';
 const document = label => ({ html: `<main>${label}</main>`, checks: { packed: true } });
 const sqlString = value => `'${value.replaceAll("'", "''")}'`;
 function register(trip = TRIP, email = 'editor-a@example.invalid') {
@@ -104,6 +105,8 @@ async function asUser(db, uid, action) {
 }
 const save = (db, uid, trip, content, revision, note = null) => asUser(db, uid,
   async () => (await db.query(saveSQL, [trip, JSON.stringify(content), revision, note])).rows[0].saved);
+const saveWithSummary = (db, uid, trip, content, revision, note = null, summary = null) => asUser(db, uid,
+  async () => (await db.query(saveWithSummarySQL, [trip, JSON.stringify(content), revision, note, summary === null ? null : JSON.stringify(summary)])).rows[0].saved);
 async function snapshot(db) {
   const result = {};
   for (const [table, order] of [['trip_documents', 'trip_id'], ['trip_editors', 'trip_id'], ['trip_document_versions', 'id']]) {
@@ -131,6 +134,8 @@ async function checkFreshInstall(autoGrants, t) {
       assert.deepEqual(version.content, content);
       assert.equal(version.created_by, A);
       assert.equal(version.note, 'note ' + 'x'.repeat(115));
+      assert.equal(version.revision, '1');
+      assert.equal(version.summary, null);
       const bytes = (await db.query('select octet_length(convert_to($1::jsonb::text, \'UTF8\')) as size', [JSON.stringify(content)])).rows[0].size;
       assert.equal(version.content_size, bytes);
       await save(db, B, OTHER, document('다른 여행 버전'), 0);
@@ -306,8 +311,9 @@ async function checkFreshInstall(autoGrants, t) {
       assert.deepEqual(version.content, content);
     });
     await t.test('schema 6 rejects old tabs without changing documents or versions; converted restoration succeeds', async () => {
-      const migration=await source('migrations/20261024_ledger_schema_guard.sql');
-      await db.query(migration);await db.query(migration);
+      const legacyMigration=await source('migrations/20261024_ledger_schema_guard.sql');
+      const metadataMigration=await source('migrations/20261216_version_metadata.sql');
+      await db.query(legacyMigration);await db.query(metadataMigration);await db.query(metadataMigration);
       const content={...document('dual amounts'),schemaVersion:6,expenses:[{id:'meal',amountKrw:14500,amountUsd:10,amountSource:'both',appliedExchangeRate:null}]};
       assert.equal((await save(db,A,TRIP,content,58)).revision,59);
       const before=await snapshot(db);
@@ -318,6 +324,27 @@ async function checkFreshInstall(autoGrants, t) {
       await rejected(()=>save(db,B,TRIP,content,59),'42501');
       await rejected(()=>save(db,A,TRIP,content,58),'40001');
       assert.equal((await save(db,A,TRIP,{...content,html:'<main>converted historical version</main>'},59)).revision,60);
+    });
+    await t.test('version metadata migration preserves legacy 4-arg callers, stores revision/summary, and rejects invalid summaries', async () => {
+      const summary = { source: 'manual', areas: { schedule: 2, ledger: 1 } };
+      const content = { ...document('with summary'), schemaVersion: 6 };
+      const result = await saveWithSummary(db, A, TRIP, content, 60, '요약 테스트', summary);
+      assert.equal(result.revision, 61);
+      const rows = (await asUser(db, A, () => db.query(`select ${versionColumns} from public.trip_document_versions where id = $1`, [result.version_id]))).rows;
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].revision, '61');
+      assert.deepEqual(rows[0].summary, summary);
+      await rejected(() => asUser(db, A, () => db.query('select created_by from public.trip_document_versions')), '42501');
+      const beforeInvalid = await snapshot(db);
+      for (const badSummary of [[], 'text', 1, true, { pad: 'x'.repeat(1100) }]) {
+        await rejected(() => saveWithSummary(db, A, TRIP, content, 61, 'bad', badSummary), '22023');
+      }
+      assert.deepEqual(await snapshot(db), beforeInvalid);
+      const legacyCall = await save(db, A, TRIP, { ...document('legacy 4-arg'), schemaVersion: 6 }, 61, '4-arg');
+      assert.equal(legacyCall.revision, 62);
+      const legacyRow = (await asUser(db, A, () => db.query(`select ${versionColumns} from public.trip_document_versions where id = $1`, [legacyCall.version_id]))).rows[0];
+      assert.equal(legacyRow.revision, '62');
+      assert.equal(legacyRow.summary, null);
     });
   });
 }
@@ -331,7 +358,7 @@ async function checkLegacyUpgrade(autoGrants) {
     const upgraded = await snapshot(db);
     assert.deepEqual(upgraded.trip_documents, oldDocuments.map(({ editor_id, ...row }) => ({ ...row, revision: '0' })));
     assert.deepEqual(upgraded.trip_editors.map(({ trip_id, editor_id }) => ({ trip_id, editor_id })), oldDocuments.map(({ trip_id, editor_id }) => ({ trip_id, editor_id })));
-    assert.deepEqual(upgraded.trip_document_versions, oldVersions.map(row => ({ ...row, note: null, content_size: 0 })));
+    assert.deepEqual(upgraded.trip_document_versions, oldVersions.map(row => ({ ...row, note: null, content_size: 0, revision: null, summary: null })));
     assert.equal((await db.query("select to_regprocedure('public.save_trip_document(text,jsonb)') as old")).rows[0].old, null);
     await db.query(setup);
     await db.query(register());

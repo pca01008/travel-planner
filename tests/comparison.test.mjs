@@ -89,3 +89,34 @@ test('detail notes, reference links and legacy tour costs appear in schedule com
   assert.ok(items.some(text=>text.includes('현장 비용: 현장 비용 $292 → 없음')));
   assert.equal(api.compareSummaries(converted,structuredClone(converted)).length,0);
 });
+
+test('version area summaries and filters map schedule, prep, ledger, AI and legacy notes',()=>{
+  const groups=[
+    {title:'일정',items:['a','b']},
+    {title:'체크리스트',items:['c']},
+    {title:'가계부 내역',items:['d']},
+    {title:'환율',items:['e']}
+  ];
+  const multi=api.summarizeDiffAreas(groups,'manual');
+  assert.deepEqual(JSON.parse(JSON.stringify(multi)),{source:'manual',areas:{schedule:2,prep:1,ledger:2}});
+  assert.equal(api.formatAreaSummary(multi),'일정 2건 · 준비 1건 · 가계부 2건');
+  assert.equal(api.formatAreaSummary(null),'요약 없음');
+
+  const multiRow={id:10,note:'복합 수정',summary:multi};
+  for(const f of ['all','schedule','prep','ledger'])assert.equal(api.matchesVersionFilter(multiRow,f),true);
+  assert.equal(api.matchesVersionFilter(multiRow,'ai'),false);
+
+  const aiRow={id:11,note:'AI · 1월 24일 18:00 저녁 추가',summary:{source:'ai',areas:{schedule:1}}};
+  assert.equal(api.matchesVersionFilter(aiRow,'ai'),true);
+  assert.equal(api.matchesVersionFilter(aiRow,'schedule'),true);
+  assert.equal(api.matchesVersionFilter(aiRow,'prep'),false);
+
+  const legacyAi={id:12,note:'AI · 1월 24일 18:00 기존 추가',summary:null};
+  assert.equal(api.matchesVersionFilter(legacyAi,'all'),true);
+  assert.equal(api.matchesVersionFilter(legacyAi,'ai'),true);
+  assert.equal(api.matchesVersionFilter(legacyAi,'schedule'),false);
+
+  const legacyGeneric={id:13,note:'편집 완료',summary:null};
+  assert.equal(api.matchesVersionFilter(legacyGeneric,'all'),true);
+  for(const f of ['schedule','prep','ledger','ai'])assert.equal(api.matchesVersionFilter(legacyGeneric,f),false);
+});

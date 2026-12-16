@@ -2,7 +2,46 @@ function createNavigationController({$,$$,body,iconSvg,isOperationBusy,isTimetab
 let lastScheduleDay = 'd1';
 let tabScrollReleaseTimer = null;
 let tabScrollReleaseHandler = null;
+let stickyObserver = null;
+let stickyFrame = 0;
   function prefersReducedMotion(){return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
+  function measureVisibleHeight(element){
+    if(!element||element.hidden)return 0;
+    const style=getComputedStyle(element);
+    if(style.display==='none'||style.visibility==='hidden')return 0;
+    return Math.ceil(element.getBoundingClientRect().height);
+  }
+  function syncStickyOffsets(){
+    const tabs=$('.tabs'),bar=$('.editor-bar'),preview=$('#previewBanner');
+    const tabsHeight=measureVisibleHeight(tabs);
+    const barHeight=bar&&getComputedStyle(bar).position==='sticky'?measureVisibleHeight(bar):0;
+    const previewHeight=body.classList.contains('previewing')?measureVisibleHeight(preview):0;
+    const total=tabsHeight+barHeight+previewHeight;
+    const root=document.documentElement.style;
+    root.setProperty('--tabs-height',tabsHeight+'px');
+    root.setProperty('--editor-bar-height',barHeight+'px');
+    root.setProperty('--preview-banner-height',previewHeight+'px');
+    root.setProperty('--sticky-top-offset',total+'px');
+    return total;
+  }
+  function scheduleStickySync(){
+    cancelAnimationFrame(stickyFrame);
+    stickyFrame=requestAnimationFrame(()=>syncStickyOffsets());
+  }
+  function observeStickyBars(){
+    syncStickyOffsets();
+    if(typeof ResizeObserver==='function'&&!stickyObserver){
+      stickyObserver=new ResizeObserver(()=>scheduleStickySync());
+      [$('.tabs'),$('.editor-bar'),$('#previewBanner')].forEach(el=>{if(el)stickyObserver.observe(el);});
+    }
+    window.addEventListener('resize',scheduleStickySync);
+  }
+  function disposeNavigation(){
+    cancelTabScrollRelease();
+    cancelAnimationFrame(stickyFrame);
+    stickyObserver?.disconnect();stickyObserver=null;
+    window.removeEventListener('resize',scheduleStickySync);
+  }
   function tabAnchorTop(tabs){const header=$('header'),headerBottom=header?header.getBoundingClientRect().bottom+window.scrollY:0,marginTop=Number.parseFloat(getComputedStyle(tabs).marginTop)||0;return Math.max(0,Math.round(headerBottom+marginTop));}
   function tabsArePinned(tabs){const stickyTop=Number.parseFloat(getComputedStyle(tabs).top)||0;return tabs.getBoundingClientRect().top<=stickyTop+1;}
   function cancelTabScrollRelease(){clearTimeout(tabScrollReleaseTimer);tabScrollReleaseTimer=null;if(tabScrollReleaseHandler){window.removeEventListener('scrollend',tabScrollReleaseHandler);tabScrollReleaseHandler=null;}}
@@ -26,7 +65,7 @@ function updateEditButton(){const button=$('#editBtn'),money=$('.day-radio:check
 
 function syncSelectedPanel(){const id=$('.day-radio:checked')?.id||'prep',selector=id==='prep'?'.prepday':id==='money'?'.moneyday':/^d\d+$/.test(id)?'.day'+id.slice(1):'.prepday';$$('main .panel.day').forEach(panel=>{const active=panel.matches(selector),panelId=panel.classList.contains('prepday')?'prep':panel.classList.contains('moneyday')?'money':'d'+(Array.from(panel.classList).find(name=>/^day\d+$/.test(name))||'day1').slice(3);panel.id='panel-'+panelId;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','tab-'+panelId);panel.setAttribute('aria-hidden',String(!active));panel.classList.toggle('is-active',active);});$$('.tabs label[for]').forEach(label=>{const active=label.htmlFor===id;label.id='tab-'+label.htmlFor;label.setAttribute('role','tab');label.setAttribute('aria-controls','panel-'+label.htmlFor);label.setAttribute('aria-selected',String(active));label.tabIndex=active?0:-1;label.classList.toggle('is-active',active);});}
 
-function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;body.dataset.activeSection=/^d\d+$/.test(id)?'schedule':(id||'prep');syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();}
+function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;body.dataset.activeSection=/^d\d+$/.test(id)?'schedule':(id||'prep');syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();syncStickyOffsets();}
 function closeToolsMenu({restoreFocus=false}={}){
   const menu=$('#toolsMenu'),toggle=$('#toolsToggle');
   if(!menu||menu.hidden)return;
@@ -58,7 +97,10 @@ $('.bottom-nav').addEventListener('click',event=>{
     const id=button.dataset.section==='schedule'?lastScheduleDay:button.dataset.section,radio=document.getElementById(id);
     if(!radio||radio.checked)return;
     cancelTabScrollRelease();releaseMainHeight();radio.checked=true;updateContextControls();revealSelectedTab('auto');
-    const content=$('#scheduleViewSwitch').hidden?$('main'):$('#scheduleViewSwitch');content.scrollIntoView({block:'start',behavior:'instant'});
+    const stickyOffset=syncStickyOffsets();
+    const content=$('#scheduleViewSwitch').hidden?$('main'):$('#scheduleViewSwitch');
+    const target=Math.max(0,Math.round(content.getBoundingClientRect().top+window.scrollY-stickyOffset-8));
+    window.scrollTo({top:target,behavior:'instant'});
   });
 $('.tabs').addEventListener('click',event=>{
     const tab=event.target.closest('label[for]'),radio=tab?document.getElementById(tab.htmlFor):null;
@@ -72,5 +114,5 @@ $('.tabs').addEventListener('wheel',event=>{const tabs=event.currentTarget;if(ta
 }
 
 function rememberScheduleDay(id){lastScheduleDay=id;}
-return Object.freeze({rememberScheduleDay,prefersReducedMotion,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls});
+return Object.freeze({rememberScheduleDay,prefersReducedMotion,syncStickyOffsets,scheduleStickySync,observeStickyBars,disposeNavigation,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls});
 }

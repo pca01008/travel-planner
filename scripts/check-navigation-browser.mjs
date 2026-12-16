@@ -106,8 +106,38 @@ try {
   diagnostics.scenario('tools menu keyboard and focus');
   await page.locator('#toolsToggle').click();assert.equal(await page.locator('#toolsToggle').getAttribute('aria-expanded'), 'true');
   assert.equal(await page.locator('#toolsMenu').isVisible(), true);
+  assert.equal(await page.locator('#toolsMenu #versionsBtn').count(), 0, 'V1 moves #versionsBtn out of #toolsMenu');
+  assert.equal(await page.locator('.editor-bar #versionsBtn').count(), 1, 'V1 places #versionsBtn in .editor-bar');
   await page.keyboard.press('Escape');assert.equal(await page.locator('#toolsMenu').isHidden(), true);assert.equal(await page.locator('#toolsToggle').evaluate(el => el === document.activeElement), true);
   await page.locator('#toolsToggle').click();await page.locator('.hero-copy .title').click({position:{x:4,y:4}});assert.equal(await page.locator('#toolsMenu').isHidden(), true);
+  diagnostics.scenario('U4 sticky offset measurement and U8 timetable resize crossing');
+  {
+    await page.setViewportSize({width:390,height:844});
+    await selectTripTab(page,'d1',true);
+    await page.locator('#listViewBtn').tap();
+    const stickyMetrics=await page.evaluate(()=>{
+      const s=getComputedStyle(document.documentElement);
+      return {tabs:parseFloat(s.getPropertyValue('--tabs-height'))||0,bar:parseFloat(s.getPropertyValue('--editor-bar-height'))||0,total:parseFloat(s.getPropertyValue('--sticky-top-offset'))||0};
+    });
+    assert.ok(stickyMetrics.tabs>0&&stickyMetrics.bar>0&&stickyMetrics.total>=stickyMetrics.tabs+stickyMetrics.bar-1,'U4 measures sticky bar heights into CSS variables');
+    // U8: Fresh page follows 620px breakpoint before and after open until explicit range choice.
+    const u8Page=await context.newPage();
+    await u8Page.setViewportSize({width:700,height:844});
+    await u8Page.goto(origin);await ready(u8Page);
+    await selectTripTab(u8Page,'d3');
+    await u8Page.setViewportSize({width:500,height:844});
+    await u8Page.locator('#timetableViewBtn').click();
+    assert.equal(await u8Page.locator('[data-tt-range="1"]').getAttribute('aria-pressed'),'true','U8 tracks narrow breakpoint even before first timetable open');
+    assert.equal(await u8Page.locator('#timetableStart').inputValue(),'2');
+    await u8Page.setViewportSize({width:700,height:844});
+    assert.equal(await u8Page.locator('[data-tt-range="all"]').getAttribute('aria-pressed'),'true','U8 switches to overview when widened before explicit range choice');
+    assert.equal(await u8Page.locator('#timetableStart').inputValue(),'2','U8 preserves timetableStart across resize');
+    await u8Page.locator('[data-tt-range="1"]').click();
+    await u8Page.setViewportSize({width:500,height:844});
+    await u8Page.setViewportSize({width:700,height:844});
+    assert.equal(await u8Page.locator('[data-tt-range="1"]').getAttribute('aria-pressed'),'true','U8 stops overriding range after explicit user choice');
+    await u8Page.close();
+  }
   diagnostics.scenario('compact phone header and first task controls');
   for(const width of [320,390]){
     await page.setViewportSize({width,height:900});

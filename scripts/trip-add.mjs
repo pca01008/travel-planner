@@ -151,11 +151,19 @@ export function createTripApi(settings, { fetcher = fetch, accessToken } = {}) {
       if (!Array.isArray(rows) || rows.length > 1) throw new Error('여행 공유본 조회 결과가 올바르지 않습니다.');
       return validatePublished(rows[0], settings.schemaVersion ?? 6, settings.currencies ?? null);
     },
-    save(content, revision, note) {
+    save(content, revision, note, summary = undefined) {
       if (!accessToken) throw new Error('일정 저장에는 편집자 세션이 필요합니다.');
-      return request('/rest/v1/rpc/save_trip_document', {}, {
+      const baseBody = {
         p_trip_id: settings.tripId, p_content: content, p_expected_revision: revision, p_version_note: note
-      });
+      };
+      if (summary === undefined || summary === null) {
+        return request('/rest/v1/rpc/save_trip_document', {}, baseBody);
+      }
+      return request('/rest/v1/rpc/save_trip_document', {}, { ...baseBody, p_version_summary: summary })
+        .catch(error => {
+          if (error?.code === 'PGRST202') return request('/rest/v1/rpc/save_trip_document', {}, baseBody);
+          throw error;
+        });
     },
     async readVersion(id) {
       const rows = await readVersions({ select: 'id,note,content,created_at', id: 'eq.' + id });

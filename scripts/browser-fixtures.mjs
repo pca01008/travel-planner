@@ -48,8 +48,14 @@ export async function selectTheme(page, value) {
 }
 export async function clickToolAction(page, selector, mobile = false) {
   const activate = locator => mobile ? locator.tap() : locator.click();
-  if (!(await page.locator('#toolsMenu').isVisible())) await activate(page.locator('#toolsToggle'));
+  if (selector !== '#versionsBtn' && !(await page.locator('#toolsMenu').isVisible())) await activate(page.locator('#toolsToggle'));
   await activate(page.locator(selector));
+}
+export async function ensureScheduleMoreOpen(row) {
+  const details = row.locator('.schedule-more').first();
+  if (await details.count() && !(await details.evaluate(el => el.open))) {
+    await details.locator('summary').click();
+  }
 }
 export async function ensureExpenseEntryOpen(page, mobile = false) {
   const toggle = page.locator('.expense-entry-toggle');

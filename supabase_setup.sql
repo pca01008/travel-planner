@@ -108,19 +108,27 @@ create table if not exists public.trip_document_versions (
   note text,
   content_size integer not null default 0,
   created_by uuid not null references auth.users(id),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  revision bigint,
+  summary jsonb
 );
 
 alter table public.trip_document_versions add column if not exists note text;
 alter table public.trip_document_versions add column if not exists content_size integer not null default 0;
+alter table public.trip_document_versions add column if not exists revision bigint;
+alter table public.trip_document_versions add column if not exists summary jsonb;
 
 create index if not exists trip_document_versions_trip_created_idx
 on public.trip_document_versions (trip_id, created_at desc, id desc);
 
+create index if not exists trip_document_versions_trip_revision_idx
+on public.trip_document_versions (trip_id, revision desc)
+where revision is not null;
+
 alter table public.trip_document_versions enable row level security;
 revoke all on public.trip_document_versions from anon;
 revoke all on public.trip_document_versions from authenticated;
-grant select (id, trip_id, content, note, content_size, created_at)
+grant select (id, trip_id, content, note, content_size, created_at, revision, summary)
 on public.trip_document_versions to authenticated;
 
 drop policy if exists "only the editor can read trip versions" on public.trip_document_versions;
@@ -131,11 +139,13 @@ using (public.is_trip_editor(trip_id));
 
 drop function if exists public.save_trip_document(text, jsonb);
 drop function if exists public.save_trip_document(text, jsonb, bigint, text);
+drop function if exists public.save_trip_document(text, jsonb, bigint, text, jsonb);
 create function public.save_trip_document(
   p_trip_id text,
   p_content jsonb,
   p_expected_revision bigint,
-  p_version_note text default null
+  p_version_note text default null,
+  p_version_summary jsonb default null
 )
 returns jsonb
 language plpgsql
@@ -174,6 +184,13 @@ begin
   end if;
   incoming_schema_version := coalesce((p_content->>'schemaVersion')::numeric, 0);
 
+  if p_version_summary is not null and (
+    jsonb_typeof(p_version_summary) <> 'object'
+    or octet_length(convert_to(p_version_summary::text, 'UTF8')) > 1024
+  ) then
+    raise exception 'Invalid version summary' using errcode = '22023';
+  end if;
+
   select revision, coalesce((content->>'schemaVersion')::numeric, 0) into current_revision, stored_schema_version
   from public.trip_documents
   where trip_id = p_trip_id
@@ -193,14 +210,14 @@ begin
   end if;
 
   clean_note := nullif(left(regexp_replace(coalesce(p_version_note, ''), '[[:cntrl:]]+', ' ', 'g'), 120), '');
+  next_revision := current_revision + 1;
 
   insert into public.trip_document_versions
-    (trip_id, content, note, content_size, created_by)
+    (trip_id, content, note, content_size, created_by, revision, summary)
   values
-    (p_trip_id, p_content, clean_note, serialized_size, (select auth.uid()))
+    (p_trip_id, p_content, clean_note, serialized_size, (select auth.uid()), next_revision, p_version_summary)
   returning id, created_at into saved_version_id, saved_at;
 
-  next_revision := current_revision + 1;
   update public.trip_documents
   set content = p_content,
       revision = next_revision
@@ -225,8 +242,8 @@ begin
 end;
 $$;
 
-revoke all on function public.save_trip_document(text, jsonb, bigint, text) from public, anon;
-grant execute on function public.save_trip_document(text, jsonb, bigint, text) to authenticated;
+revoke all on function public.save_trip_document(text, jsonb, bigint, text, jsonb) from public, anon;
+grant execute on function public.save_trip_document(text, jsonb, bigint, text, jsonb) to authenticated;
 
 -- Photos are immutable WebP or JPEG objects. Viewers use public object URLs, while only
 -- the assigned editor can upload into that trip's content-addressed folder.
