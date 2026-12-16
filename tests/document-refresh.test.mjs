@@ -6,15 +6,16 @@ const clone=structuredClone;
 const row=(revision,html='Revision '+revision)=>({revision,updated_at:'time '+revision,content:{html}});
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}
 
-function fixture({seedPublished=true,cached=null}={}){
+function fixture({seedPublished=true,cached=null,bundledSnapshot=null,localPreviewMs=0,onLine=true}={}){
   let current={html:seedPublished?'Revision 10':'Default'};
-  let remote,onStatus,progressTicks=0,clockTicks=0;
+  let remote,onStatus,progressTicks=0,clockTicks=0,hydrationFinished=0;
   const classes=new Set(),reads=[],cache=[],statuses=[],errors=[],checklist={saving:false},docListeners=new Map(),winListeners=new Map();
   const session=loadFactory('documentSession',{clone,normalize:clone,fingerprint:JSON.stringify});
   if(seedPublished){session.acceptPublished(row(10),current);session.initializeHistory(current);}
   else{session.establishBaseline(current);}
   const controller=loadFactory('documentWorkflow',{
     OFFLINE_MODE:false,client:{},documentSession:session,body:{classList:{contains:key=>classes.has(key),add:key=>classes.add(key),remove:key=>classes.delete(key)}},
+    bundledSnapshot,localPreviewMs:()=>localPreviewMs,
     $:()=>({hidden:true}),clone,normalizeState:clone,migratePublishedState:state=>{if(state.unsupported)throw Error('Unsupported');return clone(state);},fingerprint:JSON.stringify,
     captureState:()=>clone(current),applyState:state=>{current=clone(state);},applyStatePreservingInputs:state=>{current=clone(state);},
     fetchPublishedState:()=>{const read=deferred();reads.push(read);return read.promise;},
@@ -22,12 +23,12 @@ function fixture({seedPublished=true,cached=null}={}){
     draftStorage:{writePublicCache:(state,metadata)=>{cache.push({state:clone(state),...metadata});return Promise.resolve(true);}},
     initializeHistory:()=>session.initializeHistory(current),setStatus:message=>statuses.push(message),blockUnsupportedDocument:error=>{if(error?.message==='Unsupported'){errors.push(error.message);return true;}return false;},
     isChecklistSaving:()=>checklist.saving,isChecklistEditorSaving:()=>false,checklistEditorDirty:()=>false,isDirty:()=>false,isSaveInFlight:()=>false,pendingCheckCount:()=>0,updateDirtyState:()=>session.updateDirty(current),
-    recoverOnlineDraft:async()=>{},finishHydration:()=>{},flushDraftPersistence:async()=>{},getEditorSession:async()=>{},setEditingUI:()=>{},resetInactivityTimer:()=>{},
+    recoverOnlineDraft:async()=>{},finishHydration:()=>{hydrationFinished++;},flushDraftPersistence:async()=>{},getEditorSession:async()=>{},setEditingUI:()=>{},resetInactivityTimer:()=>{},
     updateTripProgress:()=>{progressTicks++;},updateWorldClocks:()=>{clockTicks++;},
     tripRepository:{subscribe:(callback,statusCallback)=>{remote=callback;onStatus=statusCallback;},dispose:()=>{}},
     sessionService:{dispose:()=>{}},dialogs:{dispose:()=>{}},disposeTimetable:()=>{},disposeTripClocks:()=>{},cancelTabScrollRelease:()=>{}
   },{
-    navigator:{onLine:true},console:{warn:()=>{}},
+    navigator:{onLine},console:{warn:()=>{}},setTimeout,clearTimeout,
     window:{addEventListener:(type,fn)=>winListeners.set(type,fn)},
     document:{visibilityState:'visible',addEventListener:(type,fn)=>docListeners.set(type,fn)}
   });
@@ -44,6 +45,7 @@ function fixture({seedPublished=true,cached=null}={}){
     emit:value=>remote({new:value}),emitStatus:status=>onStatus?.(status),
     triggerVisibility:()=>docListeners.get('visibilitychange')?.(),
     ticks:()=>({progressTicks,clockTicks}),
+    hydrationCount:()=>hydrationFinished,
     async hydrate(){const task=controller.hydrate();reads.at(-1).resolve(row(10));await task;cache.length=0;statuses.length=0;}};
 }
 function assertPublished(f,revision){
@@ -233,4 +235,76 @@ test('returning to foreground refreshes trip progress and world clocks alongside
   f.triggerVisibility();
   assert.deepEqual(f.ticks(),{progressTicks:1,clockTicks:1});
   f.reads.at(-1).resolve(row(10));await Promise.resolve();
+});
+
+test('offline startup chooses the newer copy between IndexedDB cache and bundled snapshot',async()=>{
+  const bundled={state:{html:'Bundled 25'},revision:25,updatedAt:'2026-12-16T00:00:00Z',cachedAt:'2026-12-16T04:00:00Z',source:'bundled'};
+  const onlyBundled=fixture({seedPublished:false,onLine:false,cached:null,bundledSnapshot:bundled});
+  await onlyBundled.controller.hydrate();
+  assert.equal(onlyBundled.current().html,'Bundled 25');
+  assert.equal(onlyBundled.session.snapshot().publishedRevision,25);
+  assert.match(onlyBundled.statuses.at(-1),/로컬 저장본 표시/);
+
+  const olderCache=fixture({seedPublished:false,onLine:false,cached:{state:{html:'Cached 20'},revision:20,updatedAt:'2026-12-10T00:00:00Z',cachedAt:'2026-12-10T01:00:00Z'},bundledSnapshot:bundled});
+  await olderCache.controller.hydrate();
+  assert.equal(olderCache.current().html,'Bundled 25');
+  assert.equal(olderCache.session.snapshot().publishedRevision,25);
+
+  const newerCache=fixture({seedPublished:false,onLine:false,cached:{state:{html:'Cached 30'},revision:30,updatedAt:'2026-12-17T00:00:00Z',cachedAt:'2026-12-17T01:00:00Z'},bundledSnapshot:bundled});
+  await newerCache.controller.hydrate();
+  assert.equal(newerCache.current().html,'Cached 30');
+  assert.equal(newerCache.session.snapshot().publishedRevision,30);
+  assert.match(newerCache.statuses.at(-1),/오프라인 캐시 표시/);
+
+  const tiedCache=fixture({seedPublished:false,onLine:false,cached:{state:{html:'Cached 25'},revision:25,updatedAt:'2026-12-16T00:00:00Z',cachedAt:'2026-12-16T05:00:00Z'},bundledSnapshot:bundled});
+  await tiedCache.controller.hydrate();
+  assert.equal(tiedCache.current().html,'Cached 25');
+  assert.match(tiedCache.statuses.at(-1),/오프라인 캐시 표시/);
+});
+
+test('slow startup reveals local snapshot early, then updates cleanly when server responds',async()=>{
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const bundled={state:{html:'Bundled 25'},revision:25,updatedAt:'2026-12-16T00:00:00Z',cachedAt:'2026-12-16T04:00:00Z',source:'bundled'};
+
+  // Case 1: server returns a newer revision after early local display.
+  const newer=fixture({seedPublished:false,bundledSnapshot:bundled,localPreviewMs:15});
+  const newerTask=newer.controller.hydrate();
+  await wait(40);
+  assert.equal(newer.current().html,'Bundled 25');
+  assert.equal(newer.hydrationCount(),1);
+  assert.equal(newer.statuses.at(-1),'저장된 일정 표시 중 · 최신본 확인 중');
+  newer.reads[0].resolve(row(27));
+  await newerTask;
+  assertPublished(newer,27);
+  assert.equal(newer.statuses.at(-1),'최신 저장본을 반영했습니다.');
+
+  // Case 2: server returns the same revision -> settles to viewing mode and writes cache.
+  const same=fixture({seedPublished:false,bundledSnapshot:bundled,localPreviewMs:15});
+  const sameTask=same.controller.hydrate();
+  await wait(40);
+  assert.equal(same.current().html,'Bundled 25');
+  same.reads[0].resolve(row(25,'Bundled 25'));
+  await sameTask;
+  assert.equal(same.current().html,'Bundled 25');
+  assert.equal(same.statuses.at(-1),'보기 모드');
+  assert.equal(same.cache.at(-1).revision,25);
+
+  // Case 3: user starts editing before slow server finishes -> defers remote revision without overwriting edits.
+  const editing=fixture({seedPublished:false,bundledSnapshot:bundled,localPreviewMs:15});
+  const editTask=editing.controller.hydrate();
+  await wait(40);
+  editing.classes.add('editing');
+  editing.reads[0].resolve(row(28));
+  await editTask;
+  assert.equal(editing.current().html,'Bundled 25');
+  assert.equal(editing.session.snapshot().pendingRemoteState.row.revision,28);
+
+  // Case 4: slow server times out -> keeps local view and shows offline bundled status.
+  const failed=fixture({seedPublished:false,bundledSnapshot:bundled,localPreviewMs:15});
+  const failTask=failed.controller.hydrate();
+  await wait(40);
+  failed.reads[0].reject(new Error('timeout'));
+  await failTask;
+  assert.equal(failed.current().html,'Bundled 25');
+  assert.match(failed.statuses.at(-1),/로컬 저장본 표시/);
 });

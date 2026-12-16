@@ -155,7 +155,7 @@ Install from HTTPS for the configured name/icon and standalone mode in supported
 - Android Chrome: menu → Add to Home screen → Install; names vary by version.
 - iPhone Safari: Share → Add to Home Screen; enable Open as Web App if offered.
 - First open online and wait for the page/latest shared document. Installation alone does not retain all photos offline.
-- Static UI/configuration uses network first, falling back to cache on failure/after four seconds. Shared reads time out after eight seconds and fall back to the latest shared revision cached by this browser, or clearly identified defaults if no cache exists.
+- Static UI/configuration uses network first, falling back to cache on failure/after four seconds. Shared reads time out after eight seconds; if a network read is slow, the newest locally stored copy (browser cache or bundled local snapshot) displays after a brief wait while continuing to check the server, and offline fallback uses that same newest local copy before falling back to clearly identified defaults.
 - The service worker excludes Supabase authentication, itinerary API, and photo Storage. Login, server saves, external maps, and uploaded photos need internet. Export an offline copy for reliable photo retention.
 - Normal reconnection synchronizes. If startup could not load the SDK, reopen/refresh after reconnecting.
 - Browser cleanup can remove caches; they are not permanent backups.

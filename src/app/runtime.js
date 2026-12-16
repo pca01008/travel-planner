@@ -69,6 +69,13 @@
   const $$ = selector => Array.from(document.querySelectorAll(selector));
   const body = document.body;
 
-  const runtimeOptions = {saveMs:12000, publishedReadMs:8000, versionReadMs:8000, photoTimeout:value=>value, historyDelay:()=>400};
+  const runtimeOptions = {saveMs:12000, publishedReadMs:8000, versionReadMs:8000, localPreviewMs:1200, photoTimeout:value=>value, historyDelay:()=>400};
+  const BUNDLED_SNAPSHOT = (() => {
+    const raw = window.TRIP_PUBLISHED_SNAPSHOT;
+    if (!raw || raw.tripId !== TRIP_ID || !raw.content?.html) return null;
+    const revision = Number(raw.revision);
+    if (!Number.isFinite(revision) || revision < 0) return null;
+    return {state:raw.content,revision:Math.max(0,revision),updatedAt:String(raw.updatedAt??''),cachedAt:String(raw.syncedAt??raw.updatedAt??''),source:'bundled'};
+  })();
 
 const TIMETABLE_KINDS={activity:'관광',food:'식사',transit:'이동',stay:'숙소·휴식',other:'기타'};

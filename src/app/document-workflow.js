@@ -1,7 +1,21 @@
-function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isSaveInFlight,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
+function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,bundledSnapshot=null,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isSaveInFlight,localPreviewMs=()=>0,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
 let refreshGeneration=0,previewExpenseEntry=null;
 const canAdoptStartup=row=>typeof documentSession.canAdoptRemote==='function'?documentSession.canAdoptRemote(row,{initial:true}):true;
 const hasPublished=()=>Boolean(documentSession.snapshot?.().hasPublishedSnapshot);
+
+function pickBestLocalRecord(cached,bundled){
+  const validCache=cached?.state?.html?{...cached,revision:Math.max(0,Number(cached.revision)||0),source:'cache'}:null;
+  const validBundled=bundled?.state?.html?{...bundled,revision:Math.max(0,Number(bundled.revision)||0),source:'bundled'}:null;
+  if(!validCache)return validBundled;
+  if(!validBundled)return validCache;
+  return validBundled.revision>validCache.revision?validBundled:validCache;
+}
+
+function formatLocalStatus(record,{pendingServer=false}={}){
+  if(pendingServer)return '저장된 일정 표시 중 · 최신본 확인 중';
+  const label=record.cachedAt?new Date(record.cachedAt).toLocaleString('ko-KR'):'최근';
+  return (record.source==='bundled'?'로컬 저장본 표시 · ':'오프라인 캐시 표시 · ')+label+' 기준';
+}
 
 function writePublicCache(state,metadata={}){
   const baseline=documentSession.snapshot();
@@ -53,32 +67,81 @@ async function hydrate(){
       initializeHistory();updateDirtyState();finishHydration();return;
     }
 
-    let needsReconnectRefresh=false,cacheStatus='',subscribedOnce=false;
+    let needsReconnectRefresh=false,cacheStatus='',subscribedOnce=false,previewedLocal=null,settled=false,previewTimer=null;
+    const onlineCapable=Boolean(client&&navigator.onLine);
+    const publishedPromise=onlineCapable?fetchPublishedState():null;
+    const localPromise=Promise.resolve().then(()=>readPublicCache()).then(cached=>pickBestLocalRecord(cached,bundledSnapshot)).catch(()=>pickBestLocalRecord(null,bundledSnapshot));
+    const clearPreviewTimer=()=>{if(previewTimer!==null){clearTimeout(previewTimer);previewTimer=null;}};
+    const delay=Number(localPreviewMs?.())||0;
+    if(onlineCapable&&delay>0){
+      previewTimer=setTimeout(()=>{
+        previewTimer=null;
+        void localPromise.then(localRecord=>{
+          if(settled||hasPublished()||!localRecord?.state?.html||!canAdoptStartup({revision:localRecord.revision}))return;
+          try{
+            const state=normalizeState(migratePublishedState(localRecord.state));
+            applyState(state);
+            documentSession.acceptPublished({revision:localRecord.revision,updatedAt:localRecord.updatedAt},normalizeState(captureState()));
+            initializeHistory();updateDirtyState();
+            previewedLocal=localRecord;
+            setStatus(formatLocalStatus(localRecord,{pendingServer:true}));
+            finishHydration();
+          }catch(error){
+            if(blockUnsupportedDocument(error))finishHydration();
+            else console.warn(error);
+          }
+        });
+      },delay);
+    }
     try{
-      if(!client||!navigator.onLine)throw new Error('공유 서버에 연결할 수 없습니다.');
-      const published=await fetchPublishedState();
-      if(published?.content?.html&&canAdoptStartup(published)){
-        const state=normalizeState(migratePublishedState(published.content));
-        applyState(state);setPublishedBaseline(published,state);refreshGeneration++;
+      if(!onlineCapable)throw new Error('공유 서버에 연결할 수 없습니다.');
+      const published=await publishedPromise;
+      settled=true;clearPreviewTimer();
+      if(published?.content?.html){
+        if(previewedLocal){
+          if(receivePublishedState(published,'refresh')){
+            refreshGeneration++;
+          }else{
+            if(previewedLocal.source==='bundled')void writePublicCache(documentSession.snapshot().lastSavedState,previewedLocal);
+            if(documentSession.snapshot().publishedRevision===previewedLocal.revision&&!body?.classList?.contains('editing')&&!documentSession.snapshot().pendingDraft&&!body?.classList?.contains('previewing'))setStatus('보기 모드');
+          }
+        }else if(canAdoptStartup(published)){
+          const state=normalizeState(migratePublishedState(published.content));
+          applyState(state);setPublishedBaseline(published,state);refreshGeneration++;
+        }
+      }else if(!hasPublished()){
+        const localRecord=await localPromise;
+        if(!hasPublished()&&localRecord?.state?.html&&canAdoptStartup({revision:localRecord.revision})){
+          const state=normalizeState(migratePublishedState(localRecord.state));
+          applyState(state);setPublishedBaseline({revision:localRecord.revision,updatedAt:localRecord.updatedAt},state,localRecord);refreshGeneration++;
+          cacheStatus=formatLocalStatus(localRecord);
+        }
       }
     }catch(error){
+      settled=true;clearPreviewTimer();
       if(blockUnsupportedDocument(error))return;
       console.warn(error);
-      if(!hasPublished()){
+      if(previewedLocal){
         needsReconnectRefresh=true;
-        const cached=await readPublicCache();
-        if(!hasPublished()&&cached?.state?.html&&canAdoptStartup({revision:cached.revision})){
-          const state=normalizeState(migratePublishedState(cached.state));
-          applyState(state);setPublishedBaseline({revision:cached.revision,updatedAt:cached.updatedAt},state,cached);refreshGeneration++;
-          const cachedLabel=cached.cachedAt?new Date(cached.cachedAt).toLocaleString('ko-KR'):'최근';
-          cacheStatus='오프라인 캐시 표시 · '+cachedLabel+' 기준';
+        if(previewedLocal.source==='bundled')void writePublicCache(documentSession.snapshot().lastSavedState,previewedLocal);
+        if(documentSession.snapshot().publishedRevision===previewedLocal.revision)cacheStatus=formatLocalStatus(previewedLocal);
+      }else if(!hasPublished()){
+        needsReconnectRefresh=true;
+        const localRecord=await localPromise;
+        if(!hasPublished()&&localRecord?.state?.html&&canAdoptStartup({revision:localRecord.revision})){
+          const state=normalizeState(migratePublishedState(localRecord.state));
+          applyState(state);setPublishedBaseline({revision:localRecord.revision,updatedAt:localRecord.updatedAt},state,localRecord);refreshGeneration++;
+          cacheStatus=formatLocalStatus(localRecord);
         }else if(!hasPublished()){
           cacheStatus='연결 실패 · 기본 일정 표시 중 · 최신 공유본 미확인';
         }
       }
     }
     if(!documentSession.snapshot().lastSavedState)documentSession.establishBaseline(normalizeState(captureState()));
-    initializeHistory();updateDirtyState();if(cacheStatus)setStatus(cacheStatus);await recoverOnlineDraft();finishHydration();
+    if(!previewedLocal){initializeHistory();updateDirtyState();}
+    if(cacheStatus&&!body?.classList?.contains('editing')&&!documentSession.snapshot().pendingDraft)setStatus(cacheStatus);
+    if(previewedLocal&&(body?.classList?.contains('editing')||documentSession.snapshot().pendingDraft)){finishHydration();}
+    else{await recoverOnlineDraft();finishHydration();}
     if(!client)return;
     tripRepository.subscribe(payload=>{
       try{if(receivePublishedState(payload.new,'realtime'))refreshGeneration++;}catch(error){blockUnsupportedDocument(error);console.warn(error);}

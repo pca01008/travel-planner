@@ -16,7 +16,7 @@ Source for setup, reuse, testing, deployment, DB health, and troubleshooting. Se
 - [Troubleshooting](#troubleshooting)
 - [UI concepts](#ui-concepts)
 - [Daylight](#daylight-rollout)
-- [Backup](#maintenance)
+- [Backup](#maintenance) · [Snapshot sync](#snapshot-sync)
 
 <a id="ledger-schema-6"></a>
 
@@ -515,6 +515,25 @@ Follow [data policy](USER_GUIDE.md#planning-policy)/[layout](DIRECTORY_PLAN.md).
 - Keep passwords/admin keys/tokens out of source; `.secrets/` ignored.
 - Preserve three local travel TXT notes/ignore rules. Historical requests are not new tasks; never copy booking details into public docs.
 - [October 16 results](archive/2026-10-16-review.md) are history; reproduce new issues on current code with fresh dates/scope.
+
+<a id="snapshot-sync"></a>
+
+### Local snapshot sync
+
+Published Supabase documents (`trip_documents`, including itinerary, PREP checklist, checks, and ledger) can be synced into `src/trips/<slug>/snapshot.json` and bundled into `<slug>/trip-config.js` as `window.TRIP_PUBLISHED_SNAPSHOT` for offline fallback and fast slow-network startup:
+
+```sh
+npm run trip:sync                          # Sync all registered trips and rebuild if changed
+npm run trip:sync -- --trip us-west-2027   # Sync one trip
+npm run trip:sync -- --respect-schedule    # Apply per-trip weekly/pre-trip cadence
+```
+
+The script reads public `trip_documents` using each trip's configured publishable key (no editor password required), skips rewriting unchanged snapshots, refuses revision downgrades unless `--force` is passed, and validates schema/currency compatibility before rebuilding.
+
+`.github/workflows/sync-snapshots.yml` runs daily at 04:00 `Asia/Seoul` (`19:00 UTC`) with `--respect-schedule` (plus manual `workflow_dispatch`):
+- **Default cadence**: weekly on Sunday in each trip's `clocks.home.timeZone`.
+- **Trip window**: daily from 14 days before the trip's first day through 1 day after its last day (inclusive).
+- **Publication flow**: when a snapshot changes, the workflow runs `npm test` and opens/updates a PR from `chore/sync-trip-snapshots` to `main` (respecting branch protection and the `Validate` gate). Optional repo secret `SNAPSHOT_SYNC_TOKEN` (fine-grained PAT with Contents + Pull requests write) lets the PR trigger `Validate` automatically; without it, the workflow falls back to `GITHUB_TOKEN`.
 
 <a id="planning-transition"></a>
 
