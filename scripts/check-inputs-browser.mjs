@@ -1,5 +1,5 @@
 import { injectBrowserFixture } from './browser-fixtures.mjs';
-import { selectTripTab, selectTheme as selectPointerTheme, ensureExpenseEntryOpen } from './browser-fixtures.mjs';
+import { selectTripTab, selectTheme as selectPointerTheme, ensureExpenseEntryOpen, ensureScheduleMoreOpen } from './browser-fixtures.mjs';
 // Exercise the real app in isolated offline fixtures; never contact production APIs.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -175,6 +175,7 @@ try {
     await page.locator('#expenseEditName').fill('Corrected expense');assert.equal(await page.locator('#expenseEditNameError').isHidden(),true);await page.locator('#expenseEditSave').click();await focused(expense);
     const rows=page.locator('#expenses .expense');
     for(const name of ['B','C','D']){
+      await ensureExpenseEntryOpen(page);
       await page.locator('#expenseName').fill(name);await page.locator('#expenseKrw').fill('1000');await page.locator('#addExpense').click();
     }
     const id=await rows.nth(1).getAttribute('data-expense-id'),moved=page.locator(`[data-expense-id="${id}"]`);
@@ -201,7 +202,7 @@ try {
     await focused(page.locator(`[data-expense-id="${neighbor}"] [data-edit-expense]`));
     await deleteRow(rows.last());await focused(rows.last().locator('[data-edit-expense]'));
     await deleteRow(rows.last());await focused(rows.last().locator('[data-edit-expense]'));
-    await deleteRow(rows.last());await focused(page.locator('#expenseName'));
+    await deleteRow(rows.last());await focused(page.locator(mobile?'.expense-entry-toggle':'#expenseName'));
     await page.locator('#editBtn').focus();await page.keyboard.press('Enter');await page.locator('#ledgerSettingsDialog').waitFor({state:'visible'});
     for(const close of ['Escape','#categoryCancel','#categorySave']){
       const trigger=page.locator(close==='#categorySave'?'[data-category-edit="food"]':'#settingsAddCategory').filter({visible:true});
@@ -246,6 +247,7 @@ try {
     }
     await page.keyboard.press('Escape');await focused(page.locator('#editBtn'));
     await selectTripTab(page,'d1');await page.locator('#editBtn').click();
+    await ensureScheduleMoreOpen(page.locator('.day1 .timeline-row').first());
     for(const [trigger,dialog,initial,cancel,save] of [
       [page.locator('.day1 [data-media="time"]').first(),'#scheduleTimeDialog','#scheduleTimeStart','#scheduleTimeCancel','#scheduleTimeSave'],
       [page.locator('.day1 [data-edit-photo]').first(),'#photoEditDialog','#photoCaption','#photoEditCancel','#photoEditSave']
@@ -303,6 +305,7 @@ try {
       assert.equal(await caption.inputValue(),'Corrected '+theme+' caption');assert.equal(await alt.inputValue(),'Corrected '+theme+' alt');
       await page.keyboard.press('Escape');await focused(trigger);
     }
+    await ensureScheduleMoreOpen(page.locator('.day1 .timeline-row').first());
     const map=page.locator('.day1 [data-media="map"]').first();await open(map,'#mapDialog','#mapName');
     await page.locator('#mapName').fill(' ');await page.locator('#mapUrl').fill('http://example.test');await page.locator('#mapSave').click();await fieldError('mapName','#mapDialog');
     await page.locator('#mapName').fill('Test place');await page.locator('#mapSave').click();await fieldError('mapUrl','#mapDialog');
@@ -320,6 +323,7 @@ try {
     assert.equal(await page.locator('.day1 .schedule-map a').first().getAttribute('href'),validMap);
     assert.equal(await page.evaluate(()=>{const api=window.__inputsTest,state=api.normalizeState(api.captureState(),true),template=document.createElement('template');template.innerHTML=state.html;return template.content.querySelector('.day1 .schedule-map a').getAttribute('href');}),validMap,'Import preserves valid query and fragment');
     assert.equal(await page.evaluate(()=>{const api=window.__inputsTest,state=api.captureState(),template=document.createElement('template');template.innerHTML=state.html;template.content.querySelector('.day1 .schedule-map').insertAdjacentHTML('beforeend','<button class="schedule-map-delete" type="button">삭제</button>');state.html=template.innerHTML;template.innerHTML=api.normalizeState(state,false).html;return template.content.querySelector('.schedule-map-delete');}),null,'sanitizeMarkup removes .schedule-map-delete for non-imported snapshots');
+    await ensureScheduleMoreOpen(page.locator('.day1 .timeline-row').first());
     const refTrigger=page.locator('.day1 [data-media="reference"]').first();await open(refTrigger,'#referenceDialog','#referenceLabel');
     await page.locator('#referenceLabel').fill(' ');await page.locator('#referenceUrl').fill('http://example.test');await page.locator('#referenceSave').click();await fieldError('referenceLabel','#referenceDialog');
     await page.locator('#referenceLabel').fill('예약 확인');await page.locator('#referenceSave').click();await fieldError('referenceUrl','#referenceDialog');
@@ -477,6 +481,7 @@ try {
       el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '서울' }));
     });
     assert.equal(await detail.textContent(), '서울'); assert.equal(await detail.getAttribute('data-empty'), 'false');
+    await ensureScheduleMoreOpen(row);
     await row.locator('[data-media="note"]').click();
     const note = row.locator('.schedule-note-text');
     await assertField(note, '상세 메모');
@@ -487,6 +492,7 @@ try {
     await page.evaluate(() => window.__inputsTest.recordHistory());
     await page.locator('#undoBtn').click(); assert.equal(await note.textContent(), 'Line 1');
     await page.locator('#redoBtn').click(); assert.equal(await note.textContent(), '');
+    await ensureScheduleMoreOpen(row);
     await row.locator('[data-media="warning"]').click();
     const warning = row.locator('.schedule-warning-text');
     await assertField(warning, '주의사항');
@@ -518,8 +524,10 @@ try {
     assert.equal(await title.textContent(), '새 일정'); assert.equal(await detail.textContent(), '장소 또는 메모');
     assert.equal(await note.textContent(), '상세 메모'); assert.equal(await warning.textContent(), '새 주의사항');
     await title.fill(''); await detail.fill(''); await note.fill(''); await warning.fill('');
+    await ensureScheduleMoreOpen(row);
     await row.locator('[data-media="time"]').click(); await page.locator('#scheduleTimeMode').selectOption('label');
     await page.locator('#scheduleTimeLabel').fill('미정'); await page.locator('#scheduleTimeSave').click();
+    await ensureScheduleMoreOpen(row);
     await row.locator('[data-media="time"]').click(); await page.locator('#scheduleTimeLabel').pressSequentially('AM');
     assert.equal(await page.locator('#scheduleTimeLabel').inputValue(), 'AM', 'Existing text time is selected on open');
     await page.locator('#scheduleTimeCancel').click();

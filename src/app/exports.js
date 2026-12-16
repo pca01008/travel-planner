@@ -104,13 +104,25 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
       const embeddedTemplate=document.createElement('template');embeddedTemplate.innerHTML=embedded.state.html;embeddedTemplate.content.querySelectorAll('.schedule-photo').forEach(figure=>{const img=figure.querySelector('img');photoData.set(figure.dataset.photoId,{src:img?.src||'',full:img?.dataset.fullUrl||img?.src||''});});
       cloneDoc.querySelectorAll('.schedule-photo').forEach(figure=>{const data=photoData.get(figure.dataset.photoId),img=figure.querySelector('img');if(data&&img){img.src=data.src;img.dataset.fullUrl=data.full;}});
       cloneDoc.querySelectorAll('script,#moneyPanelTemplate,.editor-bar,.auth-dialog,.notice-dialog,.version-dialog,.preview-banner,.app-loading,.tab-scroll').forEach(el=>el.remove());
-      cloneDoc.querySelectorAll('.schedule-view-switch,.timetable-view,.bottom-nav,.tabs,.day-radio,#expenseCsvExport,.checklist-sort-btn').forEach(el=>el.remove());cloneDoc.querySelector('main').hidden=false;
+      cloneDoc.querySelectorAll('.schedule-view-switch,.timetable-view,.bottom-nav,.tabs,.day-radio,#expenseCsvExport,.checklist-sort-btn,.checklist-filter-empty').forEach(el=>el.remove());cloneDoc.querySelector('main').hidden=false;
+      cloneDoc.querySelectorAll('.prepday .checklist label[data-filter-hidden]').forEach(label=>label.removeAttribute('data-filter-hidden'));
+      cloneDoc.querySelectorAll('.prepday .check-filter-btn').forEach(button=>{
+        const status=button.dataset.summaryStatus||'';
+        if(status==='all'){button.remove();return;}
+        const chip=document.createElement('span');
+        chip.className='check-summary-chip';
+        chip.dataset.summaryStatus=status;
+        chip.dataset.zero=button.dataset.zero||'false';
+        chip.textContent=(button.querySelector('span')?.textContent||'')+' '+(button.querySelector('b')?.textContent||'0');
+        button.replaceWith(chip);
+      });
       cloneDoc.querySelectorAll('main .panel.day').forEach(panel=>{panel.removeAttribute('role');panel.removeAttribute('aria-labelledby');panel.removeAttribute('tabindex');});
-      cloneDoc.querySelector('body').className='viewing';stripTransient(cloneDoc);cloneDoc.querySelectorAll('.expense-entry,.category-manager,.expense-actions,.exchange-rate-settings-btn').forEach(el=>el.remove());
+      cloneDoc.querySelector('body').className='viewing';stripTransient(cloneDoc);cloneDoc.querySelectorAll('.expense-entry,.category-manager,.expense-actions').forEach(el=>el.remove());
       cloneDoc.querySelectorAll('main input,main select').forEach(control=>control.disabled=true);
       const liveRate=$('#exchangeRate')?.value,clonedRate=cloneDoc.querySelector('#exchangeRate');
       if(clonedRate&&liveRate!==undefined){clonedRate.setAttribute('value',liveRate);clonedRate.defaultValue=liveRate;}
-      cloneDoc.querySelectorAll('input[type="checkbox"]').forEach((input,index)=>{if($$('main input[type="checkbox"]')[index]?.checked)input.setAttribute('checked','');else input.removeAttribute('checked');input.disabled=true;});
+      const liveChecks=$$('main .prepday .checklist input[type="checkbox"]');
+      cloneDoc.querySelectorAll('.prepday .checklist input[type="checkbox"]').forEach((input,index)=>{if(liveChecks[index]?.checked)input.setAttribute('checked','');else input.removeAttribute('checked');input.disabled=true;});
       setArtifactBanner(cloneDoc,'readonly');appendReadonlyRuntime(cloneDoc);await embedArtifactFont(cloneDoc);downloadHtml('<!doctype html>\n'+cloneDoc.outerHTML,EXPORT_BASE_NAME+'_VIEW_ONLY_'+todayLocal()+'.html');
       setStatus(embedded.failures.length?'공유용 사본 생성 · '+embedded.failures.length+'개 사진은 온라인 주소 사용':'사진 포함 공유용 사본 생성 완료');
     }catch(error){console.error(error);if(isOperationCancelled()){setStatus('인쇄·공유용 사본 생성을 취소했습니다.');return;}setStatus('인쇄·공유용 사본 생성 실패');await showChoice({title:'사본을 만들지 못했습니다.',message:error.message,choices:[{label:'확인',value:'ok',className:'action-primary'}]});}

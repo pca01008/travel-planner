@@ -50,7 +50,7 @@ test('Supabase 저장은 비공개 편집자 매핑과 낙관적 잠금을 사�
   const storagePolicyCleanup = setup.indexOf("execute 'drop policy if exists \"editor can upload trip media\"");
   assert.ok(versionPolicyCleanup >= 0 && versionPolicyCleanup < editorColumnDrop, '버전 정책 의존성을 editor_id보다 먼저 제거해야 합니다.');
   assert.ok(storagePolicyCleanup >= 0 && storagePolicyCleanup < editorColumnDrop, 'Storage 정책 의존성을 editor_id보다 먼저 제거해야 합니다.');
-  assert.match(setup, /revoke all on public\.trip_document_versions from authenticated;\s*grant select \(id, trip_id, content, note, content_size, created_at\)/);
+  assert.match(setup, /revoke all on public\.trip_document_versions from authenticated;\s*grant select \(id, trip_id, content, note, content_size, created_at, revision, summary\)/);
   assert.match(register, /on conflict \(trip_id\) do nothing/);
   assert.doesNotMatch(register, /do update\s+set editor_id/i);
   assert.match(register, /Ownership was not changed/);
@@ -149,7 +149,7 @@ test('offline import keeps document validation and stable ID contracts', async (
 
 test('버전 목록은 메타데이터만 받고 본문은 선택 시 지연 로딩한다', async () => {
   const html = await readFile(appHtmlPath, 'utf8');
-  const versions = html.match(/async function openVersions\(\)\{([\s\S]*?)\n  \}/)?.[1] || '';
+  const versions = html.match(/async function openVersions\([^)]*\)\{([\s\S]*?)\n  \}/)?.[1] || '';
   assert.ok(versions);
   assert.match(versions, /tripRepository\.readVersionMetadata\(signal\)/);
   assert.doesNotMatch(versions, /select\('id,content/);
@@ -157,7 +157,7 @@ test('버전 목록은 메타데이터만 받고 본문은 선택 시 지연 로
   assert.match(html, /id="versionCompareDialog"/);
   assert.match(html, /p_version_note:\s*note/);
   assert.match(html, /현재 저장하지 않은 초안은 복원본으로 대체/);
-  const restore = html.match(/async function restoreSelectedVersion\(\)\{([\s\S]*?)\n  \}/)?.[1] || '';
+  const restore = html.match(/async function restoreSelectedVersion\([^)]*\)\{([\s\S]*?)\n  \}/)?.[1] || '';
   assert.doesNotMatch(restore, /applyState\(restored\)/);
 });
 

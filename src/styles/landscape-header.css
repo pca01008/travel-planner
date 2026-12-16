@@ -109,7 +109,7 @@
 
     @media screen and (max-width: 680px) {
       .tabs label { flex: 0 0 max(60px, 100% / 6); }
-      body:has(.tabs:not([hidden])) .editor-bar { top: 61px; }
+      body:has(.tabs:not([hidden])) .editor-bar { top: var(--tabs-height, 61px); }
     }
 
     @media screen and (max-width: 359px) {

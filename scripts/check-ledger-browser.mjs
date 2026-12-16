@@ -143,8 +143,9 @@ try {
         }
         await page.setViewportSize({width:390,height:900});
         await selectTheme(page,'light');
-        // Inline rate settings shortcut opens the same settings dialog.
-        await activate(page.locator('.exchange-rate-settings-btn'));
+        // U6: Inline rate settings shortcut removed; toolbar #editBtn is the single entry point.
+        assert.equal(await page.locator('.exchange-rate-settings-btn').count(),0,'U6 removes duplicate inline rate settings button');
+        await activate(page.locator('#editBtn'));
         await page.locator('#ledgerSettingsDialog').waitFor({state:'visible'});
         await page.keyboard.press('Escape');
         await page.locator('#ledgerSettingsDialog').waitFor({state:'hidden'});
@@ -344,7 +345,25 @@ try {
       await totals(['₩14,000','₩14,000','$0.00','']);
       assert.deepEqual(await page.locator('#expenses .expense-amount').allTextContents(),['₩14,000']);
       assert.deepEqual(await page.locator('#categorySummary .category-total b').allTextContents(),['₩14,000']);
+      // U7: Mobile auto-collapses entry after add by default; desktop stays open.
+      if(mobile){
+        assert.equal(await page.locator('.expense-entry-toggle').isVisible(),true,'U7: mobile auto-collapses entry after add');
+        await ensureExpenseEntryOpen(page,true);
+      }else{
+        assert.equal(await page.locator('#expenseName').isVisible(),true,'U7: desktop keeps entry expanded after add');
+      }
       await csv([`"${await page.locator('#expenseDate').inputValue()}","원화 단독","식비","14000","","",""`]);
+      // U7: Repeat switch keeps mobile entry open, preserves date/category, and does not affect PREP checks.
+      const prepChecksBefore=await page.evaluate(()=>window.__ledgerTest.captureState().checks);
+      const repeatSwitch=page.locator('[data-toggle-expense-repeat]');
+      assert.equal(await repeatSwitch.getAttribute('role'),'switch');
+      assert.equal(await repeatSwitch.getAttribute('aria-checked'),'false');
+      if(mobile){
+        await activate(repeatSwitch);
+        assert.equal(await repeatSwitch.getAttribute('aria-checked'),'true');
+      }
+      const dateBeforeRepeat=await page.locator('#expenseDate').inputValue();
+      const categoryBeforeRepeat=await page.locator('#expenseCategory').inputValue();
       // USD entry auto-calculates KRW; clearing KRW stays blank with 2-B fallback hint, and submitting auto-calculates.
       await page.locator('#expenseName').fill('달러 자동');
       await usd.fill('10');
@@ -370,9 +389,19 @@ try {
       await usd.fill('10');await krw.fill('');assert.equal(await krw.inputValue(),'');
       await activate(page.locator('#addExpense'));
       assert.deepEqual((await saved())[1] && (({amountKrw,amountUsd,amountSource,appliedExchangeRate})=>({amountKrw,amountUsd,amountSource,appliedExchangeRate}))((await saved())[1]),{amountKrw:14000,amountUsd:10,amountSource:'usd',appliedExchangeRate:1400});
+      assert.equal(await page.locator('#expenseName').isVisible(),true,'U7: entry stays open when repeat switch is on or on desktop');
+      assert.equal(await page.locator('#expenseDate').inputValue(),dateBeforeRepeat);
+      assert.equal(await page.locator('#expenseCategory').inputValue(),categoryBeforeRepeat);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'expenseName');
+      assert.deepEqual(await page.evaluate(()=>window.__ledgerTest.captureState().checks),prepChecksBefore,'U7: repeat switch never touches PREP checkboxes');
       assert.equal(await krw.inputValue(),'');assert.equal(await usd.inputValue(),'');
+      if(mobile){
+        await activate(repeatSwitch);
+        assert.equal(await repeatSwitch.getAttribute('aria-checked'),'false');
+      }
       // USD first, then clear KRW and manually type actual billed KRW.
       await page.locator('#expenseName').fill('실제 결제');await usd.fill('10');await krw.fill('');assert.equal(await krw.inputValue(),'');await krw.fill('14500');await activate(page.locator('#addExpense'));
+      if(mobile)assert.equal(await page.locator('.expense-entry-toggle').isVisible(),true,'U7: disabling repeat resumes mobile auto-collapse');
       await totals(['₩42,500','₩14,000','$20.00','(₩28,500)']);
       assert.deepEqual(await page.locator('#categorySummary .category-total b').allTextContents(),['₩42,500 (달러 $20.00 포함)']);
       assert.equal((await saved())[2].amountSource,'both');
@@ -421,8 +450,10 @@ try {
       await activate(page.locator('#expenseEditSave'));
       assert.equal((await saved())[3].amountUsd,null);assert.equal((await saved())[3].appliedExchangeRate,null);
       // Actual validation must preserve the string and focus the invalid field.
+      await ensureExpenseEntryOpen(page, mobile);
       for(const [value,hint] of [['0','0보다'],['1.1','원 단위'],['1e3','올바른'],['1,00','올바른'],['9007199254740992','범위']]){
         await page.locator('#expenseName').fill('검증');await krw.fill(value);await activate(page.locator('#addExpense'));
+        assert.equal(await page.locator('#expenseName').isVisible(),true,'Invalid submit keeps entry open');
         assert.equal((await saved()).length,4);assert.equal(await krw.inputValue(),value);
         assert.match(await text('#expenseKrwHint'),new RegExp(hint));assert.equal(await krw.getAttribute('aria-invalid'),'true');
         assert.equal(await page.evaluate(()=>document.activeElement.id),'expenseKrw');

@@ -66,6 +66,7 @@ test('saves through the scoped RPC and checks the returned version and published
   assert.equal(write.p_trip_id, 'fixture-trip');
   assert.equal(write.p_expected_revision, 8);
   assert.equal(write.p_version_note, 'AI · 1월 24일 18:00 저녁 식사 추가');
+  assert.deepEqual(write.p_version_summary, { source: 'ai', areas: { schedule: 1 } });
   assert.match(write.p_content.html, /저녁 식사/);
   assert.deepEqual({...write.p_content, html: original.html}, original);
   const replay = await publishItinerary({event, ...backend});

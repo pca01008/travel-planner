@@ -1,10 +1,21 @@
 function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
+const narrowTimetableQuery = window.matchMedia('(max-width:620px)');
 let timetableActive = false;
 let timetableStart = 0;
-let timetableRange = window.matchMedia('(max-width:620px)').matches ? '1' : 'all';
+let explicitTimetableRange = null;
+let timetableRange = narrowTimetableQuery.matches ? '1' : 'all';
 let timetableDays = [];
 let timetableOverviewResizeFrame = 0;
 let timetableDayScrollTop = 0;
+let syncingDayRadio = false;
+  function defaultTimetableRange(){return narrowTimetableQuery.matches?'1':'all';}
+  function syncResponsiveRange(){
+    if(explicitTimetableRange!==null)return false;
+    const next=defaultTimetableRange();
+    if(next===timetableRange)return false;
+    timetableRange=next;
+    return true;
+  }
 
   function timetableClock(minutes){return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');}
   function timetableDate(index){const parts=configDateParts(TRIP_DAYS[index].date);return parts.month+'/'+parts.day;}
@@ -86,7 +97,7 @@ let timetableDayScrollTop = 0;
     const range=timetableWindow(timetableDays.length,timetableStart,timetableRange);if(timetableRange!=='all')timetableStart=range.start;
     const days=timetableDays.slice(range.start,range.end),timed=days.flatMap(day=>day.timed),startHour=Math.min(6,...timed.map(event=>Math.floor(event.start/60))),endHour=24,hourHeight=64,height=(endHour-startHour)*hourHeight;
     $('#timetableZone').textContent=DESTINATION_REFERENCE_LABEL+' 현지 시간 · 보기 전용';
-    $('#timetableStart').innerHTML=timetableDays.map(day=>'<option value="'+day.index+'"'+(day.index===range.start?' selected':'')+'>'+escapeHtml(timetableDate(day.index)+' · DAY '+(day.index+1))+'</option>').join('');
+    $('#timetableStart').innerHTML=timetableDays.map(day=>'<option value="'+day.index+'"'+(day.index===timetableStart?' selected':'')+'>'+escapeHtml(timetableDate(day.index)+' · DAY '+(day.index+1))+'</option>').join('');
     $('#timetableView .tt-nav').hidden=timetableRange==='all';$('#timetableStart').disabled=timetableRange==='all';$('#timetablePrev').disabled=range.start===0;$('#timetableNext').disabled=range.end>=timetableDays.length;
     $$('#timetableView [data-tt-range]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.ttRange===timetableRange)));
     const eventCount=days.reduce((sum,day)=>sum+day.events.length,0),looseCount=days.reduce((sum,day)=>sum+day.loose.length,0);
@@ -118,7 +129,10 @@ let timetableDayScrollTop = 0;
   }
   function setScheduleView(mode) {
     timetableActive=mode==='timetable'&&!body.classList.contains('editing');
-    if(timetableActive){const selected=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(selected))timetableStart=Number(selected.slice(1))-1;}
+    if(timetableActive){
+      syncResponsiveRange();
+      const selected=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(selected))timetableStart=Number(selected.slice(1))-1;
+    }
     syncScheduleView();
   }
   function syncScheduleView() {
@@ -144,16 +158,18 @@ let timetableDayScrollTop = 0;
     const clamped=Math.max(0,Math.min(TRIP_DAYS.length-1,dayIndex));
     const id='d'+(clamped+1),radio=document.getElementById(id);
     if(!radio||radio.checked)return;
-    radio.checked=true;
-    syncDaySelection(id);
+    syncingDayRadio=true;
+    try{radio.checked=true;syncDaySelection(id);}
+    finally{syncingDayRadio=false;}
   }
   let listenerController=null;
   function initializeTimetable() {
     if(listenerController)return;listenerController=new AbortController();
+    syncResponsiveRange();
     $('#listViewBtn').onclick=()=>setScheduleView('list');$('#timetableViewBtn').onclick=()=>setScheduleView('timetable');
     $('#timetableView').addEventListener('click',event=>{
-      const day=event.target.closest('[data-tt-open-day]');if(day){timetableStart=Number(day.dataset.ttOpenDay);timetableRange='1';syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});$('#timetableStart').focus({preventScroll:true});return;}
-      const range=event.target.closest('[data-tt-range]');if(range){timetableRange=range.dataset.ttRange;renderTimetable({resetScroll:true});return;}
+      const day=event.target.closest('[data-tt-open-day]');if(day){timetableStart=Number(day.dataset.ttOpenDay);explicitTimetableRange='1';timetableRange='1';syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});$('#timetableStart').focus({preventScroll:true});return;}
+      const range=event.target.closest('[data-tt-range]');if(range){explicitTimetableRange=range.dataset.ttRange;timetableRange=explicitTimetableRange;renderTimetable({resetScroll:true});return;}
       const item=event.target.closest('[data-tt-event]');if(item)openTimetableDetail(item.dataset.ttEvent);
     },{signal:listenerController.signal});
     $('#timetablePrev').onclick=()=>{timetableStart=Math.max(0,timetableStart-1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
@@ -162,8 +178,17 @@ let timetableDayScrollTop = 0;
     $('#timetableDetailClose').onclick=()=>{$('#timetableDetail').hidden=true;};
     window.addEventListener('beforeprint',()=>{$('main').hidden=false;},{signal:listenerController.signal});
     window.addEventListener('afterprint',syncScheduleView,{signal:listenerController.signal});
-    window.addEventListener('resize',()=>{if(!timetableActive||timetableRange!=='all')return;cancelAnimationFrame(timetableOverviewResizeFrame);timetableOverviewResizeFrame=requestAnimationFrame(()=>renderTimetable());},{signal:listenerController.signal});
-    document.addEventListener('change',event=>{if(!event.target.matches('.day-radio')||!timetableActive)return;if(/^d\d+$/.test(event.target.id)){timetableStart=Number(event.target.id.slice(1))-1;if(timetableRange==='all')timetableRange='1';renderTimetable({resetScroll:true});}},{signal:listenerController.signal});
+    const onViewportResize=()=>{
+      const changed=syncResponsiveRange();
+      if(!timetableActive)return;
+      if(changed||timetableRange==='all'){
+        cancelAnimationFrame(timetableOverviewResizeFrame);
+        timetableOverviewResizeFrame=requestAnimationFrame(()=>renderTimetable({resetScroll:changed}));
+      }
+    };
+    narrowTimetableQuery.addEventListener('change',onViewportResize,{signal:listenerController.signal});
+    window.addEventListener('resize',onViewportResize,{signal:listenerController.signal});
+    document.addEventListener('change',event=>{if(syncingDayRadio||!event.target.matches('.day-radio')||!timetableActive)return;if(/^d\d+$/.test(event.target.id)){timetableStart=Number(event.target.id.slice(1))-1;if(timetableRange==='all'){explicitTimetableRange='1';timetableRange='1';}renderTimetable({resetScroll:true});}},{signal:listenerController.signal});
   }
 
 function isTimetableActive(){return timetableActive;}

@@ -2,10 +2,11 @@
 function createDocumentAdapter({isValidHttpsUrl,$,$$,DEFAULT_BUDGET_KRW,DEFAULT_EXCHANGE_RATE,IMPORT_ALLOWED_MONEY_IDS,MEDIA_PATH_PATTERN,SCHEMA_VERSION,TIMETABLE_KINDS,TRANSIENT_MARKUP_SELECTOR,SUPABASE_URL,TRIP_ID,TRIP_DAYS,afterApply,assertCurrencyPair,assertSupportedSchema,beforeApply,clearEntryBuffer,clone,currencyMetadata,drawExpenseInput,entryPending,hashText,normalizeCategories,normalizeCheckDue=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value??'').trim())?String(value).trim():'',normalizeExpenses,pendingCheckBefore,photoResources,readEntryBuffer,readLedger,renderCheckFeedback,renderDocument,replaceLedger,restoreEntryBuffer,scheduleKindMode,sumLedgerAmounts}) {
 let applyingHistory=false,moneyTemplateHtml="";
   function stripChecklistTransient(root) {
-    root.querySelectorAll('.checklist-summary-bar,.check-due').forEach(el=>el.remove());
+    root.querySelectorAll('.checklist-summary-bar,.checklist-filter-empty,.check-due').forEach(el=>el.remove());
     root.querySelectorAll('.checklist[data-checklist-sorted]').forEach(el=>el.removeAttribute('data-checklist-sorted'));
     root.querySelectorAll('.checklist label').forEach(label=>{
       label.removeAttribute('data-due-status');
+      label.removeAttribute('data-filter-hidden');
       label.style?.removeProperty('order');
       if(label.hasAttribute('style')&&!label.getAttribute('style').trim())label.removeAttribute('style');
     });
@@ -178,7 +179,7 @@ function captureState() {
     const manager=main.querySelector('#categoryManagerList');if(manager)manager.innerHTML='';
     const summary=main.querySelector('#categorySummary');if(summary)summary.innerHTML='';
     main.querySelectorAll('input[type="checkbox"]').forEach(input=>{input.removeAttribute('checked');input.removeAttribute('disabled');});
-    return {schemaVersion:SCHEMA_VERSION,...currencyMetadata(),html:main.innerHTML,expenses:clone(expenses),categories:clone(categories),exchangeRate,exchangeRateUpdated,budgetKrw,checks:$$('main input[type="checkbox"]').map(input=>pendingCheckBefore(input.closest('[data-check-id]')?.dataset.checkId)??input.checked)};
+    return {schemaVersion:SCHEMA_VERSION,...currencyMetadata(),html:main.innerHTML,expenses:clone(expenses),categories:clone(categories),exchangeRate,exchangeRateUpdated,budgetKrw,checks:$$('main .prepday .checklist input[type="checkbox"]').map(input=>pendingCheckBefore(input.closest('[data-check-id]')?.dataset.checkId)??input.checked)};
   }
 
 function captureEntryFields(){
@@ -209,7 +210,7 @@ function applyState(raw) {
       renderDocument();
       if(keepEntry)restoreEntryFields(pendingEntry);
       drawExpenseInput();
-      if(Array.isArray(state.checks))$$('main input[type="checkbox"]').forEach((input,index)=>input.checked=Boolean(state.checks[index]));
+      if(Array.isArray(state.checks))$$('main .prepday .checklist input[type="checkbox"]').forEach((input,index)=>input.checked=Boolean(state.checks[index]));
       afterApply();renderCheckFeedback();
     }catch(error){
       // Keep the original nodes and their input values/listeners; recovery must not render again.

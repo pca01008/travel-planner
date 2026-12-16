@@ -16,13 +16,15 @@ function setFieldError(id,message=''){const input=$('#'+id),error=$('#'+id+'Erro
 
 function rememberDialogOrigin(dialog){
     const element=document.activeElement;
-    const action=['data-edit-expense','data-category-edit','data-media','data-edit-photo','data-edit-reference'].find(name=>element?.hasAttribute(name));
+    const action=['data-edit-expense','data-category-edit','data-media','data-edit-photo','data-edit-reference','data-version-action'].find(name=>element?.hasAttribute(name));
     const scope=element?.closest('[role="dialog"],[data-row-id],[data-photo-id]');
     const scopeSelector=scope?.id?'#'+CSS.escape(scope.id):scope?.hasAttribute('data-photo-id')?'[data-photo-id="'+CSS.escape(scope.dataset.photoId)+'"]':scope?.hasAttribute('data-row-id')?'[data-row-id="'+CSS.escape(scope.dataset.rowId)+'"]':'';
     const selector=element?.id?'#'+CSS.escape(element.id):action?scopeSelector+' ['+action+'="'+CSS.escape(element.getAttribute(action))+'"]':null;
     const parent=element?.closest('[role="dialog"]');
     const menuFallback=element?.closest('#toolsMenu')?{element:$('#toolsToggle'),selector:'#toolsToggle'}:null;
-    dialogFocusOrigins.set(dialog,{element,selector,fallback:dialogFocusOrigins.get(parent)||menuFallback});
+    const moreDisclosure=element?.closest('.schedule-more');
+    const moreFallback=moreDisclosure?{element:moreDisclosure.querySelector('summary'),selector:scopeSelector?scopeSelector+' .schedule-more > summary':null}:null;
+    dialogFocusOrigins.set(dialog,{element,selector,fallback:moreFallback||dialogFocusOrigins.get(parent)||menuFallback});
   }
 
 function setInertAttribute(element,value){

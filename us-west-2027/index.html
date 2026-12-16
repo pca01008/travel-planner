@@ -928,8 +928,6 @@ input:disabled,select:disabled{opacity:.7}
 .expense-entry-toggle{background:var(--paper);color:var(--navy);border-color:var(--line-strong)}
 .expense-entry-toggle:hover{background:var(--surface-hover);border-color:var(--accent);color:var(--accent)}
 .expense-entry-collapse{background:var(--paper);color:var(--muted);border-color:var(--line)}
-.exchange-rate-settings-btn{background:var(--paper);color:var(--navy);border-color:var(--line)}
-.exchange-rate-settings-btn:hover{background:var(--surface-hover);border-color:var(--line-strong)}
 .category-bar{background:var(--track)}
 .category-bar i{background:var(--accent)}
 .schedule-photo figcaption{background:var(--surface-alt);color:var(--ink);border-top:1px solid var(--line)}
@@ -982,16 +980,21 @@ input:disabled,select:disabled{opacity:.7}
 .prepday .checklist h3{order:-3;margin-bottom:2px}
 .prepday .checklist .prep-progress{order:-2;margin:0}
 .checklist-summary-bar{order:-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface-alt)}
-.checklist-summary-counts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.check-summary-chip{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.checklist-summary-counts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:1;min-width:0}
+.check-summary-chip{display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.check-filter-btn{flex-direction:column;gap:2px;min-height:44px;padding:6px 4px;border-radius:10px;line-height:1.2;cursor:pointer}
+.check-filter-btn b{font-size:13px;font-weight:700}
 .check-summary-chip[data-summary-status="overdue"][data-zero="false"]{background:var(--danger-bg);border-color:var(--danger-line);color:var(--red)}
 .check-summary-chip[data-summary-status="soon"][data-zero="false"]{background:var(--warning-bg);border-color:var(--warning-line);color:var(--warning-ink)}
 .check-summary-chip[data-summary-status="ok"][data-zero="false"]{background:var(--activity-bg);border-color:var(--activity-line);color:var(--activity-ink)}
 .check-summary-chip[data-summary-status="tbd"][data-zero="false"]{background:var(--surface);border-color:var(--line);color:var(--muted)}
-.check-summary-chip[data-zero="true"]{opacity:.55;font-weight:500}
-.checklist-sort-btn{margin-left:auto;min-height:34px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.check-summary-chip[data-zero="true"]{opacity:.62;font-weight:500}
+.check-filter-btn[aria-pressed="true"]{background:var(--solid);border-color:var(--solid);color:var(--on-solid);opacity:1}
+.checklist-sort-btn{margin-left:auto;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
 .checklist-sort-btn:hover{border-color:var(--line-strong);background:var(--surface-hover)}
 .checklist-sort-btn[aria-pressed="true"]{background:var(--solid);border-color:var(--solid);color:var(--on-solid)}
+.prepday .checklist label[data-filter-hidden="true"]{display:none}
+.checklist-filter-empty{margin:4px 0;padding:18px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--surface-alt);color:var(--muted);font-size:13px;text-align:center}
 .prepday .checklist label{position:relative;margin:0;padding-left:17px;overflow:hidden}
 .prepday .checklist label:before{content:"";position:absolute;top:9px;bottom:9px;left:0;width:4px;border-radius:0 4px 4px 0;background:transparent}
 .prepday .checklist label[data-due-status="overdue"]{background:var(--danger-bg);border-color:var(--danger-line)}
@@ -1080,13 +1083,17 @@ input:disabled,select:disabled{opacity:.7}
   .checklist-editor-footer .notice-actions{width:100%}
   #checklistAdd{width:100%;min-height:44px}
 }
+@media(max-width:420px){
+  .checklist-summary-counts{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 @media print{
-  .checklist-sort-btn{display:none}
+  .checklist-sort-btn,.checklist-filter-empty{display:none}
+  .prepday .checklist label[data-filter-hidden="true"]{display:flex}
 }
 @layer refinement {
   /* Draft B — Balanced Travel Shell: calm surfaces, 12px+ floor, sidebar shell, slim header with D-Day. */
   body{background:var(--canvas);padding-bottom:calc(78px + env(safe-area-inset-bottom))}
-  html{scroll-padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  html{scroll-padding-top:calc(var(--sticky-top-offset,0px) + 12px);scroll-padding-bottom:calc(78px + env(safe-area-inset-bottom))}
   .tabs[hidden],.schedule-view-switch[hidden],.hydrating>.bottom-nav{display:none}
   body:has(.tabs[hidden]) .editor-bar{top:0}
 
@@ -1187,7 +1194,8 @@ input:disabled,select:disabled{opacity:.7}
     .bottom-nav .nav-label{flex:1;min-width:0}
     .bottom-nav .nav-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
     .bottom-nav .nav-badge:empty{display:none}
-    .sidebar-footer{display:flex;align-items:center;margin-top:auto;padding:12px 6px 0;border-top:1px solid var(--line)}
+    .sidebar-footer{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:auto;padding:12px 6px 0;border-top:1px solid var(--line)}
+    .sidebar-pending{display:inline-flex;padding:4px 8px;border:1px solid var(--warning-line);border-radius:8px;background:var(--warning-bg);color:var(--warning-ink);font-size:12px;font-weight:700;line-height:1.35}
     .sidebar-status{color:var(--muted);font-size:12px;font-weight:600;line-height:1.4}
     html[data-artifact-type="readonly"] body{padding-left:0}
   }
@@ -1208,6 +1216,12 @@ input:disabled,select:disabled{opacity:.7}
   .editor-bar .primary{background:var(--solid);border-color:var(--solid);color:var(--on-solid);box-shadow:none}
   .editor-bar .danger{background:var(--danger-solid);border-color:var(--danger-solid);color:var(--on-danger);box-shadow:none}
   .editor-bar .chip{padding:6px 10px;font-size:12px;font-weight:600;line-height:1.35;max-width:100%;white-space:normal}
+  .editor-bar .pending-summary{border:1px solid var(--warning-line);background:var(--warning-bg);color:var(--warning-ink);font-weight:700}
+  .editor-bar .editor-reset-btn{margin-left:auto}
+  .preview-banner{position:sticky;top:calc(var(--tabs-height,0px) + var(--editor-bar-height,0px));z-index:19;width:calc(100% - 32px);max-width:860px;margin:10px auto 0;padding:8px 12px;border-radius:12px}
+  .preview-banner-actions{display:flex;align-items:center;gap:6px;flex:none}
+  .preview-banner button{min-height:44px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700}
+  .preview-banner .action-primary{background:var(--solid);color:var(--on-solid)}
   .tools-choice{display:none;position:relative}
   .viewing .tools-choice,.authenticated .tools-choice{display:inline-flex}
   #toolsToggle{display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -1255,6 +1269,12 @@ input:disabled,select:disabled{opacity:.7}
   .editing .timeline-row>.card>.row-actions{display:flex}
   .row-action{width:36px;height:36px;border-radius:8px}
   .schedule-media-tools{gap:8px;margin-top:12px;padding-top:10px}
+  .schedule-more{width:100%}
+  .schedule-more>summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;list-style:none}
+  .schedule-more>summary::-webkit-details-marker{display:none}
+  .schedule-more>summary::after{content:"⌄";font-size:14px;line-height:1;color:var(--muted)}
+  .schedule-more[open]>summary::after{content:"⌃"}
+  .schedule-more-body{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .schedule-media-tools button{padding:8px 11px;border-radius:8px;font-size:12px;font-weight:600}
   .schedule-kind-control{font-size:12px;font-weight:600}
   .schedule-map{border-radius:10px;box-shadow:none}
@@ -1322,8 +1342,6 @@ input:disabled,select:disabled{opacity:.7}
   .exchange-rate-control{padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600}
   .exchange-rate input{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
   .exchange-rate-updated{margin-left:auto;min-width:0;font-size:12px;font-weight:500;text-align:right}
-  .exchange-rate-settings-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
-  .exchange-rate-settings-btn:hover{transform:none}
 
   .expense-entry{margin:0 18px 16px;padding:16px;border-radius:14px;background:var(--surface-alt);box-shadow:none}
   .expense-entry-toggle,.expense-entry-collapse{display:none}
@@ -1333,6 +1351,12 @@ input:disabled,select:disabled{opacity:.7}
   .expense-entry .add-expense label{font-size:13px;font-weight:600;line-height:1.45}
   .expense-entry .add-expense input,.expense-entry .add-expense select{min-height:44px;font-size:16px;border-radius:8px;box-shadow:none}
   #addExpense{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:124px;min-height:44px;margin-top:24px;border-radius:8px;font-family:inherit;font-size:14px;font-weight:700;line-height:1.4;white-space:nowrap;box-shadow:none}
+  .expense-repeat-row{display:flex;align-items:center;align-self:end}
+  .expense-repeat-switch{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+  .expense-repeat-switch .switch-track{position:relative;flex:none;width:36px;height:22px;border-radius:999px;background:var(--line-strong);transition:background-color .15s ease}
+  .expense-repeat-switch .switch-track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--paper);transition:transform .15s ease}
+  .expense-repeat-switch[aria-checked="true"] .switch-track{background:var(--accent)}
+  .expense-repeat-switch[aria-checked="true"] .switch-track::after{transform:translateX(14px)}
   .expense-edit-grid{align-items:start}
   .expense-amount-field{display:grid;gap:5px;min-width:0}
   .expense-amount-field>.expense-amount-label{display:grid;gap:6px;margin:0;color:inherit;font:inherit}
@@ -1381,10 +1405,50 @@ input:disabled,select:disabled{opacity:.7}
   .expense-actions{display:flex;align-items:center;gap:6px;flex:none}
   .expense-action{min-width:44px;height:44px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap}
 
-  /* Dialogs and metadata text floor */
+  /* Dialogs, versions, diff disclosures, and metadata text floor */
   .dialog-field{font-size:12px;font-weight:600}
   .export-option small,.artifact-banner,.version-item small,.diff-group ul,.ledger-settings-rate>span{font-size:12px;font-weight:500}
   .btn,.action-primary,.auth-submit{box-shadow:none;font-weight:700}
+  .version-card{display:flex;flex-direction:column;width:min(100%,600px);max-height:calc(100dvh - 36px);padding:0;overflow:hidden}
+  .version-head{flex:none;align-items:center;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+  .version-head h2{margin:0}
+  .version-baseline-note{margin-top:4px;font-size:12px;color:var(--muted)}
+  .version-filters{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--surface-alt)}
+  .version-filter-btn{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
+  .version-filter-btn[aria-pressed="true"]{border-color:var(--solid);background:var(--solid);color:var(--on-solid)}
+  #versionLoadStatus{flex:none;margin:0;padding:8px 20px;border-bottom:1px solid var(--line);background:var(--surface-alt);font-size:13px;color:var(--muted)}
+  .version-list{flex:1;min-height:120px;overflow-y:auto;margin-top:0;padding:12px 20px 20px;display:flex;flex-direction:column;gap:10px}
+  .version-date-group{margin-top:6px;color:var(--muted);font-size:12px;font-weight:700}
+  .version-date-group:first-child{margin-top:0}
+  .version-item{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px}
+  .version-item.is-latest{border-color:var(--activity-line)}
+  .version-row-head{display:grid;gap:3px;min-width:0}
+  .version-row-title{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .version-row-title strong{font-size:14px;line-height:1.35}
+  .version-row-meta{margin-top:0;font-variant-numeric:tabular-nums}
+  .version-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;line-height:1.35}
+  .version-badge-latest{border:1px solid var(--activity-line);background:var(--activity-bg);color:var(--activity-ink)}
+  .version-badge-preview{border:1px solid var(--warning-line);background:var(--warning-bg);color:var(--warning-ink)}
+  .version-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .version-row-actions button,.version-card button,.version-compare-card button{min-height:44px}
+  .version-detail{margin-left:auto;color:var(--muted);font-size:12px}
+  .version-detail[open]{flex-basis:100%;margin-left:0}
+  .version-detail summary{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:12px;font-weight:600;cursor:pointer}
+  .version-detail small{display:block;padding:4px 6px 2px;font-variant-numeric:tabular-nums}
+  .version-row-error,.version-error-box,.version-compare-alert{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--danger-line);border-radius:10px;background:var(--danger-bg);color:var(--red);font-size:13px;font-weight:600}
+  .version-compare-card{display:flex;flex-direction:column;max-height:calc(100dvh - 36px);padding:0;overflow:hidden}
+  .version-compare-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+  .version-compare-head h2{margin:0}
+  .version-compare-headline{display:block;margin-top:4px;color:var(--heading-ink);font-size:14px;font-weight:700}
+  .version-compare-card .version-compare-alert{flex:none;margin:10px 20px 0}
+  .version-compare-card .import-diff{flex:1;min-height:120px;max-height:none;margin:0;padding:12px 20px;overflow-y:auto}
+  .version-compare-card .notice-actions{flex:none;margin-top:0;padding:12px 20px;border-top:1px solid var(--line);background:var(--surface-alt)}
+  .diff-group summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;cursor:pointer;list-style:none}
+  .diff-group summary::-webkit-details-marker{display:none}
+  .diff-group summary strong{margin:0}
+  .diff-count{color:var(--muted);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+  .diff-more-btn{width:100%;min-height:44px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+  .version-equal{border:1px solid var(--activity-line);border-radius:10px;background:var(--activity-bg);color:var(--activity-ink);font-weight:600}
 
   /* Responsive breakpoints */
   @media screen and (max-width:1100px){
@@ -1401,7 +1465,8 @@ input:disabled,select:disabled{opacity:.7}
   }
   @media screen and (max-width:680px){
     .tabs{padding:6px 10px;justify-content:flex-start;box-shadow:none}
-    .editor-bar{position:sticky;top:62px;z-index:18;width:100%;margin:0;padding:8px 12px;flex-wrap:wrap;overflow:visible;border-width:0 0 1px;border-radius:0;box-shadow:none}
+    .editor-bar{position:sticky;top:var(--tabs-height,62px);z-index:18;width:100%;margin:0;padding:8px 12px;flex-wrap:wrap;overflow:visible;border-width:0 0 1px;border-radius:0;box-shadow:none}
+    .preview-banner{width:100%;margin:0;border-width:0 0 1px;border-radius:0}
     main{width:100%;padding:12px 12px 24px}
     .schedule-view-switch{width:calc(100% - 24px)}
   }
@@ -1450,7 +1515,6 @@ input:disabled,select:disabled{opacity:.7}
     .exchange-rate{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px;margin:0 12px 10px;padding:10px 12px}
     .exchange-rate-heading{grid-column:1;grid-row:1;min-width:0}
     .exchange-rate-heading strong{white-space:nowrap}
-    .exchange-rate-settings-btn{grid-column:2;grid-row:1;margin-left:0}
     .exchange-rate-control{grid-column:1;grid-row:2;width:fit-content;max-width:100%}
     .exchange-rate-updated{grid-column:2;grid-row:2;margin-left:0;text-align:right}
     .expense-entry .add-expense{grid-template-columns:minmax(0,1fr)}
@@ -1462,6 +1526,14 @@ input:disabled,select:disabled{opacity:.7}
     /* Mobile bottom-sheet dialogs */
     .auth-dialog,.notice-dialog,.version-dialog{align-items:end;padding:12px 0 0}
     .auth-card,.notice-card,.version-card{width:100%;max-height:88dvh;border-radius:20px 20px 0 0;border-bottom:0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+    .version-card,.version-compare-card{padding:0}
+    .version-head,.version-compare-head{padding:14px 16px 10px}
+    .version-filters{padding:8px 16px}
+    .version-list,.version-compare-card .import-diff{padding:10px 16px 16px}
+    .version-compare-card .notice-actions{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+    .version-compare-card .version-compare-alert{margin:8px 16px 0}
+    .version-item{display:flex;flex-direction:column}
+    .version-row-actions button{flex:1 1 auto}
   }
   @media screen and (max-width:420px){
     .editor-bar{gap:6px;padding:8px 10px}
@@ -1470,7 +1542,7 @@ input:disabled,select:disabled{opacity:.7}
     #toolsMenu{left:12px;right:12px;width:auto}
   }
   @media(forced-colors:active){#themeMenu input:checked{appearance:auto}.bottom-nav button[aria-current]{outline:2px solid Highlight}}
-  @media print{body{padding-left:0;padding-bottom:0}.bottom-nav,#expenseCsvExport,.tools-choice,.day-add-row-btn,.exchange-rate-settings-btn{display:none}.money-total{border:1px solid var(--line)}.money-total,.money-total *{background:none;color:var(--ink)}.money-total-breakdown{border-top-color:var(--line)}}
+  @media print{body{padding-left:0;padding-bottom:0}.bottom-nav,#expenseCsvExport,.tools-choice,.day-add-row-btn{display:none}.money-total{border:1px solid var(--line)}.money-total,.money-total *{background:none;color:var(--ink)}.money-total-breakdown{border-top-color:var(--line)}}
   html[data-artifact-type="readonly"] body{padding-bottom:0}
 }
 /* Landscape trips share the layout. Each trip palette supplies its own cover and crop. */
@@ -1584,7 +1656,7 @@ input:disabled,select:disabled{opacity:.7}
 
     @media screen and (max-width: 680px) {
       .tabs label { flex: 0 0 max(60px, 100% / 6); }
-      body:has(.tabs:not([hidden])) .editor-bar { top: 61px; }
+      body:has(.tabs:not([hidden])) .editor-bar { top: var(--tabs-height, 61px); }
     }
 
     @media screen and (max-width: 359px) {
@@ -1622,14 +1694,14 @@ input:disabled,select:disabled{opacity:.7}
 <button type="button" id="nav-schedule" data-section="schedule" data-icon="calendar" aria-controls="tripMain timetableView"><span class="nav-label">일정</span><span class="nav-badge" aria-hidden="true"></span></button>
 <button type="button" id="tab-prep" data-section="prep" data-icon="check" aria-controls="panel-prep"><span class="nav-label">준비</span><span class="nav-badge" aria-hidden="true"></span></button>
 <button type="button" id="tab-money" data-section="money" data-icon="wallet" aria-controls="panel-money"><span class="nav-label">가계부</span><span class="nav-badge" aria-hidden="true"></span></button>
-</div><div class="sidebar-footer" aria-hidden="true"><span class="sidebar-status">보기 모드</span></div></nav>
-<div class="editor-bar"><button class="primary" data-icon="edit" id="editBtn">편집 시작</button><button class="mode-only edit-only" data-icon="undo" id="undoBtn" disabled>실행 취소</button><button class="mode-only edit-only" data-icon="redo" id="redoBtn" disabled>다시 실행</button><button class="mode-only edit-only" data-icon="plus" id="addTimeBtn">일정 시간 추가</button><button class="mode-only edit-only danger" data-icon="reset" id="resetBtn">초기화</button><button class="mode-only view-only" data-icon="save" id="saveBtn" disabled>변경사항 저장</button><div class="tools-choice"><button id="toolsToggle" type="button" data-icon="more" aria-expanded="false" aria-controls="toolsMenu">도구</button><div id="toolsMenu" hidden><button class="mode-only view-only online-only" data-icon="upload" id="importBtn" type="button" title="오프라인 작업본을 최신 저장본과 비교해 초안으로 불러옵니다.">편집본 불러오기</button><button class="mode-only view-only" data-icon="export" id="exportMenuBtn" type="button">내보내기</button><button class="mode-only view-only online-only" data-icon="history" id="versionsBtn" type="button">버전 관리</button><button class="session-only" data-icon="logout" id="logoutBtn" type="button">로그아웃</button></div></div><button class="operation-only danger" data-icon="reset" id="cancelOperationBtn" type="button">작업 취소</button><span id="status" class="chip" role="status" aria-live="polite">보기 모드</span><input accept="text/html,.html" id="importFileInput" type="file" hidden></div>
-<div class="preview-banner" id="previewBanner"><span id="previewLabel">저장 버전 미리보기</span><button id="closePreviewBtn" type="button">미리보기 종료</button></div>
+</div><div class="sidebar-footer" aria-hidden="true"><span class="sidebar-pending" hidden></span><span class="sidebar-status">보기 모드</span></div></nav>
+<div class="editor-bar"><button class="primary" data-icon="edit" id="editBtn">편집 시작</button><button class="mode-only edit-only" data-icon="undo" id="undoBtn" disabled>실행 취소</button><button class="mode-only edit-only" data-icon="redo" id="redoBtn" disabled>다시 실행</button><button class="mode-only edit-only" data-icon="plus" id="addTimeBtn">일정 시간 추가</button><button class="mode-only view-only" data-icon="save" id="saveBtn" disabled>변경사항 저장</button><button class="mode-only view-only online-only" data-icon="history" id="versionsBtn" type="button">버전 관리</button><div class="tools-choice"><button id="toolsToggle" type="button" data-icon="more" aria-expanded="false" aria-controls="toolsMenu">도구</button><div id="toolsMenu" hidden><button class="mode-only view-only online-only" data-icon="upload" id="importBtn" type="button" title="오프라인 작업본을 최신 저장본과 비교해 초안으로 불러옵니다.">편집본 불러오기</button><button class="mode-only view-only" data-icon="export" id="exportMenuBtn" type="button">내보내기</button><button class="session-only" data-icon="logout" id="logoutBtn" type="button">로그아웃</button></div></div><button class="mode-only edit-only danger editor-reset-btn" data-icon="reset" id="resetBtn">초기화</button><button class="operation-only danger" data-icon="reset" id="cancelOperationBtn" type="button">작업 취소</button><span id="pendingSummary" class="chip pending-summary" hidden></span><span id="status" class="chip" role="status" aria-live="polite">보기 모드</span><input accept="text/html,.html" id="importFileInput" type="file" hidden></div>
+<div class="preview-banner" id="previewBanner"><span id="previewLabel">저장 버전 미리보기</span><div class="preview-banner-actions"><button class="action-primary" id="previewCompareBtn" type="button" hidden>비교</button><button id="closePreviewBtn" type="button">종료</button></div></div>
 <section class="app-loading" id="appLoading" role="status" aria-live="polite"><div class="app-loading-card"><span class="app-loading-spinner" aria-hidden="true"></span><div class="app-loading-copy"><strong>최신 여행 일정을 불러오는 중</strong></div></div></section>
 <section class="auth-dialog" id="authDialog" hidden aria-modal="true" aria-labelledby="authTitle" role="dialog"><form class="auth-card" id="authForm"><h2 id="authTitle">편집자 확인</h2><label for="editorPassword">편집 비밀번호</label><input autocomplete="current-password" id="editorPassword" required type="password"><div class="auth-actions"><button class="auth-cancel" id="authCancel" type="button">취소</button><button class="auth-submit" id="authSubmit" type="submit">확인</button></div><div aria-live="polite" class="auth-error" id="authError"></div></form></section>
 <section class="notice-dialog" id="noticeDialog" hidden aria-modal="true" aria-labelledby="noticeTitle" role="dialog"><div class="notice-card"><h2 id="noticeTitle"></h2><p id="noticeMessage"></p><p class="session-countdown" id="sessionCountdown" hidden></p><label class="dialog-field" id="noticeField" hidden><span id="noticeFieldLabel">버전 메모</span><input id="noticeInput" maxlength="120" placeholder="예: LA 일정 확정" type="text"></label><div class="notice-actions" id="noticeActions"></div></div></section>
-<section class="version-dialog" id="versionDialog" hidden aria-modal="true" aria-labelledby="versionTitle" role="dialog"><div class="version-card"><div class="version-head"><div><h2 id="versionTitle">저장 버전 관리</h2></div><button class="action-muted" id="closeVersionsBtn" type="button">닫기</button></div><p id="versionLoadStatus" role="status" hidden></p><div class="version-list" id="versionList"></div></div></section>
-<section class="notice-dialog" id="versionCompareDialog" hidden aria-modal="true" aria-labelledby="versionCompareTitle" role="dialog"><div class="notice-card import-card"><h2 id="versionCompareTitle">버전 차이 비교</h2><p id="versionCompareSummary"></p><div class="import-diff" id="versionCompareDiff"></div><div class="notice-actions"><button class="action-muted" id="versionCompareClose" type="button">닫기</button><button class="action-primary" id="versionCompareRestore" type="button">이 버전 복원</button></div></div></section>
+<section class="version-dialog" id="versionDialog" hidden aria-modal="true" aria-labelledby="versionTitle" role="dialog"><div class="version-card"><div class="version-head"><div class="version-head-copy"><h2 id="versionTitle">저장 기록</h2><p class="version-baseline-note" id="versionBaselineNote" hidden></p></div><button class="action-muted" id="closeVersionsBtn" type="button">닫기</button></div><div class="version-filters" id="versionFilters" role="group" aria-label="저장 기록 필터"></div><p id="versionLoadStatus" role="status" aria-live="polite" hidden></p><div class="version-list" id="versionList"></div></div></section>
+<section class="notice-dialog" id="versionCompareDialog" hidden aria-modal="true" aria-labelledby="versionCompareTitle" aria-describedby="versionCompareSummary versionCompareDraftWarning" role="dialog"><div class="notice-card import-card version-compare-card"><div class="version-compare-head"><div><h2 id="versionCompareTitle">복원 전 비교</h2><strong class="version-compare-headline" id="versionCompareHeadline"></strong><p id="versionCompareSummary"></p></div><button class="action-muted" id="versionCompareClose" type="button">목록</button></div><div class="version-compare-alert" id="versionCompareStale" role="alert" hidden><span>다른 사람이 새 버전을 저장했습니다.</span><button class="action-muted" id="versionCompareRefresh" type="button">최신본과 다시 비교</button></div><div class="version-compare-alert" id="versionCompareDraftWarning" role="alert" hidden></div><div class="import-diff" id="versionCompareDiff"></div><div class="notice-actions"><button class="action-muted" id="versionComparePreview" type="button">미리보기</button><button class="action-primary" id="versionCompareRestore" type="button">이 버전 복원</button></div></div></section>
 <section class="notice-dialog" id="categoryDialog" hidden aria-modal="true" aria-labelledby="categoryTitle" role="dialog"><div class="notice-card category-card"><h2 id="categoryTitle">카테고리 편집</h2><label class="dialog-field"><span>카테고리 이름</span><input id="categoryName" maxlength="24" type="text" aria-describedby="categoryNameError"><small class="field-error" id="categoryNameError" role="alert" hidden></small></label><div class="icon-picker" id="categoryIconPicker" aria-label="카테고리 아이콘"></div><div class="notice-actions"><button class="action-muted" id="categoryCancel" type="button">취소</button><button class="action-primary" id="categorySave" type="button">적용</button></div></div></section>
 <section class="notice-dialog" id="checklistDialog" hidden aria-modal="true" aria-labelledby="checklistDialogTitle" role="dialog"><div class="notice-card checklist-editor-card"><div class="checklist-editor-head"><div class="checklist-editor-head-copy"><h2 id="checklistDialogTitle">목록 편집</h2><span class="checklist-editor-count" id="checklistEditorCount"></span><span class="checklist-editor-hint">완료 상태는 보기 화면에서 변경</span></div><button class="checklist-editor-close" id="checklistClose" type="button" aria-label="닫기" title="닫기 (Esc)" data-icon="close"></button></div><div id="checklistEditorRows"></div><p id="checklistEditorError" role="status" aria-live="polite"></p><div class="checklist-editor-footer"><button class="checklist-add-btn" id="checklistAdd" type="button" data-icon="plus">항목 추가</button><div class="notice-actions"><button class="action-muted" id="checklistCancel" type="button">취소</button><button class="action-primary" id="checklistSave" type="button">저장</button></div></div></div></section>
 <section class="notice-dialog" id="ledgerSettingsDialog" hidden aria-modal="true" aria-labelledby="ledgerSettingsTitle" role="dialog"><div class="notice-card"><h2 id="ledgerSettingsTitle">가계부 설정</h2><label class="ledger-settings-rate"><span>수동 환율 · 새 자동 계산에 적용</span><span class="ledger-settings-rate-control">1 USD = <input id="settingsExchangeRate" inputmode="decimal" type="text" aria-describedby="settingsExchangeRateError"> KRW</span><small class="field-error" id="settingsExchangeRateError" role="alert" hidden></small></label><div class="ledger-settings-heading"><strong>카테고리</strong><button class="btn" data-icon="plus" id="settingsAddCategory" type="button">카테고리 추가</button></div><div class="ledger-settings-list" id="settingsCategoryList"></div><div class="notice-actions"><button class="action-muted" id="ledgerSettingsRateRevert" type="button">환율 되돌리기</button><button class="action-primary" id="ledgerSettingsClose" type="button">적용 후 닫기</button></div></div></section>
@@ -1675,7 +1747,6 @@ input:disabled,select:disabled{opacity:.7}
       <div class="exchange-rate-heading"><span class="exchange-rate-icon" aria-hidden="true">↔</span><div><strong>적용 환율</strong></div></div>
       <label class="exchange-rate-control"><span>1 USD</span><b>=</b><input aria-label="1 USD 기준 원화 환율" id="exchangeRate" inputmode="decimal" type="text" value=""><span>KRW</span></label>
       <span class="exchange-rate-updated" id="exchangeRateUpdated">수동 환율</span>
-      <button class="exchange-rate-settings-btn" data-icon="settings" data-open-ledger-settings type="button">설정</button>
     </div>
     <div class="expense-entry is-collapsed">
       <button class="expense-entry-toggle" data-icon="plus" data-toggle-expense-entry aria-expanded="false" type="button">새 경비 추가하기</button>
@@ -1848,7 +1919,7 @@ const {createLedgerCurrencies,currencyMetadata,assertCurrencyPair,currencyLabel,
   const DELETED_CATEGORY_ID = 'deleted';
   const REQUIRED_CATEGORY_IDS = new Set(['misc',DELETED_CATEGORY_ID]);
   const IMPORT_ALLOWED_MONEY_IDS = new Set(['expenseDate','expenseCategory','expenseName','expenseKrw','expenseUsd','expenseKrwHint','expenseUsdHint','addExpense','exchangeRate','exchangeRateUpdated','totalKrw','totalBaseOnly','totalUsd','totalQuoteBase','categorySummary','addCategoryBtn','categoryManagerList','expenseCsvExport','expenses']);
-  const TRANSIENT_MARKUP_SELECTOR = '.schedule-media-tools,.photo-actions,.row-actions,.photo-delete,.schedule-map-delete,.row-delete,.check-delete,.check-actions,.check-feedback,.warning-delete,.note-delete,.tour-costs-actions,.reference-link-actions,.prep-progress,.check-group-label,.schedule-kind-badge,.day-add-row-btn';
+  const TRANSIENT_MARKUP_SELECTOR = '.schedule-media-tools,.schedule-more,.photo-actions,.row-actions,.photo-delete,.schedule-map-delete,.row-delete,.check-delete,.check-actions,.check-feedback,.warning-delete,.note-delete,.tour-costs-actions,.reference-link-actions,.prep-progress,.check-group-label,.schedule-kind-badge,.day-add-row-btn,.expense-repeat-row';
   const ICON_CANDIDATES = ['✈️','🏨','🍽️','☕','🚗','🚕','⛽','🅿️','🎟️','🎭','🏞️','🛍️','💆','🍸','🎁','💊','📱','💵','📦','🗑️'];
   const DEFAULT_CATEGORIES = (CONFIG.ledger?.categories||[]).map(item=>({...item}));
   const ICONS = {
@@ -2013,12 +2084,23 @@ return Object.freeze({parseTimetableTime,scheduleTimeValue,scheduleClockMask,sch
 }
 
 function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
+const narrowTimetableQuery = window.matchMedia('(max-width:620px)');
 let timetableActive = false;
 let timetableStart = 0;
-let timetableRange = window.matchMedia('(max-width:620px)').matches ? '1' : 'all';
+let explicitTimetableRange = null;
+let timetableRange = narrowTimetableQuery.matches ? '1' : 'all';
 let timetableDays = [];
 let timetableOverviewResizeFrame = 0;
 let timetableDayScrollTop = 0;
+let syncingDayRadio = false;
+  function defaultTimetableRange(){return narrowTimetableQuery.matches?'1':'all';}
+  function syncResponsiveRange(){
+    if(explicitTimetableRange!==null)return false;
+    const next=defaultTimetableRange();
+    if(next===timetableRange)return false;
+    timetableRange=next;
+    return true;
+  }
 
   function timetableClock(minutes){return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');}
   function timetableDate(index){const parts=configDateParts(TRIP_DAYS[index].date);return parts.month+'/'+parts.day;}
@@ -2100,7 +2182,7 @@ let timetableDayScrollTop = 0;
     const range=timetableWindow(timetableDays.length,timetableStart,timetableRange);if(timetableRange!=='all')timetableStart=range.start;
     const days=timetableDays.slice(range.start,range.end),timed=days.flatMap(day=>day.timed),startHour=Math.min(6,...timed.map(event=>Math.floor(event.start/60))),endHour=24,hourHeight=64,height=(endHour-startHour)*hourHeight;
     $('#timetableZone').textContent=DESTINATION_REFERENCE_LABEL+' 현지 시간 · 보기 전용';
-    $('#timetableStart').innerHTML=timetableDays.map(day=>'<option value="'+day.index+'"'+(day.index===range.start?' selected':'')+'>'+escapeHtml(timetableDate(day.index)+' · DAY '+(day.index+1))+'</option>').join('');
+    $('#timetableStart').innerHTML=timetableDays.map(day=>'<option value="'+day.index+'"'+(day.index===timetableStart?' selected':'')+'>'+escapeHtml(timetableDate(day.index)+' · DAY '+(day.index+1))+'</option>').join('');
     $('#timetableView .tt-nav').hidden=timetableRange==='all';$('#timetableStart').disabled=timetableRange==='all';$('#timetablePrev').disabled=range.start===0;$('#timetableNext').disabled=range.end>=timetableDays.length;
     $$('#timetableView [data-tt-range]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.ttRange===timetableRange)));
     const eventCount=days.reduce((sum,day)=>sum+day.events.length,0),looseCount=days.reduce((sum,day)=>sum+day.loose.length,0);
@@ -2132,7 +2214,10 @@ let timetableDayScrollTop = 0;
   }
   function setScheduleView(mode) {
     timetableActive=mode==='timetable'&&!body.classList.contains('editing');
-    if(timetableActive){const selected=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(selected))timetableStart=Number(selected.slice(1))-1;}
+    if(timetableActive){
+      syncResponsiveRange();
+      const selected=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(selected))timetableStart=Number(selected.slice(1))-1;
+    }
     syncScheduleView();
   }
   function syncScheduleView() {
@@ -2158,16 +2243,18 @@ let timetableDayScrollTop = 0;
     const clamped=Math.max(0,Math.min(TRIP_DAYS.length-1,dayIndex));
     const id='d'+(clamped+1),radio=document.getElementById(id);
     if(!radio||radio.checked)return;
-    radio.checked=true;
-    syncDaySelection(id);
+    syncingDayRadio=true;
+    try{radio.checked=true;syncDaySelection(id);}
+    finally{syncingDayRadio=false;}
   }
   let listenerController=null;
   function initializeTimetable() {
     if(listenerController)return;listenerController=new AbortController();
+    syncResponsiveRange();
     $('#listViewBtn').onclick=()=>setScheduleView('list');$('#timetableViewBtn').onclick=()=>setScheduleView('timetable');
     $('#timetableView').addEventListener('click',event=>{
-      const day=event.target.closest('[data-tt-open-day]');if(day){timetableStart=Number(day.dataset.ttOpenDay);timetableRange='1';syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});$('#timetableStart').focus({preventScroll:true});return;}
-      const range=event.target.closest('[data-tt-range]');if(range){timetableRange=range.dataset.ttRange;renderTimetable({resetScroll:true});return;}
+      const day=event.target.closest('[data-tt-open-day]');if(day){timetableStart=Number(day.dataset.ttOpenDay);explicitTimetableRange='1';timetableRange='1';syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});$('#timetableStart').focus({preventScroll:true});return;}
+      const range=event.target.closest('[data-tt-range]');if(range){explicitTimetableRange=range.dataset.ttRange;timetableRange=explicitTimetableRange;renderTimetable({resetScroll:true});return;}
       const item=event.target.closest('[data-tt-event]');if(item)openTimetableDetail(item.dataset.ttEvent);
     },{signal:listenerController.signal});
     $('#timetablePrev').onclick=()=>{timetableStart=Math.max(0,timetableStart-1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
@@ -2176,8 +2263,17 @@ let timetableDayScrollTop = 0;
     $('#timetableDetailClose').onclick=()=>{$('#timetableDetail').hidden=true;};
     window.addEventListener('beforeprint',()=>{$('main').hidden=false;},{signal:listenerController.signal});
     window.addEventListener('afterprint',syncScheduleView,{signal:listenerController.signal});
-    window.addEventListener('resize',()=>{if(!timetableActive||timetableRange!=='all')return;cancelAnimationFrame(timetableOverviewResizeFrame);timetableOverviewResizeFrame=requestAnimationFrame(()=>renderTimetable());},{signal:listenerController.signal});
-    document.addEventListener('change',event=>{if(!event.target.matches('.day-radio')||!timetableActive)return;if(/^d\d+$/.test(event.target.id)){timetableStart=Number(event.target.id.slice(1))-1;if(timetableRange==='all')timetableRange='1';renderTimetable({resetScroll:true});}},{signal:listenerController.signal});
+    const onViewportResize=()=>{
+      const changed=syncResponsiveRange();
+      if(!timetableActive)return;
+      if(changed||timetableRange==='all'){
+        cancelAnimationFrame(timetableOverviewResizeFrame);
+        timetableOverviewResizeFrame=requestAnimationFrame(()=>renderTimetable({resetScroll:changed}));
+      }
+    };
+    narrowTimetableQuery.addEventListener('change',onViewportResize,{signal:listenerController.signal});
+    window.addEventListener('resize',onViewportResize,{signal:listenerController.signal});
+    document.addEventListener('change',event=>{if(syncingDayRadio||!event.target.matches('.day-radio')||!timetableActive)return;if(/^d\d+$/.test(event.target.id)){timetableStart=Number(event.target.id.slice(1))-1;if(timetableRange==='all'){explicitTimetableRange='1';timetableRange='1';}renderTimetable({resetScroll:true});}},{signal:listenerController.signal});
   }
 
 function isTimetableActive(){return timetableActive;}
@@ -2222,7 +2318,40 @@ function showDraftStorageWarning(kind='') {
   }
 function fingerprint(state){return JSON.stringify(normalizeState(state||{}));}
 
-function renderDiff(summary,list,groups,message=''){const count=groups.reduce((sum,group)=>sum+group.items.length,0);summary.textContent=message||(count?count+'개 변경 사항이 있습니다.':'변경 사항이 없습니다.');list.innerHTML=groups.length?groups.map(group=>'<div class="diff-group"><strong>'+escapeHtml(group.title)+'</strong><ul>'+group.items.slice(0,80).map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></div>').join(''):'<div class="diff-empty">변경 사항이 없습니다.</div>';return count;}
+const DIFF_INITIAL_LIMIT = 80;
+function renderDiff(summary,list,groups,message='',{initialLimit=DIFF_INITIAL_LIMIT}={}){
+  const count=groups.reduce((sum,group)=>sum+group.items.length,0);
+  summary.textContent=message||(count?count+'개 변경 사항이 있습니다.':'변경 사항이 없습니다.');
+  if(!groups.length){list.innerHTML='<div class="diff-empty">변경 사항이 없습니다.</div>';return 0;}
+  const limits=groups.map(group=>Math.min(group.items.length,Math.max(1,Number(initialLimit)||DIFF_INITIAL_LIMIT)));
+  const openState=groups.map(()=>true);
+  function draw(focusInfo=null){
+    list.innerHTML=groups.map((group,index)=>{
+      const total=group.items.length,visible=Math.min(total,limits[index]),remaining=total-visible;
+      return '<details class="diff-group" data-diff-group="'+index+'"'+(openState[index]?' open':'')+'>'
+        +'<summary><strong>'+escapeHtml(group.title)+'</strong><span class="diff-count">'+visible+' / '+total+'건</span></summary>'
+        +'<ul>'+group.items.slice(0,visible).map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul>'
+        +(remaining>0?'<button type="button" class="diff-more-btn" data-diff-more="'+index+'">나머지 '+remaining+'건 더보기</button>':'')
+        +'</details>';
+    }).join('');
+    list.querySelectorAll('details.diff-group').forEach(details=>{
+      details.addEventListener('toggle',()=>{openState[Number(details.dataset.diffGroup)]=details.open;});
+    });
+    list.querySelectorAll('[data-diff-more]').forEach(button=>{
+      button.onclick=()=>{
+        const index=Number(button.dataset.diffMore),previousVisible=limits[index];
+        limits[index]=groups[index].items.length;
+        draw({groupIndex:index,itemIndex:previousVisible});
+      };
+    });
+    if(focusInfo){
+      const item=list.querySelector('details[data-diff-group="'+focusInfo.groupIndex+'"] li:nth-child('+(focusInfo.itemIndex+1)+')');
+      if(item){item.tabIndex=-1;item.focus({preventScroll:true});}
+    }
+  }
+  draw();
+  return count;
+}
 
 /** IndexedDB, ownership locks and synchronous checkpoints move as one protocol. */
 function createDraftStorage({DRAFT_DB_NAME,DRAFT_RECORD_KEY,DRAFT_SESSION_KEY,LEGACY_CACHE_KEY,LEGACY_DRAFT_RECORD_KEY,PUBLIC_CACHE_RECORD_KEY,TRIP_ID,clone,showDraftStorageWarning}) {
@@ -2543,7 +2672,7 @@ function cancelPendingWrites(){clearTimeout(draftWriteTimer);draftWriteTimer=nul
 
 return Object.freeze({writeDraftRecord,clearDraftRecord,currentDraftRecord,flushDraftPersistence,queueDraftPersistence,clearCleanDraft,recoverOnlineDraft,deferRecovery,isRecoveryDeferred,cancelPendingWrites});
 }
-function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isSaveInFlight,migratePublishedState,normalizeState,pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
+function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isSaveInFlight,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
 let refreshGeneration=0,previewExpenseEntry=null;
 const canAdoptStartup=row=>typeof documentSession.canAdoptRemote==='function'?documentSession.canAdoptRemote(row,{initial:true}):true;
 const hasPublished=()=>Boolean(documentSession.snapshot?.().hasPublishedSnapshot);
@@ -2563,6 +2692,7 @@ function setPublishedBaseline(row,state,cacheMetadata={}) {
 
 function receivePublishedState(row,reason){
     if(!row?.content?.html||!documentSession.canAdoptRemote(row))return false;
+    onRemoteRevision?.(Number(row.revision)||0);
     const state=normalizeState(migratePublishedState(row.content));
     if(body.classList.contains('editing')||documentSession.snapshot().pendingDraft||body.classList.contains('previewing')||isChecklistSaving()||pendingCheckCount()||!$('#checklistDialog').hidden){
       if(!documentSession.rememberRemote(row,state))return false;
@@ -2638,14 +2768,15 @@ function bindDocumentControls(){
 window.addEventListener('online',()=>void refreshPublishedState('reconnect'));
 window.addEventListener('offline',()=>setStatus(documentSession.snapshot().pendingDraft?'오프라인 · 초안은 이 브라우저에 보관 중':'오프라인 · 저장된 화면 표시 중'));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){updateTripProgress();updateWorldClocks();void refreshPublishedState('visible');}else void flushDraftPersistence();});
-window.addEventListener('pagehide',event=>{void flushDraftPersistence();if(!event.persisted){tripRepository.dispose();sessionService.dispose();dialogs.dispose();disposeTimetable();disposeTripClocks();cancelTabScrollRelease();documentSession.cancelHistory();}});
+window.addEventListener('pagehide',event=>{void flushDraftPersistence();if(!event.persisted){tripRepository.dispose();sessionService.dispose();dialogs.dispose();disposeNavigation();disposeTimetable();disposeTripClocks();cancelTabScrollRelease();documentSession.cancelHistory();}});
 window.addEventListener('beforeunload',event=>{if(!isDirty()&&!isSaveInFlight()&&!pendingCheckCount()&&!isChecklistEditorSaving()&&!checklistEditorDirty())return;void flushDraftPersistence();event.preventDefault();event.returnValue='';});
 }
 
-function closePreview(){const previous=documentSession.snapshot().previewReturnState,savedEntry=previewExpenseEntry;if(previous)applyState(previous);previewExpenseEntry=null;if(savedEntry)restorePendingEntry(savedEntry);documentSession.leavePreview();body.classList.remove('previewing');updateDirtyState();setStatus(documentSession.snapshot().pendingDraft?'저장 대기 중':'보기 모드');resetInactivityTimer();}
-function enterHistoricalPreview(state){if(!documentSession.snapshot().previewReturnState)previewExpenseEntry=capturePendingEntry();documentSession.enterPreview(captureState());body.classList.add('previewing');setEditingUI(false);applyState(state);}
+function closePreview(){const previous=documentSession.snapshot().previewReturnState,savedEntry=previewExpenseEntry;if(previous)applyState(previous);previewExpenseEntry=null;if(savedEntry)restorePendingEntry(savedEntry);documentSession.leavePreview();body.classList.remove('previewing');onPreviewChange(null);syncStickyOffsets();updateDirtyState();setStatus(documentSession.snapshot().pendingDraft?'저장 대기 중':'보기 모드');resetInactivityTimer();}
+function completePreviewRestore(){const savedEntry=previewExpenseEntry;previewExpenseEntry=null;documentSession.leavePreview();body.classList.remove('previewing');onPreviewChange(null);syncStickyOffsets();return savedEntry;}
+function enterHistoricalPreview(state,versionId=null){if(!documentSession.snapshot().previewReturnState)previewExpenseEntry=capturePendingEntry();documentSession.enterPreview(captureState(),versionId);body.classList.add('previewing');setEditingUI(false);applyState(state);onPreviewChange(versionId);syncStickyOffsets();}
 function applyImportSnapshot(incoming,baseline,revision,updatedAt){applyState(incoming);documentSession.adoptImportBaseline(baseline,revision,updatedAt);initializeHistory();updateDirtyState();}
-return Object.freeze({closePreview,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
+return Object.freeze({closePreview,completePreviewRestore,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
 }
 
 function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,HOME_REFERENCE_LABEL,HOME_TIME_ZONE,PREVIEW_NOW,TRIP_DAYS,TRIP_END,TRIP_FIRST_DATE,TRIP_LAST_DATE,TRIP_START,VISITOR_TIME_ZONE,configEscape,onProgressTick,rememberScheduleDay}) {
@@ -2915,8 +3046,21 @@ let editingCategoryId = null;
 let categoryEditSnapshot = null;
 let editingExpenseId = null;
 let selectedCategoryIcon = '📦';
-let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expenseEditSnapshot=null,expenseAddPending=false,expenseEntryExpanded=false;
+let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expenseEditSnapshot=null,expenseAddPending=false,expenseEntryExpanded=false,expenseRepeatEntry=false;
   function hasExpenseDraft(){return Boolean($('#expenseName')?.value.trim()||expenseInput.krw||expenseInput.usd);}
+  function ensureRepeatSwitch(){
+    const form=$('.add-expense'),addBtn=$('#addExpense');
+    if(!form||!addBtn||typeof document?.createElement!=='function')return;
+    let row=form.querySelector('.expense-repeat-row');
+    if(!row){
+      row=document.createElement('div');
+      row.className='expense-repeat-row';
+      row.innerHTML='<button type="button" class="expense-repeat-switch" role="switch" aria-checked="false" data-toggle-expense-repeat><span class="switch-track" aria-hidden="true"></span><span>계속 입력</span></button>';
+      addBtn.before(row);
+    }
+    const toggle=row.querySelector('[data-toggle-expense-repeat]');
+    if(toggle)toggle.setAttribute('aria-checked',String(expenseRepeatEntry));
+  }
   function setExpenseEntryOpen(open,{focus=false}={}){
     expenseEntryExpanded=Boolean(open);
     const entry=$('.expense-entry');if(!entry)return;
@@ -2926,8 +3070,9 @@ let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expens
     if(focus&&expenseEntryExpanded)$('#expenseName')?.focus();
   }
   function syncExpenseEntryState(){
-    if(hasExpenseDraft())expenseEntryExpanded=true;
+    if(hasExpenseDraft()||expenseRepeatEntry)expenseEntryExpanded=true;
     setExpenseEntryOpen(expenseEntryExpanded);
+    ensureRepeatSwitch();
   }
   function drawExpenseInput(edit=false,submit=false){
     const form=edit?expenseEditInput:expenseInput,prefix=edit?'expenseEdit':'expense',result=calculateExpenseInput(form,exchangeRate);
@@ -3046,7 +3191,18 @@ function configureCurrencyLabels(){
       try{
         const money=drawExpenseInput(false,true),name=$('#expenseName').value.trim();if(!money||!name)return;
         expenses.push({id:uid('expense'),name,date:$('#expenseDate').value||todayLocal(),categoryId:$('#expenseCategory').value||'misc',...money});
-        $('#expenseName').value='';expenseInput=emptyExpenseInput();renderLedger();finishMutation();
+        $('#expenseName').value='';expenseInput=emptyExpenseInput();
+        const narrow=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia('(max-width:767px)').matches;
+        const keepOpen=!narrow||expenseRepeatEntry;
+        expenseEntryExpanded=keepOpen;
+        renderLedger();finishMutation();
+        queueMicrotask(()=>{
+          if(keepOpen)$('#expenseName')?.focus();
+          else{
+            const toggle=$('.expense-entry-toggle');
+            if(toggle&&toggle.getClientRects().length)toggle.focus({preventScroll:true});
+          }
+        });
       }finally{release();}
     },release);}catch(error){release();throw error;}
   }
@@ -3074,7 +3230,9 @@ function configureCurrencyLabels(){
       const row=id?$('#expenses [data-expense-id="'+CSS.escape(id)+'"]'):null;
       const sameDirection=row?.querySelector('[data-move-direction="'+direction+'"]:not(:disabled)');
       const otherDirection=direction&&row?.querySelector('[data-move-expense]:not(:disabled)');
-      (sameDirection||otherDirection||row?.querySelector('[data-edit-expense]')||$('#expenseName')).focus();
+      const toggle=$('.expense-entry-toggle');
+      const fallback=(!expenseEntryExpanded&&toggle?.getClientRects?.().length)?toggle:$('#expenseName');
+      (sameDirection||otherDirection||row?.querySelector('[data-edit-expense]')||fallback)?.focus();
     });
   }
   async function moveExpense(id,direction){
@@ -3194,10 +3352,11 @@ $('#expenseEditCancel').onclick=()=>{$('#expenseDialog').hidden=true;editingExpe
 $('#expenseEditSave').onclick=saveExpenseChanges;
 $('#expenseDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input')){event.preventDefault();saveExpenseChanges();}});
 document.addEventListener('keydown',event=>{if(isOperationBusy()||event.key!=='Enter'||event.isComposing)return;if(event.target.closest?.('.add-expense')&&event.target.matches('input')){event.preventDefault();addExpense();}});
-document.addEventListener('click',event=>{if(isOperationBusy())return;
+document.addEventListener('click',event=>{
 const entryToggle=event.target.closest('[data-toggle-expense-entry]');if(entryToggle){if(entryToggle.classList.contains('expense-entry-collapse'))setExpenseEntryOpen(false);else setExpenseEntryOpen(!expenseEntryExpanded,{focus:true});return;}
+const repeatToggle=event.target.closest('[data-toggle-expense-repeat]');if(repeatToggle){expenseRepeatEntry=!expenseRepeatEntry;repeatToggle.setAttribute('aria-checked',String(expenseRepeatEntry));return;}
+if(isOperationBusy())return;
 const autoKrwBtn=event.target.closest('[data-auto-krw]');if(autoKrwBtn){enableAutoKrw(autoKrwBtn.dataset.autoKrw==='edit');return;}
-if(event.target.closest('[data-open-ledger-settings]')){requireEditor('ledger-settings');return;}
 if(event.target.closest('#addExpense')){addExpense();return;}
 if(event.target.closest('#expenseCsvExport')){exportExpensesCsv();return;}
 if(event.target.closest('#settingsAddCategory')){requireEditor('ledger',()=>openCategoryDialog());return;}
@@ -3218,7 +3377,7 @@ return Object.freeze({drawExpenseInput,handleExpenseInput,configureCurrencyLabel
 /** Single owner of publication, preview, dirty and undo transitions. */
 function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>400}) {
   let lastSavedState=null, publishedRevision=0, publishedUpdatedAt='', hasPublishedSnapshot=false;
-  let pendingRemoteState=null, draftBaselineUnknown=false, previewReturnState=null;
+  let pendingRemoteState=null, draftBaselineUnknown=false, previewReturnState=null, previewVersionId=null;
   let pendingDraft=false, documentWriteBlock='', history=[], historyIndex=-1, historyTimer=null;
 
   let baselineFingerprint,historyFingerprint;
@@ -3229,7 +3388,7 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   function snapshot() {
     return Object.freeze({lastSavedState:clone(lastSavedState),publishedRevision,publishedUpdatedAt,
       pendingRemoteState:clone(pendingRemoteState),draftBaselineUnknown,previewReturnState:clone(previewReturnState),
-      ...flags()});
+      previewVersionId,...flags()});
   }
   function establishBaseline(state){lastSavedState=clone(state);baselineFingerprint=undefined;}
   function acceptPublished(row,state){
@@ -3265,8 +3424,8 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
     return workingFingerprint!==baselineFingerprint;
   }
   function updateDirty(current,currentFingerprint){const wasDirty=pendingDraft;pendingDraft=dirty(current,currentFingerprint);return {wasDirty,pendingDraft};}
-  function enterPreview(current){if(!previewReturnState)previewReturnState=clone(current);}
-  function leavePreview(){const state=previewReturnState;previewReturnState=null;return clone(state);}
+  function enterPreview(current,versionId=null){if(!previewReturnState)previewReturnState=clone(current);if(versionId!==undefined)previewVersionId=versionId;}
+  function leavePreview(){const state=previewReturnState;previewReturnState=null;previewVersionId=null;return clone(state);}
   function blockWrites(message){documentWriteBlock=message;}
 
   // PREP may adopt only its own changes while unrelated edits keep their old revision.
@@ -3369,10 +3528,11 @@ function createPhotoResources({SUPABASE_URL,MEDIA_BUCKET,baseUrl}){
 function createDocumentAdapter({isValidHttpsUrl,$,$$,DEFAULT_BUDGET_KRW,DEFAULT_EXCHANGE_RATE,IMPORT_ALLOWED_MONEY_IDS,MEDIA_PATH_PATTERN,SCHEMA_VERSION,TIMETABLE_KINDS,TRANSIENT_MARKUP_SELECTOR,SUPABASE_URL,TRIP_ID,TRIP_DAYS,afterApply,assertCurrencyPair,assertSupportedSchema,beforeApply,clearEntryBuffer,clone,currencyMetadata,drawExpenseInput,entryPending,hashText,normalizeCategories,normalizeCheckDue=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value??'').trim())?String(value).trim():'',normalizeExpenses,pendingCheckBefore,photoResources,readEntryBuffer,readLedger,renderCheckFeedback,renderDocument,replaceLedger,restoreEntryBuffer,scheduleKindMode,sumLedgerAmounts}) {
 let applyingHistory=false,moneyTemplateHtml="";
   function stripChecklistTransient(root) {
-    root.querySelectorAll('.checklist-summary-bar,.check-due').forEach(el=>el.remove());
+    root.querySelectorAll('.checklist-summary-bar,.checklist-filter-empty,.check-due').forEach(el=>el.remove());
     root.querySelectorAll('.checklist[data-checklist-sorted]').forEach(el=>el.removeAttribute('data-checklist-sorted'));
     root.querySelectorAll('.checklist label').forEach(label=>{
       label.removeAttribute('data-due-status');
+      label.removeAttribute('data-filter-hidden');
       label.style?.removeProperty('order');
       if(label.hasAttribute('style')&&!label.getAttribute('style').trim())label.removeAttribute('style');
     });
@@ -3545,7 +3705,7 @@ function captureState() {
     const manager=main.querySelector('#categoryManagerList');if(manager)manager.innerHTML='';
     const summary=main.querySelector('#categorySummary');if(summary)summary.innerHTML='';
     main.querySelectorAll('input[type="checkbox"]').forEach(input=>{input.removeAttribute('checked');input.removeAttribute('disabled');});
-    return {schemaVersion:SCHEMA_VERSION,...currencyMetadata(),html:main.innerHTML,expenses:clone(expenses),categories:clone(categories),exchangeRate,exchangeRateUpdated,budgetKrw,checks:$$('main input[type="checkbox"]').map(input=>pendingCheckBefore(input.closest('[data-check-id]')?.dataset.checkId)??input.checked)};
+    return {schemaVersion:SCHEMA_VERSION,...currencyMetadata(),html:main.innerHTML,expenses:clone(expenses),categories:clone(categories),exchangeRate,exchangeRateUpdated,budgetKrw,checks:$$('main .prepday .checklist input[type="checkbox"]').map(input=>pendingCheckBefore(input.closest('[data-check-id]')?.dataset.checkId)??input.checked)};
   }
 
 function captureEntryFields(){
@@ -3576,7 +3736,7 @@ function applyState(raw) {
       renderDocument();
       if(keepEntry)restoreEntryFields(pendingEntry);
       drawExpenseInput();
-      if(Array.isArray(state.checks))$$('main input[type="checkbox"]').forEach((input,index)=>input.checked=Boolean(state.checks[index]));
+      if(Array.isArray(state.checks))$$('main .prepday .checklist input[type="checkbox"]').forEach((input,index)=>input.checked=Boolean(state.checks[index]));
       afterApply();renderCheckFeedback();
     }catch(error){
       // Keep the original nodes and their input values/listeners; recovery must not render again.
@@ -3613,10 +3773,29 @@ return Object.freeze({stateSummary,mapPlaceName,sanitizeMarkup,normalizeState,ch
 /** Raw SDK results and errors; callers own normalization and conflict policy. */
 function createTripRepository({client, tripId, offline, publishedReadMs = () => 8000}) {
   let subscription = null;
+  let supportsExtendedMetadata = true;
+  let supportsSummaryRpc = true;
 
-  async function fetchPublishedState() {
+  function isMissingMetadataColumnError(error) {
+    const code = String(error?.code || '');
+    const message = String(error?.message || '') + ' ' + String(error?.details || '');
+    return code === '42703' || code === 'PGRST204' || /(?:revision|summary)/i.test(message) && /(?:column|schema cache|does not exist)/i.test(message);
+  }
+
+  function isMissingSummaryRpcError(error) {
+    const code = String(error?.code || '');
+    const message = String(error?.message || '') + ' ' + String(error?.details || '');
+    return code === 'PGRST202' || (/p_version_summary/i.test(message) && /(?:function|parameter|schema cache)/i.test(message));
+  }
+
+  async function fetchPublishedState(externalSignal = null) {
     if (offline || !client) return null;
     const controller = new AbortController();
+    const onExternalAbort = () => controller.abort(externalSignal.reason);
+    if (externalSignal) {
+      if (externalSignal.aborted) controller.abort(externalSignal.reason);
+      else externalSignal.addEventListener('abort', onExternalAbort, {once: true});
+    }
     const timeout = setTimeout(() => controller.abort(), publishedReadMs());
     try {
       const {data, error} = await client.from('trip_documents')
@@ -3624,20 +3803,41 @@ function createTripRepository({client, tripId, offline, publishedReadMs = () => 
         .abortSignal(controller.signal).maybeSingle();
       if (error) throw error;
       return data;
-    } finally { clearTimeout(timeout); }
+    } finally {
+      clearTimeout(timeout);
+      if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+    }
   }
 
-  function saveDocument(content, revision, note, signal) {
-    return client.rpc('save_trip_document', {
+  function saveDocument(content, revision, note, signal, summary = undefined) {
+    const baseArgs = {
       p_trip_id: tripId, p_content: content,
       p_expected_revision: revision, p_version_note: note
-    }).abortSignal(signal);
+    };
+    const sendWithSummary = summary !== undefined && summary !== null && supportsSummaryRpc;
+    const invoke = args => client.rpc('save_trip_document', args).abortSignal(signal);
+    if (!sendWithSummary) return invoke(baseArgs);
+    return Promise.resolve(invoke({...baseArgs, p_version_summary: summary})).then(result => {
+      if (result?.error && isMissingSummaryRpcError(result.error)) {
+        supportsSummaryRpc = false;
+        return invoke(baseArgs);
+      }
+      return result;
+    });
   }
 
   function readVersionMetadata(signal) {
-    return client.from('trip_document_versions').select('id,note,content_size,created_at')
+    const query = columns => client.from('trip_document_versions').select(columns)
       .eq('trip_id', tripId).abortSignal(signal)
       .order('created_at', {ascending:false}).order('id', {ascending:false}).limit(50);
+    if (!supportsExtendedMetadata) return query('id,note,content_size,created_at');
+    return Promise.resolve(query('id,note,content_size,created_at,revision,summary')).then(result => {
+      if (result?.error && isMissingMetadataColumnError(result.error)) {
+        supportsExtendedMetadata = false;
+        return query('id,note,content_size,created_at');
+      }
+      return result;
+    });
   }
 
   function readVersionContent(id, signal) {
@@ -3682,13 +3882,15 @@ function setFieldError(id,message=''){const input=$('#'+id),error=$('#'+id+'Erro
 
 function rememberDialogOrigin(dialog){
     const element=document.activeElement;
-    const action=['data-edit-expense','data-category-edit','data-media','data-edit-photo','data-edit-reference'].find(name=>element?.hasAttribute(name));
+    const action=['data-edit-expense','data-category-edit','data-media','data-edit-photo','data-edit-reference','data-version-action'].find(name=>element?.hasAttribute(name));
     const scope=element?.closest('[role="dialog"],[data-row-id],[data-photo-id]');
     const scopeSelector=scope?.id?'#'+CSS.escape(scope.id):scope?.hasAttribute('data-photo-id')?'[data-photo-id="'+CSS.escape(scope.dataset.photoId)+'"]':scope?.hasAttribute('data-row-id')?'[data-row-id="'+CSS.escape(scope.dataset.rowId)+'"]':'';
     const selector=element?.id?'#'+CSS.escape(element.id):action?scopeSelector+' ['+action+'="'+CSS.escape(element.getAttribute(action))+'"]':null;
     const parent=element?.closest('[role="dialog"]');
     const menuFallback=element?.closest('#toolsMenu')?{element:$('#toolsToggle'),selector:'#toolsToggle'}:null;
-    dialogFocusOrigins.set(dialog,{element,selector,fallback:dialogFocusOrigins.get(parent)||menuFallback});
+    const moreDisclosure=element?.closest('.schedule-more');
+    const moreFallback=moreDisclosure?{element:moreDisclosure.querySelector('summary'),selector:scopeSelector?scopeSelector+' .schedule-more > summary':null}:null;
+    dialogFocusOrigins.set(dialog,{element,selector,fallback:moreFallback||dialogFocusOrigins.get(parent)||menuFallback});
   }
 
 function setInertAttribute(element,value){
@@ -3889,7 +4091,7 @@ function createSession({client,offline,editorEmail,activityKey,channelName,sessi
   return Object.freeze({editorEmailMatches,clearSessionTimers,scheduleSessionTimers,setEditorSession,acceptSharedActivity,resetInactivityTimer,getEditorSession,signOutEditor,initialize,dispose,current:()=>editorSession,isSigningOut:()=>signingOut});
 }
 
-function createEditingController({$,$$,EDITOR_EMAIL,OFFLINE_MODE,SCHEMA_VERSION,TRIP_ID,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,buildDiff,captureState,clearCleanDraft,clearDraftRecord,clearSessionTimers,client,closeNotice,closePreview,closeChecklistEditor,closeReferenceDialog,closeScheduleTimeDialog,closeToolsMenu,currentDraftRecord,dialogs,documentAdapter,documentSession,draftStorage,draftWorkflow,exportOfflineHtml,fetchPublishedState,fingerprint,flushDraftPersistence,getEditorSession,insertPlainText,invalidateVersionRequest,isChecklistSaving,materializeStagedPhotos,migratePublishedState,normalizeState,receivePublishedState,openChecklistEditor,openLedgerSettings,openVersions,pendingCheckCount,queueDraftPersistence,recoverOnlineDraft,resetImportSelection,resetInactivityTimer,resetLedgerSelection,resetPhotoSelection,resetVersionSelection,runtimeOptions,sessionService,setEditorSession,setPublishedBaseline,setStatus,showChoice,showDialog,signOutEditor,syncChecklistControls,syncScheduleFieldEditing,tripRepository,updateContextControls,updateEditableEmpty,writeDraftRecord}) {
+function createEditingController({$,$$,EDITOR_EMAIL,OFFLINE_MODE,SCHEMA_VERSION,TRIP_ID,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,buildDiff,captureState,clearCleanDraft,clearDraftRecord,clearSessionTimers,client,closeNotice,closePreview,completePreviewRestore=()=>{return null;},closeChecklistEditor,closeReferenceDialog,closeScheduleTimeDialog,closeToolsMenu,currentDraftRecord,dialogs,documentAdapter,documentSession,draftStorage,draftWorkflow,exportOfflineHtml,fetchPublishedState,fingerprint,flushDraftPersistence,formatAreaSummary=null,getEditorSession,insertPlainText,invalidateVersionRequest,isChecklistSaving,materializeStagedPhotos,migratePublishedState,normalizeState,openChecklistEditor,openLedgerSettings,openVersions,pendingCheckCount,queueDraftPersistence,receivePublishedState,recoverOnlineDraft,resetImportSelection,resetInactivityTimer,resetLedgerSelection,resetPhotoSelection,resetVersionSelection,restorePendingEntry=()=>{},runtimeOptions,sessionService,setEditorSession,setPublishedBaseline,setStatus,showChoice,showDialog,signOutEditor,summarizeDiffAreas=null,syncChecklistControls,syncScheduleFieldEditing,syncStickyOffsets=()=>{},tripRepository,updateContextControls,updateEditableEmpty,writeDraftRecord}) {
 let authPurpose = 'edit';
 let pendingAuthAction = null;
 let pendingAuthCancel = null;
@@ -3963,11 +4165,15 @@ function bindAuthentication(){
     }
     if(choice==='overwrite'){
       documentSession.prepareOverwrite(remoteRow,remoteState);
-      return persistState(localState,{note:'충돌 확인 후 저장'+(note?' · '+note:'')});
+      return persistState(localState,{note:'충돌 확인 후 저장'+(note?' · '+note:''),baseState:remoteState});
     }
     setStatus('내 초안을 유지했습니다. 저장 전 충돌을 다시 확인합니다.');return false;
   }
-  async function persistState(state,{note='수동 저장'}={}){
+  function buildSaveSummary(predecessor,next,source='manual'){
+    if(!summarizeDiffAreas||!buildDiff||!predecessor)return undefined;
+    try{return summarizeDiffAreas(buildDiff(predecessor,next),source);}catch(_){return undefined;}
+  }
+  async function persistState(state,{note='수동 저장',summary=undefined,baseState=null}={}){
     if(documentSession.snapshot().documentWriteBlock){setStatus(documentSession.snapshot().documentWriteBlock);return false;}
     if(body.classList.contains('previewing')){setStatus('미리보기를 닫은 뒤 저장해 주세요.');return false;}
     if(draftWorkflow.isRecoveryDeferred()){setStatus('보관한 초안을 복구하거나 삭제한 뒤 편집해 주세요.');return false;}
@@ -3991,10 +4197,11 @@ function bindAuthentication(){
       normalized=await materializeStagedPhotos(normalized);
       if(isOperationCancelled())throw new Error('저장을 취소했습니다. 초안은 유지됩니다.');
       setOperationBusy(true,{cancelable:false,status:'공유 저장 중'});
+      const saveSummary=summary===undefined?buildSaveSummary(baseState||documentSession.snapshot().lastSavedState,normalized,'manual'):summary;
       const controller=new AbortController();timeout=setTimeout(()=>controller.abort(),runtimeOptions.saveMs);
       let response;
       try{
-        response=await tripRepository.saveDocument(normalized,documentSession.snapshot().publishedRevision,note,controller.signal);
+        response=await tripRepository.saveDocument(normalized,documentSession.snapshot().publishedRevision,note,controller.signal,saveSummary);
       }catch(error){if(!controller.signal.aborted)throw error;}
       finally{clearTimeout(timeout);}
       if(controller.signal.aborted){
@@ -4020,6 +4227,51 @@ function bindAuthentication(){
     setStatus(failure?.message||'저장할 수 없습니다. 초안은 유지됩니다.');return false;
   }
 
+  async function publishRestore(state,{expectedRevision,note='버전 복원',summary=null}={}){
+    if(documentSession.snapshot().documentWriteBlock){setStatus(documentSession.snapshot().documentWriteBlock);return {status:'blocked'};}
+    if(draftWorkflow.isRecoveryDeferred()){setStatus('보관한 초안을 복구하거나 삭제한 뒤 복원해 주세요.');return {status:'deferred'};}
+    if(saveInFlight||isOperationBusy()||isChecklistSaving()||pendingCheckCount()){setStatus('다른 작업이 끝난 뒤 복원해 주세요.');return {status:'busy'};}
+    if(OFFLINE_MODE||!client||!sessionService.current()||sessionService.isSigningOut()){setStatus('복원할 수 없습니다.');return {status:'failed'};}
+    let normalized=normalizeState(state);
+    saveInFlight=true;setOperationBusy(true,{cancelable:true,status:'복원 준비 중'});
+    let failure,timeout;
+    try{
+      normalized=await materializeStagedPhotos(normalized);
+      if(isOperationCancelled())throw new Error('복원을 취소했습니다. 현재 화면은 유지됩니다.');
+      setOperationBusy(true,{cancelable:false,status:'버전 복원 공개 중'});
+      const controller=new AbortController();timeout=setTimeout(()=>controller.abort(),runtimeOptions.saveMs);
+      let response;
+      try{
+        response=await tripRepository.saveDocument(normalized,expectedRevision,note,controller.signal,summary);
+      }catch(error){if(!controller.signal.aborted)throw error;}
+      finally{clearTimeout(timeout);}
+      if(controller.signal.aborted){
+        setStatus('복원 결과를 확인 중입니다.');
+        let remoteRow;try{remoteRow=await fetchPublishedState();}catch(error){console.warn(error);}
+        const remoteState=remoteRow?.content?.html?normalizeState(migratePublishedState(remoteRow.content)):null;
+        if(remoteState&&Number(remoteRow.revision)===Number(expectedRevision)+1&&fingerprint(remoteState)===fingerprint(normalized)){
+          response={data:{revision:remoteRow.revision,updated_at:remoteRow.updated_at}};
+        }else{
+          if(remoteState)documentSession.rememberRemote(remoteRow,remoteState);
+          throw new Error('복원 응답 시간이 초과되었습니다. 최신 상태를 확인한 뒤 다시 시도해 주세요.');
+        }
+      }
+      const {data,error}=response;
+      if(error)throw error;
+      const savedEntry=body.classList.contains('previewing')?completePreviewRestore():null;
+      applyStatePreservingInputs(normalized);
+      if(savedEntry)restorePendingEntry(savedEntry);
+      setPublishedBaseline({revision:Number(data?.revision)||Number(expectedRevision)+1,updated_at:data?.updated_at||new Date().toISOString()},normalized);
+      documentSession.markClean();await clearDraftRecord();initializeHistory();updateDirtyState();
+      return {status:'saved',data:data||{saved:true}};
+    }catch(error){failure=error;}
+    finally{clearTimeout(timeout);saveInFlight=false;setOperationBusy(false);}
+    if(isRevisionConflict(failure))return {status:'conflict',error:failure};
+    console.error(failure);await flushDraftPersistence();
+    setStatus(failure?.message||'복원하지 못했습니다. 현재 화면은 유지됩니다.');
+    return {status:'failed',error:failure};
+  }
+
   async function saveAndFinish(note='수동 저장'){const state=captureState(),wasEditing=body.classList.contains('editing');setEditingUI(false);const saved=await persistState(state,{note});if(!saved){const message=$('#status').textContent;updateDirtyState();if(wasEditing)setEditingUI(true);setStatus(message);return false;}initializeHistory();updateDirtyState();resetInactivityTimer();setStatus(OFFLINE_MODE?'오프라인 작업본을 만들었습니다.':'공유 저장 완료');return true;}
   async function requestFinishEditing(){documentSession.cancelHistory();recordHistory();if(!isDirty()){setEditingUI(false);resetInactivityTimer();return;}setEditingUI(false);const choice=await showChoice({title:'편집을 완료할까요?',message:OFFLINE_MODE?'저장하면 수정된 오프라인 작업본을 새 파일로 내려받습니다.':'저장해야 공개 링크에 변경 내용이 반영됩니다.',input:OFFLINE_MODE?null:{label:'버전 메모 (선택)','placeholder':'예: 라스베이거스 일정 확정'},choices:[{label:'저장하고 종료',value:'save',className:'action-primary'},{label:'계속 편집',value:'continue'},{label:'변경사항 폐기',value:'discard',className:'action-danger'}]});if(choice==='save')await saveAndFinish(dialogs.inputValue()||'편집 완료');else if(choice==='continue'){setEditingUI(true);resetInactivityTimer();}else if(choice==='discard')discardDraft();}
   async function beginEditing(generation=editorEntryGeneration){
@@ -4033,24 +4285,59 @@ function bindAuthentication(){
     if(!entryIsCurrent(generation)||body.classList.contains('previewing')||documentSession.snapshot().documentWriteBlock)return;
     setEditingUI(true);initializeHistory();resetInactivityTimer();setStatus(documentSession.snapshot().pendingDraft?'편집 중 · 저장되지 않음':'편집 모드');
   }
-  function requestAuthentication(purpose,generation){if(generation===undefined)editorEntryGeneration++;authPurpose=purpose;$('#authSubmit').disabled=false;$('#authTitle').textContent=purpose==='edit'?'편집자 확인':purpose==='versions'?'버전 관리자 확인':purpose==='import'?'편집본 불러오기 권한 확인':purpose==='ledger-settings'?'가계부 설정 권한 확인':purpose==='checklist'?'체크리스트 편집자 확인':purpose==='ledger'?'가계부 편집자 확인':'저장 권한 확인';$('#authError').textContent='';$('#editorPassword').value='';showDialog($('#authDialog'));$('#editorPassword').focus();}
+  function requestAuthentication(purpose,generation){if(generation===undefined)editorEntryGeneration++;authPurpose=purpose;$('#authSubmit').disabled=false;$('#authTitle').textContent=purpose==='edit'?'편집자 확인':(purpose==='versions'||purpose==='versions-compare')?'버전 관리자 확인':purpose==='import'?'편집본 불러오기 권한 확인':purpose==='ledger-settings'?'가계부 설정 권한 확인':purpose==='checklist'?'체크리스트 편집자 확인':purpose==='ledger'?'가계부 편집자 확인':'저장 권한 확인';$('#authError').textContent='';$('#editorPassword').value='';showDialog($('#authDialog'));$('#editorPassword').focus();}
   async function runPurpose(purpose,generation=editorEntryGeneration){
     if(!entryIsCurrent(generation))return;
-    if(documentSession.snapshot().documentWriteBlock&&purpose!=='versions'){pendingAuthAction=null;pendingAuthCancel?.();pendingAuthCancel=null;setStatus(documentSession.snapshot().documentWriteBlock);return;}
+    if(documentSession.snapshot().documentWriteBlock&&!['versions','versions-compare'].includes(purpose)){pendingAuthAction=null;pendingAuthCancel?.();pendingAuthCancel=null;setStatus(documentSession.snapshot().documentWriteBlock);return;}
     const cancel=()=>{const action=pendingAuthCancel;pendingAuthAction=null;pendingAuthCancel=null;if(action)action();};
-    if(body.classList.contains('previewing')&&purpose!=='versions'){cancel();setStatus('미리보기를 닫은 뒤 편집해 주세요.');return;}
+    if(body.classList.contains('previewing')&&!['versions','versions-compare'].includes(purpose)){cancel();setStatus('미리보기를 닫은 뒤 편집해 주세요.');return;}
     if(draftWorkflow.isRecoveryDeferred()&&['edit','ledger','ledger-settings','import','save'].includes(purpose)){
       await recoverOnlineDraft();
       if(!entryIsCurrent(generation))return;
       if(draftWorkflow.isRecoveryDeferred()){cancel();return;}
     }
-    resetInactivityTimer();if(purpose==='edit')await beginEditing(generation);if(purpose==='versions')await openVersions();if(purpose==='save')await confirmSave();if(purpose==='ledger-settings')openLedgerSettings();if((purpose==='ledger'||purpose==='checklist'||purpose==='import')&&pendingAuthAction){const action=pendingAuthAction;pendingAuthAction=null;pendingAuthCancel=null;await action(()=>entryIsCurrent(generation));}
+    resetInactivityTimer();if(purpose==='edit')await beginEditing(generation);if(purpose==='versions')await openVersions();if(purpose==='save')await confirmSave();if(purpose==='ledger-settings')openLedgerSettings();if((purpose==='ledger'||purpose==='checklist'||purpose==='import'||purpose==='versions-compare')&&pendingAuthAction){const action=pendingAuthAction;pendingAuthAction=null;pendingAuthCancel=null;await action(()=>entryIsCurrent(generation));}
   }
   async function requireEditor(purpose,action=null,cancelAction=null){invalidateEditorEntry();const generation=editorEntryGeneration;pendingAuthAction=action;pendingAuthCancel=cancelAction;if(OFFLINE_MODE){await runPurpose(purpose,generation);return;}if(!client){pendingAuthAction=null;const cancel=pendingAuthCancel;pendingAuthCancel=null;if(cancel)cancel();await showChoice({title:'편집할 수 없습니다.',message:'잠시 후 다시 시도해 주세요.',choices:[{label:'확인',value:'ok',className:'action-primary'}]});return;}const session=await getEditorSession();if(generation!==editorEntryGeneration)return;if(session){await runPurpose(purpose,generation);return;}requestAuthentication(purpose,generation);}
 
 
+  let pendingSummaryTimer = null;
+  let lastPendingFingerprint = '';
+  let lastPendingLabel = '';
+  function renderPendingSummary(text=''){
+    const chip=$('#pendingSummary'),sidebar=$('.sidebar-pending');
+    if(chip){chip.textContent=text;chip.hidden=!text;}
+    if(sidebar){sidebar.textContent=text;sidebar.hidden=!text;}
+    syncStickyOffsets();
+  }
+  function updatePendingSummary({pendingDraft,state=null,stateFingerprint='',defer=false}={}){
+    if(typeof clearTimeout==='function')clearTimeout(pendingSummaryTimer);
+    pendingSummaryTimer=null;
+    if(!pendingDraft){lastPendingFingerprint='';lastPendingLabel='';renderPendingSummary('');return;}
+    if(stateFingerprint&&stateFingerprint===lastPendingFingerprint&&lastPendingLabel){renderPendingSummary(lastPendingLabel);return;}
+    if(!summarizeDiffAreas||!buildDiff){renderPendingSummary('미저장 변경 있음');return;}
+    const compute=()=>{
+      pendingSummaryTimer=null;
+      if(!documentSession.flags().pendingDraft){lastPendingFingerprint='';lastPendingLabel='';renderPendingSummary('');return;}
+      const snapshot=documentSession.snapshot(),baseline=snapshot.lastSavedState;
+      const working=snapshot.previewReturnState||state||captureState();
+      if(!baseline||!working){renderPendingSummary('미저장 변경 있음');return;}
+      let label='';
+      try{
+        const summary=summarizeDiffAreas(buildDiff(baseline,working),'manual');
+        label=formatAreaSummary?formatAreaSummary(summary,{empty:''}):'';
+      }catch(_){}
+      lastPendingFingerprint=stateFingerprint||'';
+      lastPendingLabel=label?'미저장 · '+label:'미저장 변경 있음';
+      renderPendingSummary(lastPendingLabel);
+    };
+    if(defer&&typeof setTimeout==='function'){
+      if(!lastPendingLabel)renderPendingSummary('미저장 변경 있음');
+      pendingSummaryTimer=setTimeout(compute,350);
+    }else compute();
+  }
   function isDirty(){return documentSession.dirty(captureState());}
-  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'편집 중 · 저장되지 않음':'편집 모드'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
+  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'편집 중 · 저장되지 않음':'편집 모드'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
   function setEditable(on){
     $$('main [contenteditable],.checklist label>span:not(.check-actions)').forEach(el=>el.contentEditable=on?'true':'false');
     syncScheduleFieldEditing(on);
@@ -4066,7 +4353,7 @@ function bindAuthentication(){
   }
   function queueHistory(){
     const state=captureState();
-    if(updateDirtyState({state}))void flushDraftPersistence(state);
+    if(updateDirtyState({state,deferSummary:true}))void flushDraftPersistence(state);
     documentSession.queueHistory(recordHistory);
   }
   function checkpointPendingHistory(){if(documentSession.cancelHistory())recordHistory();}
@@ -4120,7 +4407,7 @@ function isOperationBusy(){return operationBusy;}
 function isOperationCancelled(){return operationCancelled;}
 
 function currentOperationSignal(){return operationController?.signal;}
-return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
+return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
 }
 
 function createScheduleController({$,$$,TIMETABLE_KINDS,TRIP_DAYS,body,checkpointPendingHistory,closeDialog,configDateParts,decorateButtonIcons,editScheduleClock,escapeHtml,focusAndSelect,formatDateTab,hashText,iconSvg,isOperationBusy,isValidHttpsUrl,mapPlaceName,openMapDialog,parseTimetableTime,prefersReducedMotion,readScheduleTime,recordHistory,resetInactivityTimer,scheduleClockMask,scheduleClockValue,scheduleKindMode,scheduleTimeValue,selectActiveScheduleRow,setFieldError,showDialog,timetableClock,timetableKind,uid}) {
@@ -4360,9 +4647,9 @@ function decorateScheduleRows() {
       row.querySelector(':scope > .row-actions')?.remove();
       let rowActions=card.querySelector(':scope > .row-actions');
       if(!rowActions){rowActions=document.createElement('span');rowActions.className='row-actions';rowActions.innerHTML='<button class="row-action" data-icon="up" data-move-row="-1" type="button" aria-label="일정을 위로 이동"></button><button class="row-action" data-icon="down" data-move-row="1" type="button" aria-label="일정을 아래로 이동"></button><button class="row-action delete" data-delete-row type="button" aria-label="일정 삭제">×</button>';card.prepend(rowActions);decorateButtonIcons(rowActions);}
-      if(!card.querySelector('.schedule-media-tools')){const tools=document.createElement('div');tools.className='schedule-media-tools';tools.innerHTML='<button data-media="time" data-icon="edit" type="button">시간 설정</button><button data-media="note" data-icon="note" type="button">상세 메모</button><button data-media="reference" data-icon="link" type="button">참고 링크</button><button data-media="photo" data-icon="photo" type="button">사진 첨부</button><button data-media="map" data-icon="map" type="button">지도 첨부</button><button data-media="warning" data-icon="alert" type="button">주의사항 추가</button>';card.appendChild(tools);decorateButtonIcons(tools);}
-      const mediaTools=card.querySelector('.schedule-media-tools');
-      if(!mediaTools.querySelector('.schedule-kind-control')){const label=document.createElement('label');label.className='schedule-kind-control';label.innerHTML='<span>일정 분류</span><i aria-hidden="true"></i><select class="schedule-kind-select" aria-label="일정 분류"><option value="auto">자동</option>'+Object.entries(TIMETABLE_KINDS).map(([value,name])=>'<option value="'+value+'">'+name+'</option>').join('')+'</select>';mediaTools.prepend(label);}
+      if(!card.querySelector('.schedule-media-tools')){const tools=document.createElement('div');tools.className='schedule-media-tools';tools.innerHTML='<details class="schedule-more"><summary>더보기 · 분류, 메모, 사진, 지도</summary><div class="schedule-more-body"><button data-media="time" data-icon="edit" type="button">시간 설정</button><button data-media="note" data-icon="note" type="button">상세 메모</button><button data-media="reference" data-icon="link" type="button">참고 링크</button><button data-media="photo" data-icon="photo" type="button">사진 첨부</button><button data-media="map" data-icon="map" type="button">지도 첨부</button><button data-media="warning" data-icon="alert" type="button">주의사항 추가</button></div></details>';card.appendChild(tools);decorateButtonIcons(tools);}
+      const mediaTools=card.querySelector('.schedule-media-tools'),moreBody=mediaTools.querySelector('.schedule-more-body')||mediaTools;
+      if(!mediaTools.querySelector('.schedule-kind-control')){const label=document.createElement('label');label.className='schedule-kind-control';label.innerHTML='<span>일정 분류</span><i aria-hidden="true"></i><select class="schedule-kind-select" aria-label="일정 분류"><option value="auto">자동</option>'+Object.entries(TIMETABLE_KINDS).map(([value,name])=>'<option value="'+value+'">'+name+'</option>').join('')+'</select>';moreBody.prepend(label);}
       updateScheduleKindControl(row);
       card.querySelectorAll('.schedule-note').forEach(note=>{let text=note.querySelector('.schedule-note-text');if(!text){const value=note.textContent.trim();note.textContent='';text=document.createElement('span');text.className='schedule-note-text';text.textContent=value;note.appendChild(text);}if(!note.querySelector('.note-delete')){const button=document.createElement('button');button.className='note-delete';button.type='button';button.textContent='삭제';note.appendChild(button);}});
       card.querySelectorAll('.schedule-warning').forEach(warning=>{let text=warning.querySelector('.schedule-warning-text');if(!text){const value=warning.textContent.trim();warning.textContent='';text=document.createElement('span');text.className='schedule-warning-text';text.textContent=value;warning.appendChild(text);}if(!warning.querySelector('.warning-delete')){const button=document.createElement('button');button.className='warning-delete';button.type='button';button.textContent='삭제';warning.appendChild(button);}});
@@ -4732,13 +5019,25 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
       const embeddedTemplate=document.createElement('template');embeddedTemplate.innerHTML=embedded.state.html;embeddedTemplate.content.querySelectorAll('.schedule-photo').forEach(figure=>{const img=figure.querySelector('img');photoData.set(figure.dataset.photoId,{src:img?.src||'',full:img?.dataset.fullUrl||img?.src||''});});
       cloneDoc.querySelectorAll('.schedule-photo').forEach(figure=>{const data=photoData.get(figure.dataset.photoId),img=figure.querySelector('img');if(data&&img){img.src=data.src;img.dataset.fullUrl=data.full;}});
       cloneDoc.querySelectorAll('script,#moneyPanelTemplate,.editor-bar,.auth-dialog,.notice-dialog,.version-dialog,.preview-banner,.app-loading,.tab-scroll').forEach(el=>el.remove());
-      cloneDoc.querySelectorAll('.schedule-view-switch,.timetable-view,.bottom-nav,.tabs,.day-radio,#expenseCsvExport,.checklist-sort-btn').forEach(el=>el.remove());cloneDoc.querySelector('main').hidden=false;
+      cloneDoc.querySelectorAll('.schedule-view-switch,.timetable-view,.bottom-nav,.tabs,.day-radio,#expenseCsvExport,.checklist-sort-btn,.checklist-filter-empty').forEach(el=>el.remove());cloneDoc.querySelector('main').hidden=false;
+      cloneDoc.querySelectorAll('.prepday .checklist label[data-filter-hidden]').forEach(label=>label.removeAttribute('data-filter-hidden'));
+      cloneDoc.querySelectorAll('.prepday .check-filter-btn').forEach(button=>{
+        const status=button.dataset.summaryStatus||'';
+        if(status==='all'){button.remove();return;}
+        const chip=document.createElement('span');
+        chip.className='check-summary-chip';
+        chip.dataset.summaryStatus=status;
+        chip.dataset.zero=button.dataset.zero||'false';
+        chip.textContent=(button.querySelector('span')?.textContent||'')+' '+(button.querySelector('b')?.textContent||'0');
+        button.replaceWith(chip);
+      });
       cloneDoc.querySelectorAll('main .panel.day').forEach(panel=>{panel.removeAttribute('role');panel.removeAttribute('aria-labelledby');panel.removeAttribute('tabindex');});
-      cloneDoc.querySelector('body').className='viewing';stripTransient(cloneDoc);cloneDoc.querySelectorAll('.expense-entry,.category-manager,.expense-actions,.exchange-rate-settings-btn').forEach(el=>el.remove());
+      cloneDoc.querySelector('body').className='viewing';stripTransient(cloneDoc);cloneDoc.querySelectorAll('.expense-entry,.category-manager,.expense-actions').forEach(el=>el.remove());
       cloneDoc.querySelectorAll('main input,main select').forEach(control=>control.disabled=true);
       const liveRate=$('#exchangeRate')?.value,clonedRate=cloneDoc.querySelector('#exchangeRate');
       if(clonedRate&&liveRate!==undefined){clonedRate.setAttribute('value',liveRate);clonedRate.defaultValue=liveRate;}
-      cloneDoc.querySelectorAll('input[type="checkbox"]').forEach((input,index)=>{if($$('main input[type="checkbox"]')[index]?.checked)input.setAttribute('checked','');else input.removeAttribute('checked');input.disabled=true;});
+      const liveChecks=$$('main .prepday .checklist input[type="checkbox"]');
+      cloneDoc.querySelectorAll('.prepday .checklist input[type="checkbox"]').forEach((input,index)=>{if(liveChecks[index]?.checked)input.setAttribute('checked','');else input.removeAttribute('checked');input.disabled=true;});
       setArtifactBanner(cloneDoc,'readonly');appendReadonlyRuntime(cloneDoc);await embedArtifactFont(cloneDoc);downloadHtml('<!doctype html>\n'+cloneDoc.outerHTML,EXPORT_BASE_NAME+'_VIEW_ONLY_'+todayLocal()+'.html');
       setStatus(embedded.failures.length?'공유용 사본 생성 · '+embedded.failures.length+'개 사진은 온라인 주소 사용':'사진 포함 공유용 사본 생성 완료');
     }catch(error){console.error(error);if(isOperationCancelled()){setStatus('인쇄·공유용 사본 생성을 취소했습니다.');return;}setStatus('인쇄·공유용 사본 생성 실패');await showChoice({title:'사본을 만들지 못했습니다.',message:error.message,choices:[{label:'확인',value:'ok',className:'action-primary'}]});}
@@ -4800,7 +5099,52 @@ function compareSummaries(before,after){
     if(before.exchangeRate!==after.exchangeRate)addGroup('환율',['1 '+CURRENCY_CODES.quote+' = '+before.exchangeRate+' '+CURRENCY_CODES.base+' → '+after.exchangeRate+' '+CURRENCY_CODES.base]);
     return groups;
   }
-return Object.freeze({compareSummaries});
+  function summarizeDiffAreas(groups, source='manual') {
+    const counts={schedule:0,prep:0,ledger:0};
+    (groups||[]).forEach(group=>{
+      const n=Array.isArray(group?.items)?group.items.length:0;
+      if(!n)return;
+      if(group.title==='일정')counts.schedule+=n;
+      else if(group.title==='체크리스트')counts.prep+=n;
+      else if(group.title==='가계부 내역'||group.title==='가계부 카테고리'||group.title==='환율')counts.ledger+=n;
+    });
+    const areas={};
+    for(const key of ['schedule','prep','ledger'])if(counts[key]>0)areas[key]=counts[key];
+    const cleanSource=['manual','prep','ai','restore'].includes(source)?source:'manual';
+    return {source:cleanSource,areas};
+  }
+  function normalizeVersionSummary(summary) {
+    if(!summary||typeof summary!=='object'||Array.isArray(summary))return null;
+    const rawAreas=summary.areas&&typeof summary.areas==='object'&&!Array.isArray(summary.areas)?summary.areas:null;
+    if(!rawAreas)return null;
+    const areas={};
+    for(const key of ['schedule','prep','ledger']){
+      const count=Number(rawAreas[key]);
+      if(Number.isInteger(count)&&count>0)areas[key]=count;
+    }
+    const source=['manual','prep','ai','restore'].includes(summary.source)?summary.source:'manual';
+    return {source,areas};
+  }
+  function formatAreaSummary(summary,{empty='요약 없음'}={}) {
+    const normalized=normalizeVersionSummary(summary);
+    if(!normalized)return empty;
+    const labels=[['schedule','일정'],['prep','준비'],['ledger','가계부']];
+    const parts=labels.filter(([key])=>normalized.areas[key]>0).map(([key,label])=>label+' '+normalized.areas[key]+'건');
+    return parts.length?parts.join(' · '):empty;
+  }
+  function isAiVersionRecord(version) {
+    const normalized=normalizeVersionSummary(version?.summary);
+    if(normalized)return normalized.source==='ai';
+    return /^AI\s*·/.test(String(version?.note||'').trim());
+  }
+  function matchesVersionFilter(version,filter='all') {
+    if(!filter||filter==='all')return true;
+    if(filter==='ai')return isAiVersionRecord(version);
+    const normalized=normalizeVersionSummary(version?.summary);
+    if(!normalized)return false;
+    return Number(normalized.areas[filter])>0;
+  }
+return Object.freeze({compareSummaries,summarizeDiffAreas,normalizeVersionSummary,formatAreaSummary,isAiVersionRecord,matchesVersionFilter});
 }
 function createImportsController({$,SCHEMA_VERSION,TRIP_ID,applyImportSnapshot,buildDiff,clone,documentSession,exportOfflineHtml,fetchPublishedState,migratePublishedState,normalizeState,publicMediaUrl,renderDiff,requireEditor,sessionService,setStatus,showChoice,showDialog}) {
 let pendingImport = null;
@@ -4878,103 +5222,515 @@ function pendingImportSnapshot(){return clone(pendingImport);}
 
 return Object.freeze({renderImportDiff,chooseImportFile,readImportFile,materializeImportedPhotos,applyImportedDraft,resetImportSelection,bindImportsControls,pendingImportSnapshot});
 }
-function createVersionsController({$,OFFLINE_MODE,body,buildDiff,captureState,clone,closePreview,documentSession,draftWorkflow,enterHistoricalPreview,escapeHtml,flushDraftPersistence,initializeHistory,isChecklistSaving,isDirty,isOperationBusy,isSaveInFlight,migratePublishedState,normalizeState,pendingCheckCount,persistState,recordHistory,recoverOnlineDraft,renderDiff,requireEditor,resetInactivityTimer,runtimeOptions,sessionService,setStatus,showChoice,showDialog,tripRepository}) {
+function createVersionsController({$,OFFLINE_MODE,VISITOR_TIME_ZONE='Asia/Seoul',body,buildDiff,clone,closePreview,documentSession,draftWorkflow,enterHistoricalPreview,escapeHtml,fingerprint,flushDraftPersistence,formatAreaSummary=()=>'요약 없음',isAiVersionRecord=()=>false,isChecklistSaving,isDirty,isOperationBusy,isSaveInFlight,matchesVersionFilter=()=>true,migratePublishedState,normalizeState,pendingCheckCount,publishRestore,recordHistory,recoverOnlineDraft,renderDiff,requireEditor,resetInactivityTimer,runtimeOptions,sessionService,setStatus,showChoice,showDialog,summarizeDiffAreas=null,tripRepository,zonedDateKey=null}) {
 let selectedVersion = null;
 let versionRequest = null;
+let versionRecords = [];
+let publicBaseline = null;
+let activeFilter = 'all';
+let rowError = null;
+let listError = '';
+let savedScrollTop = 0;
+let returnFocusSelector = null;
+let activePreviewVersion = null;
 const versionContentCache = new Map();
-
-
-
-
-
-
-
-
-
-
+const VERSION_FILTERS = [['all','전체'],['schedule','일정'],['prep','준비'],['ledger','가계부'],['ai','AI']];
 
   function formatBytes(value){const size=Number(value)||0;if(size<1024)return size+' B';if(size<1024*1024)return (size/1024).toFixed(1)+' KB';return (size/1024/1024).toFixed(1)+' MB';}
+  function dateKeyInZone(value){
+    const date=value instanceof Date?value:new Date(value);
+    if(!Number.isFinite(date.getTime()))return '';
+    if(typeof zonedDateKey==='function')return zonedDateKey(date,VISITOR_TIME_ZONE);
+    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:VISITOR_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+    const map=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+    return map.year+'-'+map.month+'-'+map.day;
+  }
+  function shiftDateKey(dateKey,deltaDays){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dateKey||''))return '';
+    return new Date(Date.parse(dateKey+'T00:00:00Z')+deltaDays*86400000).toISOString().slice(0,10);
+  }
+  function formatDateHeading(dateKey,todayKey,yesterdayKey){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dateKey||''))return '날짜 미확인';
+    const [year,month,day]=dateKey.split('-').map(Number);
+    if(dateKey===todayKey)return '오늘 · '+month+'월 '+day+'일';
+    if(dateKey===yesterdayKey)return '어제 · '+month+'월 '+day+'일';
+    return String(year)===todayKey.slice(0,4)?month+'월 '+day+'일':year+'년 '+month+'월 '+day+'일';
+  }
+  function formatMinuteTime(value){
+    const date=new Date(value);
+    if(!Number.isFinite(date.getTime()))return '--:--';
+    return new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);
+  }
+  function formatExactTime(value){
+    const date=new Date(value);
+    if(!Number.isFinite(date.getTime()))return '';
+    const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'short'}).formatToParts(date);
+    const map=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+    return map.year+'. '+map.month+'. '+map.day+'. '+map.hour+':'+map.minute+':'+map.second+(map.timeZoneName?' '+map.timeZoneName:'');
+  }
+  function formatHeadlineTime(value){
+    const date=new Date(value);
+    if(!Number.isFinite(date.getTime()))return '';
+    const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);
+    const map=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+    return map.month+'/'+map.day+' '+map.hour+':'+map.minute;
+  }
+  function verifiedLatestId(){
+    if(!publicBaseline||!Number.isSafeInteger(publicBaseline.revision)||publicBaseline.revision<=0)return null;
+    const match=versionRecords.find(row=>Number.isSafeInteger(Number(row.revision))&&Number(row.revision)===publicBaseline.revision);
+    return match?match.id:null;
+  }
+  function isVerifiedLatest(version){
+    const latestId=verifiedLatestId();
+    return latestId!==null&&version?.id===latestId;
+  }
+  function versionDisplayTitle(version){
+    const raw=String(version?.note||'').trim();
+    const ai=isAiVersionRecord(version);
+    if(!raw)return (ai?'AI · ':'')+'버전 #'+version.id;
+    return ai&&!/^AI\s*·/.test(raw)?'AI · '+raw:raw;
+  }
   function invalidateVersionRequest(){const request=versionRequest;versionRequest=null;request?.controller.abort();}
   function beginVersionRequest(){invalidateVersionRequest();return versionRequest={controller:new AbortController()};}
-  function isCurrentVersionRequest(request){return versionRequest===request&&Boolean(sessionService.current())&&!sessionService.isSigningOut()&&!$('#versionDialog').hidden;}
-  function setVersionLoadStatus(message=''){const status=$('#versionLoadStatus');status.textContent=message;status.hidden=!message;}
-  function closeVersions(){invalidateVersionRequest();$('#versionDialog').hidden=true;$('#versionCompareDialog').hidden=true;selectedVersion=null;setVersionLoadStatus();resetInactivityTimer();}
+  function isCurrentVersionRequest(request,{requireListOpen=true}={}){
+    return versionRequest===request&&Boolean(sessionService.current())&&!sessionService.isSigningOut()&&(!requireListOpen||!$('#versionDialog').hidden);
+  }
+  function setVersionLoadStatus(message=''){const status=$('#versionLoadStatus');if(!status)return;status.textContent=message;status.hidden=!message;}
+  function updateBaselineNote(){
+    const note=$('#versionBaselineNote');if(!note)return;
+    const latestId=verifiedLatestId();
+    if(latestId!==null){note.textContent='최신 공개본 #'+latestId+' 기준';note.hidden=false;}
+    else if(publicBaseline?.updatedAt){note.textContent='최신 공개본 · '+formatExactTime(publicBaseline.updatedAt)+' 기준';note.hidden=false;}
+    else{note.textContent='';note.hidden=true;}
+  }
+  function closeVersions(){
+    invalidateVersionRequest();
+    $('#versionDialog').hidden=true;
+    $('#versionCompareDialog').hidden=true;
+    selectedVersion=null;
+    rowError=null;
+    listError='';
+    setVersionLoadStatus();
+    resetInactivityTimer();
+  }
   async function readVersionRequest(task,request){
     const signal=request.controller.signal;
     let rejectAbort;
     const aborted=new Promise((_,reject)=>{rejectAbort=()=>reject(signal.reason||new Error('버전 불러오기를 취소했습니다.'));signal.addEventListener('abort',rejectAbort,{once:true});if(signal.aborted)rejectAbort();});
     const timeout=setTimeout(()=>request.controller.abort(new Error('불러오기 시간이 초과되었습니다. 다시 시도해 주세요.')),runtimeOptions.versionReadMs);
-    try{const result=await Promise.race([task(signal),aborted]);if(result.error)throw result.error;return result.data;}
+    try{const result=await Promise.race([task(signal),aborted]);if(result?.error)throw result.error;return result?.data!==undefined?result.data:result;}
     finally{clearTimeout(timeout);signal.removeEventListener('abort',rejectAbort);}
   }
-  function showVersionLoadError(error,request){if(!isCurrentVersionRequest(request))return;console.error(error);setVersionLoadStatus(request.controller.signal.aborted?request.controller.signal.reason.message:'버전을 불러오지 못했습니다. 다시 시도해 주세요.');}
-  async function loadVersionContent(version,request){
+  function errorMessageFor(error,request){
+    return request?.controller.signal.aborted?(request.controller.signal.reason?.message||'불러오기 시간이 초과되었습니다. 다시 시도해 주세요.'):'버전을 불러오지 못했습니다. 다시 시도해 주세요.';
+  }
+  function showVersionLoadError(error,request,{version=null,action=''}={}){
+    if(!isCurrentVersionRequest(request,{requireListOpen:false}))return;
+    console.error(error);
+    const message=errorMessageFor(error,request);
+    if(version&&!$('#versionDialog').hidden){
+      rowError={versionId:version.id,action,message};
+      setVersionLoadStatus(message);
+      renderVersionList({preserveScroll:true});
+    }else{
+      setVersionLoadStatus(message);
+    }
+  }
+  async function loadVersionContent(version,request,{requireListOpen=true}={}){
     if(versionContentCache.has(version.id))return clone(versionContentCache.get(version.id));
     const data=await readVersionRequest(signal=>tripRepository.readVersionContent(version.id,signal),request);
-    if(!isCurrentVersionRequest(request))return null;
+    if(!isCurrentVersionRequest(request,{requireListOpen}))return null;
     if(!data?.content)throw new Error('버전 본문이 없습니다.');
-    const state=normalizeState(migratePublishedState(data.content));versionContentCache.set(version.id,state);while(versionContentCache.size>5)versionContentCache.delete(versionContentCache.keys().next().value);return clone(state);
+    const state=normalizeState(migratePublishedState(data.content));
+    versionContentCache.set(version.id,state);
+    while(versionContentCache.size>5)versionContentCache.delete(versionContentCache.keys().next().value);
+    return clone(state);
   }
-  async function previewVersion(version){
+  async function fetchVerifiedPublicSnapshot(request,{requireListOpen=true}={}){
+    const row=await readVersionRequest(signal=>tripRepository.fetchPublishedState(signal),request);
+    if(!isCurrentVersionRequest(request,{requireListOpen}))return null;
+    if(row?.content?.html){
+      const state=normalizeState(migratePublishedState(row.content));
+      const revision=Math.max(0,Number(row.revision)||0);
+      const updatedAt=String(row.updated_at||'');
+      publicBaseline={revision,updatedAt,state};
+      updateBaselineNote();
+      return publicBaseline;
+    }
+    const fallback=documentSession.snapshot().lastSavedState;
+    if(row&&Number(row.revision||0)===0&&fallback?.html){
+      publicBaseline={revision:0,updatedAt:String(row.updated_at||documentSession.snapshot().publishedUpdatedAt||''),state:normalizeState(fallback)};
+      updateBaselineNote();
+      return publicBaseline;
+    }
+    throw new Error('최신 공개본을 확인하지 못했습니다.');
+  }
+  function renderFilters(){
+    const box=$('#versionFilters');if(!box)return;
+    box.innerHTML=VERSION_FILTERS.map(([key,label])=>'<button type="button" class="version-filter-btn" data-version-filter="'+key+'" aria-pressed="'+String(activeFilter===key)+'">'+label+'</button>').join('');
+    box.querySelectorAll('[data-version-filter]').forEach(button=>{
+      button.onclick=()=>{
+        activeFilter=button.dataset.versionFilter;
+        renderFilters();
+        renderVersionList();
+        box.querySelector('[data-version-filter="'+activeFilter+'"]')?.focus({preventScroll:true});
+      };
+    });
+  }
+  function renderVersionList({preserveScroll=false,focusSelector=null}={}){
+    const list=$('#versionList');if(!list)return;
+    const prevScroll=preserveScroll?list.scrollTop:0;
+    updateBaselineNote();
+    if(listError){
+      list.innerHTML='<div class="version-error-box" role="alert"><p>'+escapeHtml(listError)+'</p><button type="button" class="action-muted" id="retryVersionListBtn">목록 다시 시도</button></div>';
+      const retry=$('#retryVersionListBtn');
+      if(retry)retry.onclick=()=>void openVersions({preserveFilter:true});
+      return;
+    }
+    if(!versionRecords.length){
+      list.innerHTML='<div class="version-empty">아직 저장된 버전이 없습니다.</div>';
+      return;
+    }
+    const filtered=versionRecords.filter(version=>matchesVersionFilter(version,activeFilter));
+    if(!filtered.length){
+      list.innerHTML='<div class="version-empty">선택한 조건에 맞는 저장 기록이 없습니다.</div>';
+      return;
+    }
+    const todayKey=dateKeyInZone(new Date()),yesterdayKey=shiftDateKey(todayKey,-1);
+    const previewId=documentSession.snapshot().previewVersionId;
+    const latestId=verifiedLatestId();
+    const groups=new Map();
+    filtered.forEach(version=>{
+      const key=dateKeyInZone(version.created_at)||'unknown';
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(version);
+    });
+    list.innerHTML='';
+    groups.forEach((rows,dateKey)=>{
+      const heading=document.createElement('div');
+      heading.className='version-date-group';
+      heading.textContent=formatDateHeading(dateKey,todayKey,yesterdayKey);
+      list.appendChild(heading);
+      rows.forEach(version=>{
+        const latest=latestId!==null&&version.id===latestId;
+        const previewing=previewId!==null&&version.id===previewId;
+        const failed=rowError&&rowError.versionId===version.id;
+        const title=versionDisplayTitle(version);
+        const minuteTime=formatMinuteTime(version.created_at);
+        const exactTime=formatExactTime(version.created_at);
+        const summaryText=formatAreaSummary(version.summary);
+        const item=document.createElement('div');
+        item.className='version-item'+(latest?' is-latest':'')+(previewing?' is-previewing':'');
+        item.dataset.versionId=String(version.id);
+        const badges=(latest?'<span class="version-badge version-badge-latest">최신 공개본</span>':'')+(previewing?'<span class="version-badge version-badge-preview">미리보기 중</span>':'');
+        const detail='<details class="version-detail"><summary>상세</summary><small>'+escapeHtml(exactTime)+' · '+escapeHtml(formatBytes(version.content_size))+'</small></details>';
+        const actions=failed
+          ?'<div class="version-row-error" role="alert"><span>'+escapeHtml(rowError.message)+'</span><button type="button" class="action-muted" data-version-retry="'+version.id+'" aria-label="#'+version.id+' 다시 시도">다시 시도</button></div>'
+          :'<div class="version-row-actions">'
+            +(latest
+              ?'<button class="action-muted" type="button" data-version-action="preview:'+version.id+'" aria-label="#'+version.id+' 공개본 보기">공개본 보기</button>'
+              :'<button class="action-muted" type="button" data-version-action="preview:'+version.id+'" aria-label="#'+version.id+' 미리보기">미리보기</button><button class="action-primary" type="button" data-version-action="compare:'+version.id+'" aria-label="#'+version.id+' 비교">비교</button>')
+            +detail+'</div>';
+        item.innerHTML='<div class="version-row-head"><div class="version-row-title"><strong>'+escapeHtml(title)+'</strong>'+badges+'</div><small class="version-row-meta">#'+version.id+' · '+escapeHtml(minuteTime)+' · '+escapeHtml(summaryText)+'</small></div>'+actions;
+        const previewBtn=item.querySelector('[data-version-action="preview:'+version.id+'"]');
+        if(previewBtn)previewBtn.onclick=()=>void previewVersion(version);
+        const compareBtn=item.querySelector('[data-version-action="compare:'+version.id+'"]');
+        if(compareBtn)compareBtn.onclick=()=>void compareVersion(version);
+        const retryBtn=item.querySelector('[data-version-retry="'+version.id+'"]');
+        if(retryBtn)retryBtn.onclick=()=>{
+          const retryAction=rowError?.action||'compare';
+          rowError=null;
+          if(retryAction==='preview')void previewVersion(version);
+          else void compareVersion(version);
+        };
+        list.appendChild(item);
+      });
+    });
+    if(preserveScroll)list.scrollTop=prevScroll;
+    if(focusSelector)list.querySelector(focusSelector)?.focus({preventScroll:true});
+  }
+  function updatePreviewBanner(version){
+    const label=$('#previewLabel'),compareBtn=$('#previewCompareBtn');
+    if(!version){
+      activePreviewVersion=null;
+      if(compareBtn)compareBtn.hidden=true;
+      return;
+    }
+    activePreviewVersion=version;
+    const latest=isVerifiedLatest(version);
+    if(label)label.textContent='#'+version.id+(latest?' 공개본':' 미리보기')+' · 읽기 전용';
+    if(compareBtn){
+      compareBtn.hidden=latest;
+      compareBtn.setAttribute('aria-label','#'+version.id+' 최신 공개본과 비교');
+    }
+  }
+  async function previewVersion(version,{fromCompare=false}={}){
     if(isSaveInFlight()||isOperationBusy()||isChecklistSaving()||pendingCheckCount())return;
-    const request=beginVersionRequest();setVersionLoadStatus('버전 #'+version.id+' 불러오는 중');
+    const requireListOpen=!fromCompare&&!$('#versionDialog').hidden;
+    const request=beginVersionRequest();
+    rowError=null;
+    setVersionLoadStatus('버전 #'+version.id+' 불러오는 중');
     try{
-      const state=await loadVersionContent(version,request);
-      if(!isCurrentVersionRequest(request)||isSaveInFlight()||isOperationBusy()||isChecklistSaving()||pendingCheckCount())return;
+      const state=await loadVersionContent(version,request,{requireListOpen});
+      if(!isCurrentVersionRequest(request,{requireListOpen})||isSaveInFlight()||isOperationBusy()||isChecklistSaving()||pendingCheckCount())return;
       documentSession.cancelHistory();recordHistory();await flushDraftPersistence();
-      if(!isCurrentVersionRequest(request)||isSaveInFlight()||isOperationBusy()||isChecklistSaving()||pendingCheckCount())return;
+      if(!isCurrentVersionRequest(request,{requireListOpen})||isSaveInFlight()||isOperationBusy()||isChecklistSaving()||pendingCheckCount())return;
       // Keep the original working copy even when switching between previews.
-      enterHistoricalPreview(state);
-      $('#previewLabel').textContent='버전 #'+version.id+' · '+new Date(version.created_at).toLocaleString('ko-KR')+' 미리보기';
-      closeVersions();setStatus('과거 저장본 미리보기 · 편집하려면 미리보기를 닫아 주세요.');
-    }catch(error){showVersionLoadError(error,request);}
+      enterHistoricalPreview(state,version.id);
+      updatePreviewBanner(version);
+      closeVersions();
+      setStatus(isVerifiedLatest(version)?'최신 공개본 미리보기 · 편집하려면 종료를 눌러 주세요.':'과거 저장본 미리보기 · 편집하려면 종료를 눌러 주세요.');
+    }catch(error){showVersionLoadError(error,request,{version,action:'preview'});}
   }
-  async function compareVersion(version){
-    const request=beginVersionRequest();selectedVersion=null;setVersionLoadStatus('버전 #'+version.id+' 불러오는 중');
-    try{const state=await loadVersionContent(version,request);if(!isCurrentVersionRequest(request))return;const groups=buildDiff(captureState(),state);selectedVersion={...version,state};$('#versionCompareTitle').textContent='버전 #'+version.id+' 차이';renderDiff($('#versionCompareSummary'),$('#versionCompareDiff'),groups,(version.note?version.note+' · ':'')+new Date(version.created_at).toLocaleString('ko-KR')+' 저장본과 현재 화면 비교');setVersionLoadStatus();showDialog($('#versionCompareDialog'));}
-    catch(error){showVersionLoadError(error,request);}
+  function renderCompareDialog(){
+    if(!selectedVersion)return;
+    const {version,groups,total,comparedLatestId,comparedUpdatedAt,stale}=selectedVersion;
+    const hasDraft=isDirty()||draftWorkflow.isRecoveryDeferred();
+    $('#versionCompareTitle').textContent='복원 전 비교';
+    const baseLabel=comparedLatestId!==null?'최신 공개본 #'+comparedLatestId:comparedUpdatedAt?'최신 공개본 ('+formatHeadlineTime(comparedUpdatedAt)+')':'최신 공개본';
+    const headline=$('#versionCompareHeadline');
+    if(headline)headline.textContent=baseLabel+' → #'+version.id;
+    const summaryText=(version.note?version.note+' · ':'')+'총 '+total+'건 변경';
+    renderDiff($('#versionCompareSummary'),$('#versionCompareDiff'),groups,summaryText);
+    if(!total)$('#versionCompareDiff').innerHTML='<div class="diff-empty version-equal">최신 공개본과 같습니다. 복원이 필요 없습니다.</div>';
+    const staleBox=$('#versionCompareStale');
+    if(staleBox)staleBox.hidden=!stale;
+    const draftBox=$('#versionCompareDraftWarning');
+    if(draftBox){
+      draftBox.hidden=!hasDraft;
+      draftBox.textContent=draftWorkflow.isRecoveryDeferred()
+        ?'이 브라우저에 보관 중인 초안이 있습니다. 복원 전 초안을 복구하거나 삭제해야 합니다. 공개본과의 차이에는 포함되지 않습니다.'
+        :'복원하면 저장하지 않은 초안이 사라집니다. 공개본과의 차이에는 포함되지 않습니다.';
+    }
+    const previewBtn=$('#versionComparePreview');
+    if(previewBtn){
+      previewBtn.setAttribute('aria-label','#'+version.id+' 미리보기');
+      previewBtn.hidden=false;
+    }
+    const restoreBtn=$('#versionCompareRestore');
+    if(restoreBtn){
+      restoreBtn.disabled=!total||stale;
+      restoreBtn.setAttribute('aria-label','#'+version.id+' 이 버전 복원');
+    }
+  }
+  async function compareVersion(version,{fromPreview=false,fromCompare=false,staleNotice=false}={}){
+    const requireListOpen=!fromPreview&&!fromCompare&&!$('#versionDialog').hidden;
+    if(requireListOpen){
+      savedScrollTop=$('#versionList')?.scrollTop||0;
+      returnFocusSelector='[data-version-action="compare:'+version.id+'"]';
+    }
+    const request=beginVersionRequest();
+    rowError=null;
+    if(!fromCompare)selectedVersion=null;
+    setVersionLoadStatus('버전 #'+version.id+' 비교 준비 중');
+    try{
+      const [publicSnap,state]=await Promise.all([
+        fetchVerifiedPublicSnapshot(request,{requireListOpen}),
+        loadVersionContent(version,request,{requireListOpen})
+      ]);
+      if(!publicSnap||!state||!isCurrentVersionRequest(request,{requireListOpen}))return;
+      const groups=buildDiff(publicSnap.state,state);
+      const total=groups.reduce((sum,group)=>sum+group.items.length,0);
+      selectedVersion={
+        version,state,groups,total,
+        publicState:publicSnap.state,
+        comparedRevision:publicSnap.revision,
+        comparedUpdatedAt:publicSnap.updatedAt,
+        comparedLatestId:verifiedLatestId(),
+        stale:false
+      };
+      renderCompareDialog();
+      setVersionLoadStatus();
+      showDialog($('#versionCompareDialog'));
+      if(staleNotice)setStatus('다른 사람이 새 버전을 저장해 최신 공개본과 다시 비교했습니다.');
+    }catch(error){
+      showVersionLoadError(error,request,{version,action:'compare'});
+      if(fromPreview||fromCompare){
+        setStatus(errorMessageFor(error,request));
+      }
+    }
   }
   async function restoreSelectedVersion(){
-    if(!selectedVersion)return;
-    if(draftWorkflow.isRecoveryDeferred()){if(documentSession.snapshot().previewReturnState)closePreview();await recoverOnlineDraft();if(draftWorkflow.isRecoveryDeferred())return;}
-    const hasDraft=isDirty(),choice=await showChoice({title:'버전 #'+selectedVersion.id+'을 복원할까요?',message:hasDraft?'현재 저장하지 않은 초안은 복원본으로 대체됩니다. 복원본은 새 버전으로 저장되어 공개됩니다.':'복원본은 새 버전으로 저장되어 공개됩니다.',choices:[{label:'취소',value:'cancel'},{label:'복원',value:'restore',className:'action-primary'}]});
-    if(choice!=='restore')return;
-    const restored=clone(selectedVersion.state),id=selectedVersion.id;
-    if(body.classList.contains('previewing'))closePreview();
-    if(await persistState(restored,{note:'버전 #'+id+' 복원'})){initializeHistory();$('#versionCompareDialog').hidden=true;$('#versionDialog').hidden=true;selectedVersion=null;setStatus('버전 #'+id+'을 새 저장본으로 복원했습니다.');}
-  }
-  async function openVersions(){
-    if(OFFLINE_MODE||!sessionService.current()||sessionService.isSigningOut())return;
-    const request=beginVersionRequest(),list=$('#versionList');selectedVersion=null;$('#versionCompareDialog').hidden=true;setVersionLoadStatus();list.innerHTML='<div class="version-empty">저장 목록을 불러오는 중입니다.</div>';showDialog($('#versionDialog'));
+    if(!selectedVersion||selectedVersion.stale||!selectedVersion.total)return;
+    const target=selectedVersion.version;
+    if(draftWorkflow.isRecoveryDeferred()){
+      await recoverOnlineDraft();
+      if(draftWorkflow.isRecoveryDeferred())return;
+      await compareVersion(target,{fromCompare:true});
+      return;
+    }
+    const currentSelection=selectedVersion;
+    const hasDraft=isDirty();
+    const id=currentSelection.version.id;
+    const noteLine=currentSelection.version.note?currentSelection.version.note+'\n':'';
+    const message=noteLine+'여행 전체에 적용됩니다. 기존 공개본은 저장 기록에 남습니다.'+(hasDraft?'\n\n현재 저장하지 않은 초안은 복원본으로 대체됩니다. 보관하려면 취소하고 먼저 저장하세요.':'');
+    const choice=await showChoice({
+      title:'버전 #'+id+'을 새 버전으로 공개할까요?',
+      message,
+      choices:[{label:'취소',value:'cancel'},{label:'복원하고 공개',value:'restore',className:'action-danger'}]
+    });
+    if(choice!=='restore'||selectedVersion!==currentSelection)return;
+    const request=beginVersionRequest();
+    let latest;
     try{
-      const data=await readVersionRequest(signal=>tripRepository.readVersionMetadata(signal),request);
+      latest=await readVersionRequest(signal=>tripRepository.fetchPublishedState(signal),request);
+    }catch(error){
+      console.error(error);
+      setStatus('최신 공개본을 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');
+      return;
+    }
+    if(versionRequest!==request||selectedVersion!==currentSelection||!sessionService.current()||sessionService.isSigningOut())return;
+    const latestRevision=Math.max(0,Number(latest?.revision)||0);
+    if(latestRevision!==currentSelection.comparedRevision){
+      selectedVersion.stale=true;
+      renderCompareDialog();
+      await compareVersion(currentSelection.version,{fromCompare:true,staleNotice:true});
+      return;
+    }
+    const summary=summarizeDiffAreas?summarizeDiffAreas(currentSelection.groups,'restore'):null;
+    const result=await publishRestore(clone(currentSelection.state),{
+      expectedRevision:currentSelection.comparedRevision,
+      note:'버전 #'+id+' 복원',
+      summary
+    });
+    if(result?.status==='conflict'){
+      await compareVersion(currentSelection.version,{fromCompare:true,staleNotice:true});
+      return;
+    }
+    if(result?.status==='saved'){
+      $('#versionCompareDialog').hidden=true;
+      $('#versionDialog').hidden=true;
+      selectedVersion=null;
+      activePreviewVersion=null;
+      setStatus('버전 #'+id+'을 새 저장본으로 복원했습니다.');
+    }
+  }
+  async function openVersions({preserveFilter=false}={}){
+    if(OFFLINE_MODE||!sessionService.current()||sessionService.isSigningOut())return;
+    const request=beginVersionRequest(),list=$('#versionList');
+    selectedVersion=null;
+    rowError=null;
+    listError='';
+    if(!preserveFilter)activeFilter='all';
+    $('#versionCompareDialog').hidden=true;
+    setVersionLoadStatus();
+    renderFilters();
+    list.innerHTML='<div class="version-empty">저장 목록을 불러오는 중입니다.</div>';
+    showDialog($('#versionDialog'));
+    try{
+      const [metaResult,pubResult]=await Promise.allSettled([
+        readVersionRequest(signal=>tripRepository.readVersionMetadata(signal),request),
+        readVersionRequest(signal=>tripRepository.fetchPublishedState(signal),request)
+      ]);
       if(!isCurrentVersionRequest(request))return;
-      list.innerHTML=data.length?'':'<div class="version-empty">아직 저장된 버전이 없습니다.</div>';
-      data.forEach(version=>{const item=document.createElement('div');item.className='version-item';item.innerHTML='<div><strong>'+escapeHtml(version.note||'버전 #'+version.id)+'</strong><small>#'+version.id+' · '+escapeHtml(new Date(version.created_at).toLocaleString('ko-KR'))+' · '+escapeHtml(formatBytes(version.content_size))+'</small></div><button class="action-muted" type="button">미리보기</button><button class="action-primary" type="button">비교·복원</button>';const buttons=item.querySelectorAll('button');buttons[0].onclick=()=>previewVersion(version);buttons[1].onclick=()=>compareVersion(version);list.appendChild(item);});
-    }catch(error){if(!isCurrentVersionRequest(request))return;list.innerHTML='<div class="version-empty">닫고 다시 열어 주세요.</div>';showVersionLoadError(error,request);}
+      if(metaResult.status==='rejected')throw metaResult.reason;
+      versionRecords=Array.isArray(metaResult.value)?metaResult.value:[];
+      if(pubResult.status==='fulfilled'&&pubResult.value){
+        const row=pubResult.value;
+        if(row.content?.html){
+          publicBaseline={revision:Math.max(0,Number(row.revision)||0),updatedAt:String(row.updated_at||''),state:normalizeState(migratePublishedState(row.content))};
+        }else{
+          publicBaseline=null;
+        }
+      }else{
+        publicBaseline=null;
+      }
+      renderVersionList();
+    }catch(error){
+      if(!isCurrentVersionRequest(request))return;
+      listError=errorMessageFor(error,request);
+      setVersionLoadStatus(listError);
+      renderVersionList();
+    }
+  }
+  function onPreviewChange(versionId){
+    if(versionId===null)updatePreviewBanner(null);
+    if(!$('#versionDialog').hidden)renderVersionList({preserveScroll:true});
+  }
+  function onRemoteRevision(revision){
+    if(selectedVersion&&!$('#versionCompareDialog').hidden&&Number(revision)>Number(selectedVersion.comparedRevision)){
+      selectedVersion.stale=true;
+      renderCompareDialog();
+    }
+  }
+  function resetVersionSelection(){selectedVersion=null;rowError=null;}
+  function returnToVersionList(){
+    invalidateVersionRequest();
+    $('#versionCompareDialog').hidden=true;
+    selectedVersion=null;
+    if(!$('#versionDialog').hidden){
+      renderVersionList({preserveScroll:false,focusSelector:returnFocusSelector});
+      const list=$('#versionList');
+      if(list)list.scrollTop=savedScrollTop;
+    }else if(!OFFLINE_MODE&&sessionService.current()&&!sessionService.isSigningOut()){
+      void openVersions({preserveFilter:true});
+    }
+  }
+  function bindVersionsControls(){
+    $('#versionsBtn').onclick=()=>requireEditor('versions');
+    $('#closePreviewBtn').onclick=closePreview;
+    if($('#previewCompareBtn'))$('#previewCompareBtn').onclick=()=>{
+      if(!activePreviewVersion)return;
+      const version=activePreviewVersion;
+      void requireEditor('versions-compare',()=>compareVersion(version,{fromPreview:true}));
+    };
+    $('#closeVersionsBtn').onclick=closeVersions;
+    $('#versionCompareClose').onclick=returnToVersionList;
+    if($('#versionComparePreview'))$('#versionComparePreview').onclick=()=>{
+      if(selectedVersion)void previewVersion(selectedVersion.version,{fromCompare:true});
+    };
+    if($('#versionCompareRefresh'))$('#versionCompareRefresh').onclick=()=>{
+      if(selectedVersion)void compareVersion(selectedVersion.version,{fromCompare:true});
+    };
+    $('#versionCompareRestore').onclick=restoreSelectedVersion;
   }
 
-
-function resetVersionSelection(){selectedVersion=null;}
-
-
-function bindVersionsControls(){
-$('#versionsBtn').onclick=()=>requireEditor('versions');
-$('#closePreviewBtn').onclick=closePreview;
-$('#closeVersionsBtn').onclick=closeVersions;
-$('#versionCompareClose').onclick=()=>{invalidateVersionRequest();$('#versionCompareDialog').hidden=true;selectedVersion=null;};
-$('#versionCompareRestore').onclick=restoreSelectedVersion;
-}
-
-
-
-return Object.freeze({formatBytes,invalidateVersionRequest,beginVersionRequest,isCurrentVersionRequest,setVersionLoadStatus,closeVersions,readVersionRequest,showVersionLoadError,loadVersionContent,previewVersion,compareVersion,restoreSelectedVersion,openVersions,resetVersionSelection,bindVersionsControls});
+return Object.freeze({formatBytes,invalidateVersionRequest,beginVersionRequest,isCurrentVersionRequest,setVersionLoadStatus,closeVersions,readVersionRequest,showVersionLoadError,loadVersionContent,previewVersion,compareVersion,restoreSelectedVersion,openVersions,onPreviewChange,onRemoteRevision,resetVersionSelection,bindVersionsControls});
 }
 function createNavigationController({$,$$,body,iconSvg,isOperationBusy,isTimetableActive,syncScheduleView}) {
 let lastScheduleDay = 'd1';
 let tabScrollReleaseTimer = null;
 let tabScrollReleaseHandler = null;
+let stickyObserver = null;
+let stickyFrame = 0;
   function prefersReducedMotion(){return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
+  function measureVisibleHeight(element){
+    if(!element||element.hidden)return 0;
+    const style=getComputedStyle(element);
+    if(style.display==='none'||style.visibility==='hidden')return 0;
+    return Math.ceil(element.getBoundingClientRect().height);
+  }
+  function syncStickyOffsets(){
+    const tabs=$('.tabs'),bar=$('.editor-bar'),preview=$('#previewBanner');
+    const tabsHeight=measureVisibleHeight(tabs);
+    const barHeight=bar&&getComputedStyle(bar).position==='sticky'?measureVisibleHeight(bar):0;
+    const previewHeight=body.classList.contains('previewing')?measureVisibleHeight(preview):0;
+    const total=tabsHeight+barHeight+previewHeight;
+    const root=document.documentElement.style;
+    root.setProperty('--tabs-height',tabsHeight+'px');
+    root.setProperty('--editor-bar-height',barHeight+'px');
+    root.setProperty('--preview-banner-height',previewHeight+'px');
+    root.setProperty('--sticky-top-offset',total+'px');
+    return total;
+  }
+  function scheduleStickySync(){
+    cancelAnimationFrame(stickyFrame);
+    stickyFrame=requestAnimationFrame(()=>syncStickyOffsets());
+  }
+  function observeStickyBars(){
+    syncStickyOffsets();
+    if(typeof ResizeObserver==='function'&&!stickyObserver){
+      stickyObserver=new ResizeObserver(()=>scheduleStickySync());
+      [$('.tabs'),$('.editor-bar'),$('#previewBanner')].forEach(el=>{if(el)stickyObserver.observe(el);});
+    }
+    window.addEventListener('resize',scheduleStickySync);
+  }
+  function disposeNavigation(){
+    cancelTabScrollRelease();
+    cancelAnimationFrame(stickyFrame);
+    stickyObserver?.disconnect();stickyObserver=null;
+    window.removeEventListener('resize',scheduleStickySync);
+  }
   function tabAnchorTop(tabs){const header=$('header'),headerBottom=header?header.getBoundingClientRect().bottom+window.scrollY:0,marginTop=Number.parseFloat(getComputedStyle(tabs).marginTop)||0;return Math.max(0,Math.round(headerBottom+marginTop));}
   function tabsArePinned(tabs){const stickyTop=Number.parseFloat(getComputedStyle(tabs).top)||0;return tabs.getBoundingClientRect().top<=stickyTop+1;}
   function cancelTabScrollRelease(){clearTimeout(tabScrollReleaseTimer);tabScrollReleaseTimer=null;if(tabScrollReleaseHandler){window.removeEventListener('scrollend',tabScrollReleaseHandler);tabScrollReleaseHandler=null;}}
@@ -4998,7 +5754,7 @@ function updateEditButton(){const button=$('#editBtn'),money=$('.day-radio:check
 
 function syncSelectedPanel(){const id=$('.day-radio:checked')?.id||'prep',selector=id==='prep'?'.prepday':id==='money'?'.moneyday':/^d\d+$/.test(id)?'.day'+id.slice(1):'.prepday';$$('main .panel.day').forEach(panel=>{const active=panel.matches(selector),panelId=panel.classList.contains('prepday')?'prep':panel.classList.contains('moneyday')?'money':'d'+(Array.from(panel.classList).find(name=>/^day\d+$/.test(name))||'day1').slice(3);panel.id='panel-'+panelId;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','tab-'+panelId);panel.setAttribute('aria-hidden',String(!active));panel.classList.toggle('is-active',active);});$$('.tabs label[for]').forEach(label=>{const active=label.htmlFor===id;label.id='tab-'+label.htmlFor;label.setAttribute('role','tab');label.setAttribute('aria-controls','panel-'+label.htmlFor);label.setAttribute('aria-selected',String(active));label.tabIndex=active?0:-1;label.classList.toggle('is-active',active);});}
 
-function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;body.dataset.activeSection=/^d\d+$/.test(id)?'schedule':(id||'prep');syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();}
+function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;body.dataset.activeSection=/^d\d+$/.test(id)?'schedule':(id||'prep');syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();syncStickyOffsets();}
 function closeToolsMenu({restoreFocus=false}={}){
   const menu=$('#toolsMenu'),toggle=$('#toolsToggle');
   if(!menu||menu.hidden)return;
@@ -5030,7 +5786,10 @@ $('.bottom-nav').addEventListener('click',event=>{
     const id=button.dataset.section==='schedule'?lastScheduleDay:button.dataset.section,radio=document.getElementById(id);
     if(!radio||radio.checked)return;
     cancelTabScrollRelease();releaseMainHeight();radio.checked=true;updateContextControls();revealSelectedTab('auto');
-    const content=$('#scheduleViewSwitch').hidden?$('main'):$('#scheduleViewSwitch');content.scrollIntoView({block:'start',behavior:'instant'});
+    const stickyOffset=syncStickyOffsets();
+    const content=$('#scheduleViewSwitch').hidden?$('main'):$('#scheduleViewSwitch');
+    const target=Math.max(0,Math.round(content.getBoundingClientRect().top+window.scrollY-stickyOffset-8));
+    window.scrollTo({top:target,behavior:'instant'});
   });
 $('.tabs').addEventListener('click',event=>{
     const tab=event.target.closest('label[for]'),radio=tab?document.getElementById(tab.htmlFor):null;
@@ -5044,10 +5803,10 @@ $('.tabs').addEventListener('wheel',event=>{const tabs=event.currentTarget;if(ta
 }
 
 function rememberScheduleDay(id){lastScheduleDay=id;}
-return Object.freeze({rememberScheduleDay,prefersReducedMotion,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls});
+return Object.freeze({rememberScheduleDay,prefersReducedMotion,syncStickyOffsets,scheduleStickySync,observeStickyBars,disposeNavigation,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls});
 }
 
-function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
+function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
 const CHECKLIST_SOON_DAYS = 7;
 const pendingChecks = new Map();
 const checkFeedback = new Map();
@@ -5055,6 +5814,7 @@ let checklistQueue = Promise.resolve();
 let checklistSaving = false;
 let checklistAuthPending = false;
 let checklistSortByDue = false;
+let checklistFilter = 'all';
 let checklistEditorBase = [];
 let checklistEditorItems = [];
 const newChecklistItemIds = new Set();
@@ -5127,7 +5887,7 @@ let dropPosition = 'before';
   function patchChecklist(state,items) {
     const next=clone(state),template=document.createElement('template');template.innerHTML=next.html;
     const list=template.content.querySelector('.prepday .checklist');
-    list.querySelectorAll('label,.check-feedback,.checklist-summary-bar,.prep-progress,.check-group-label').forEach(el=>el.remove());
+    list.querySelectorAll('label,.check-feedback,.checklist-summary-bar,.checklist-filter-empty,.prep-progress,.check-group-label').forEach(el=>el.remove());
     items.forEach(item=>{const label=document.createElement('label');label.dataset.checkId=item.id;if(item.important)label.dataset.checkImportant='true';const due=parseDue(item.due);if(due)label.dataset.checkDue=due;const input=document.createElement('input');input.type='checkbox';const span=document.createElement('span');span.contentEditable='false';span.textContent=item.text;label.append(input,span);list.append(label);});
     next.html=template.innerHTML;next.checks=items.map(item=>Boolean(item.checked));return next;
   }
@@ -5152,7 +5912,7 @@ let dropPosition = 'before';
     progress.innerHTML='<div class="prep-progress-head"><strong>'+done+' / '+total+' 완료 ('+pct+'%)</strong><span>'+(left?'남은 항목 '+left+'개':'모든 준비 완료')+'</span></div><div class="prep-progress-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
     const heading=list.querySelector(':scope > h3');
     if(heading)heading.after(progress);else list.prepend(progress);
-    if(checklistSortByDue)return;
+    if(checklistSortByDue||checklistFilter!=='all')return;
     const lastChecked=states.lastIndexOf(true),firstUnchecked=states.indexOf(false);
     if(done>0&&left>0&&lastChecked<firstUnchecked){
       const doneGroup=document.createElement('div');doneGroup.className='check-group-label is-done';doneGroup.textContent='완료됨 ('+done+')';labels[0].before(doneGroup);
@@ -5176,9 +5936,17 @@ let dropPosition = 'before';
       return {label,index,due,checked,meta:classifyChecklistDue(due,checked,todayKey)};
     });
     const counts={overdue:0,soon:0,ok:0,tbd:0,done:0};
+    let visibleCount=0;
     entries.forEach(({label,meta})=>{
       counts[meta.status]++;
       label.dataset.dueStatus=meta.status;
+      const visible=checklistFilter==='all'||meta.status===checklistFilter;
+      if(visible){label.removeAttribute('data-filter-hidden');visibleCount++;}
+      else label.dataset.filterHidden='true';
+      const feedback=label.nextElementSibling;
+      if(feedback?.classList.contains('check-feedback')){
+        if(visible||feedback.dataset.error==='true'||feedback.textContent)feedback.removeAttribute('data-filter-hidden');
+      }
       let dueEl=label.querySelector(':scope > .check-due');
       if(!dueEl){dueEl=document.createElement('div');dueEl.className='check-due';label.append(dueEl);}
       dueEl.innerHTML=(meta.primary?'<strong>'+escapeHtml(meta.primary)+'</strong>':'')+(meta.secondary?'<small>'+escapeHtml(meta.secondary)+'</small>':'');
@@ -5187,17 +5955,24 @@ let dropPosition = 'before';
     let bar=list.querySelector(':scope > .checklist-summary-bar');
     if(!bar){
       bar=document.createElement('div');bar.className='checklist-summary-bar';
-      bar.innerHTML='<div class="checklist-summary-counts" aria-label="마감 기한 요약"></div><button type="button" class="checklist-sort-btn" aria-pressed="false">마감 임박순</button>';
+      bar.innerHTML='<div class="checklist-summary-counts" role="group" aria-label="마감 기한 필터"></div><button type="button" class="checklist-sort-btn" aria-pressed="false">기한순 ⇅</button>';
       const progress=list.querySelector(':scope > .prep-progress'),heading=list.querySelector(':scope > h3');
       if(progress)progress.after(bar);else if(heading)heading.after(bar);else list.prepend(bar);
     }
     const countsEl=bar.querySelector('.checklist-summary-counts');
-    const summarySpecs=[['overdue','지남'],['soon','임박'],['ok','여유'],['tbd','미정'],['done','완료']];
-    countsEl.innerHTML=summarySpecs.map(([key,label])=>'<span class="check-summary-chip" data-summary-status="'+key+'" data-zero="'+String(counts[key]===0)+'">'+label+' '+counts[key]+'</span>').join('');
+    const summarySpecs=[['all','전체',labels.length],['overdue','지남',counts.overdue],['soon','임박',counts.soon],['ok','여유',counts.ok],['tbd','미정',counts.tbd],['done','완료',counts.done]];
+    countsEl.innerHTML=summarySpecs.map(([key,label,n])=>'<button type="button" class="check-summary-chip check-filter-btn" data-check-filter="'+key+'" data-summary-status="'+key+'" data-zero="'+String(n===0)+'" aria-pressed="'+String(checklistFilter===key)+'"><span>'+label+'</span><b>'+n+'</b></button>').join('');
     const sortBtn=bar.querySelector('.checklist-sort-btn');
     if(sortBtn){
       sortBtn.setAttribute('aria-pressed',String(checklistSortByDue));
       sortBtn.textContent=checklistSortByDue?'마감 임박순 ✓':'마감 임박순';
+    }
+    list.querySelectorAll(':scope > .checklist-filter-empty').forEach(el=>el.remove());
+    if(labels.length&&visibleCount===0){
+      const empty=document.createElement('p');
+      empty.className='checklist-filter-empty';
+      empty.textContent='해당하는 준비 항목이 없습니다.';
+      list.append(empty);
     }
     if(checklistSortByDue){
       list.dataset.checklistSorted='due';
@@ -5249,9 +6024,10 @@ let dropPosition = 'before';
         if(!OFFLINE_MODE&&fingerprint(saved)===fingerprint(remote)){
           transform(remote,'verified');saved=remote;result=row;
         }else if(!OFFLINE_MODE){
+          const summary=summarizeDiffAreas&&buildDiff?summarizeDiffAreas(buildDiff(remote,saved),'prep'):undefined;
           const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),runtimeOptions.saveMs);
           let response,failure;
-          try{response=await tripRepository.saveDocument(saved,Number(row.revision)||0,note,controller.signal);}
+          try{response=await tripRepository.saveDocument(saved,Number(row.revision)||0,note,controller.signal,summary);}
           catch(error){failure=error;}finally{clearTimeout(timeout);}
           if(response?.error&&isRevisionConflict(response.error)){if(attempt<2)continue;throw response.error;}
           const uncertain=controller.signal.aborted||failure||response?.status>=500||response?.status===408||response?.status===0||(!response?.data&&!response?.error);
@@ -5316,9 +6092,17 @@ let dropPosition = 'before';
       try{saved=await commitChecklistPatch(state=>patchCheck(state,id,value),'준비 체크 변경',state=>checklistItems(state).some(item=>item.id===id&&item.checked===value));checkFeedback.set(id,{message:OFFLINE_MODE?'이 브라우저에 저장됨':'저장됨'});}
       catch(error){checkFeedback.set(id,{error:true,value,message:error.uncertain||/항목이 삭제/.test(error.message||'')?error.message:'저장 실패'});}
       finally{
-        const before=pendingChecks.get(id)?.before,restoreFocus=document.activeElement===document.body;pendingChecks.delete(id);
-        const current=$$('.prepday .checklist label').find(label=>label.dataset.checkId===id)?.querySelector('input');if(current)current.checked=saved?value:before;
-        updateDirtyState();renderCheckFeedback();if(restoreFocus&&current&&$('.day-radio:checked')?.id==='prep'&&$('#authDialog').hidden)current.focus({preventScroll:true});resetInactivityTimer();
+        const before=pendingChecks.get(id)?.before,activeEl=document.activeElement,restoreFocus=activeEl===document.body||activeEl?.closest?.('label')?.dataset.checkId===id;pendingChecks.delete(id);
+        const currentLabel=$$('.prepday .checklist label').find(label=>label.dataset.checkId===id),current=currentLabel?.querySelector('input');if(current)current.checked=saved?value:before;
+        updateDirtyState();renderCheckFeedback();
+        if(restoreFocus&&$('.day-radio:checked')?.id==='prep'&&$('#authDialog').hidden){
+          if(current&&currentLabel.dataset.filterHidden!=='true')current.focus({preventScroll:true});
+          else{
+            const fallback=$('.prepday .checklist label:not([data-filter-hidden="true"]) input[type="checkbox"]')||$('.prepday .check-filter-btn[aria-pressed="true"]');
+            fallback?.focus({preventScroll:true});
+          }
+        }
+        resetInactivityTimer();
         if(saved&&!documentSession.snapshot().pendingDraft&&!OFFLINE_MODE&&!draftWorkflow.isRecoveryDeferred())await clearDraftRecord();
         if(saved){const feedback=checkFeedback.get(id);setTimeout(()=>{if(checkFeedback.get(id)===feedback){checkFeedback.delete(id);renderCheckFeedback();}},3500);}
       }
@@ -5465,11 +6249,25 @@ function isChecklistSaving(){return checklistSaving;}
 function isChecklistEditorSaving(){return checklistEditorSaving;}
 function checklistEditorSnapshot(){return clone(checklistEditorItems);}
 function isChecklistSortedByDue(){return checklistSortByDue;}
+function activeChecklistFilter(){return checklistFilter;}
 
 function bindChecklistControls(){
 document.addEventListener('change',async event=>{if(event.target.matches('.prepday .checklist input[type="checkbox"]')){await requestCheckToggle(event.target);return;}});
 document.addEventListener('click',event=>{if((pendingChecks.size||checklistSaving)&&event.target.closest('.editor-bar')){event.preventDefault();event.stopImmediatePropagation();}},true);
-document.addEventListener('click',event=>{const sortBtn=event.target.closest('.checklist-sort-btn');if(!sortBtn)return;checklistSortByDue=!checklistSortByDue;refreshChecklistDeadlines();resetInactivityTimer();});
+document.addEventListener('click',event=>{
+  const filterBtn=event.target.closest('[data-check-filter]');
+  if(filterBtn){
+    const next=filterBtn.dataset.checkFilter||'all';
+    checklistFilter=next;
+    refreshChecklistDeadlines();
+    $('.prepday [data-check-filter="'+next+'"]')?.focus({preventScroll:true});
+    resetInactivityTimer();
+    return;
+  }
+  const sortBtn=event.target.closest('.checklist-sort-btn');
+  if(!sortBtn)return;
+  checklistSortByDue=!checklistSortByDue;refreshChecklistDeadlines();resetInactivityTimer();
+});
 $('#checklistAdd').onclick=addChecklistItem;
 $('#checklistCancel').onclick=()=>{if(!checklistEditorSaving)closeChecklistEditor();};
 if($('#checklistClose'))$('#checklistClose').onclick=()=>{if(!checklistEditorSaving)closeChecklistEditor();};
@@ -5587,7 +6385,7 @@ window.addEventListener('resize',syncChecklistEditorHeights);
 document.addEventListener('click',event=>{const retry=event.target.closest('[data-retry-check]');if(!retry)return;const item=checkFeedback.get(retry.dataset.retryCheck);if(item)void authorizeCheck(retry.dataset.retryCheck,item.value);});
 }
 
-return Object.freeze({CHECKLIST_SOON_DAYS,classifyChecklistDue,summarizeChecklistItems,sortChecklistEntries,checklistItems,checklistShape,patchCheck,patchChecklist,syncChecklistControls,renderCheckFeedback,refreshChecklistDeadlines,commitChecklistPatch,authorizeCheck,requestCheckToggle,queueCheck,checklistEditorDirty,openChecklistEditor,closeChecklistEditor,renderChecklistEditor,addChecklistItem,saveChecklistEditor,decorateChecklist,pendingCheckCount,pendingCheckBefore,isChecklistSaving,isChecklistEditorSaving,checklistEditorSnapshot,isChecklistSortedByDue,bindChecklistControls});
+return Object.freeze({CHECKLIST_SOON_DAYS,classifyChecklistDue,summarizeChecklistItems,sortChecklistEntries,checklistItems,checklistShape,patchCheck,patchChecklist,syncChecklistControls,renderCheckFeedback,refreshChecklistDeadlines,commitChecklistPatch,authorizeCheck,requestCheckToggle,queueCheck,checklistEditorDirty,openChecklistEditor,closeChecklistEditor,renderChecklistEditor,addChecklistItem,saveChecklistEditor,decorateChecklist,pendingCheckCount,pendingCheckBefore,isChecklistSaving,isChecklistEditorSaving,checklistEditorSnapshot,isChecklistSortedByDue,activeChecklistFilter,bindChecklistControls});
 }
 const {parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,timetableWindow} = createTimetableCore();
 const cloneSnapshot=typeof structuredClone==='function'?structuredClone:clone;
@@ -5702,6 +6500,7 @@ SCHEMA_VERSION:SCHEMA_VERSION,
 TRIP_ID:TRIP_ID,
 applyStatePreservingInputs:(...args)=>applyStatePreservingInputs(...args),
 body:body,
+buildDiff:(...args)=>buildDiff(...args),
 captureState:(...args)=>captureState(...args),
 checkLabelText:(...args)=>checkLabelText(...args),
 clearDraftRecord:(...args)=>clearDraftRecord(...args),
@@ -5724,6 +6523,7 @@ resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
 runtimeOptions:runtimeOptions,
 setStatus:(...args)=>setStatus(...args),
 showDialog:(...args)=>showDialog(...args),
+summarizeDiffAreas:(...args)=>comparison.summarizeDiffAreas(...args),
 tripRepository:tripRepository,
 uid:(...args)=>uid(...args),
 updateDirtyState:(...args)=>updateDirtyState(...args),
@@ -5787,6 +6587,7 @@ clearSessionTimers:(...args)=>clearSessionTimers(...args),
 client:client,
 closeNotice:(...args)=>closeNotice(...args),
 closePreview:(...args)=>closePreview(...args),
+completePreviewRestore:(...args)=>completePreviewRestore(...args),
 closeChecklistEditor:closeChecklistEditor,
 closeReferenceDialog:(...args)=>closeReferenceDialog(...args),
 closeScheduleTimeDialog:(...args)=>closeScheduleTimeDialog(...args),
@@ -5801,6 +6602,7 @@ exportOfflineHtml:(...args)=>exportOfflineHtml(...args),
 fetchPublishedState:(...args)=>fetchPublishedState(...args),
 fingerprint:(...args)=>fingerprint(...args),
 flushDraftPersistence:(...args)=>flushDraftPersistence(...args),
+formatAreaSummary:(...args)=>comparison.formatAreaSummary(...args),
 getEditorSession:(...args)=>getEditorSession(...args),
 insertPlainText:(...args)=>insertPlainText(...args),
 invalidateVersionRequest:(...args)=>invalidateVersionRequest(...args),
@@ -5820,6 +6622,7 @@ resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
 resetLedgerSelection:(...args)=>resetLedgerSelection(...args),
 resetPhotoSelection:(...args)=>resetPhotoSelection(...args),
 resetVersionSelection:(...args)=>resetVersionSelection(...args),
+restorePendingEntry:(...args)=>restorePendingEntry(...args),
 runtimeOptions:runtimeOptions,
 sessionService:sessionService,
 setEditorSession:(...args)=>setEditorSession(...args),
@@ -5828,13 +6631,15 @@ setStatus:(...args)=>setStatus(...args),
 showChoice:(...args)=>showChoice(...args),
 showDialog:(...args)=>showDialog(...args),
 signOutEditor:(...args)=>signOutEditor(...args),
+summarizeDiffAreas:(...args)=>comparison.summarizeDiffAreas(...args),
 syncChecklistControls:(...args)=>syncChecklistControls(...args),
 syncScheduleFieldEditing:on=>$$(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,on)),
+syncStickyOffsets:(...args)=>syncStickyOffsets(...args),
 tripRepository:tripRepository,
 updateContextControls:(...args)=>updateContextControls(...args),
 updateEditableEmpty:(...args)=>updateEditableEmpty(...args),
 writeDraftRecord:(...args)=>writeDraftRecord(...args)});
-let {invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls}=editingController;
+let {invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls}=editingController;
 
 const navigationController=createNavigationController({$:$,
 $$:$$,
@@ -5843,7 +6648,7 @@ iconSvg:(...args)=>iconSvg(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
 isTimetableActive:(...args)=>isTimetableActive(...args),
 syncScheduleView:(...args)=>syncScheduleView(...args)});
-let {rememberScheduleDay,prefersReducedMotion,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls}=navigationController;
+let {rememberScheduleDay,prefersReducedMotion,syncStickyOffsets,scheduleStickySync,observeStickyBars,disposeNavigation,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls}=navigationController;
 
 const timetableController=createTimetableController({$:$,
 $$:$$,
@@ -5893,6 +6698,7 @@ body:body,
 cancelTabScrollRelease:(...args)=>cancelTabScrollRelease(...args),
 capturePendingEntry:(...args)=>capturePendingEntry(...args),
 captureState:(...args)=>captureState(...args),
+disposeNavigation:(...args)=>disposeNavigation(...args),
 disposeTimetable:(...args)=>disposeTimetable(...args),
 disposeTripClocks:(...args)=>disposeTripClocks(...args),
 checklistEditorDirty:(...args)=>checklistEditorDirty(...args),
@@ -5905,6 +6711,7 @@ fetchPublishedState:(...args)=>fetchPublishedState(...args),
 fingerprint:(...args)=>fingerprint(...args),
 finishHydration:(...args)=>finishHydration(...args),
 flushDraftPersistence:(...args)=>flushDraftPersistence(...args),
+formatAreaSummary:(...args)=>comparison.formatAreaSummary(...args),
 getEditorSession:(...args)=>getEditorSession(...args),
 initializeHistory:(...args)=>initializeHistory(...args),
 isChecklistEditorSaving:(...args)=>isChecklistEditorSaving(...args),
@@ -5913,6 +6720,8 @@ isDirty:(...args)=>isDirty(...args),
 isSaveInFlight:(...args)=>isSaveInFlight(...args),
 migratePublishedState:(...args)=>migratePublishedState(...args),
 normalizeState:(...args)=>normalizeState(...args),
+onPreviewChange:(...args)=>onPreviewChange(...args),
+onRemoteRevision:(...args)=>onRemoteRevision(...args),
 pendingCheckCount:(...args)=>pendingCheckCount(...args),
 readDraftRecord:(...args)=>readDraftRecord(...args),
 readPublicCache:(...args)=>readPublicCache(...args),
@@ -5922,11 +6731,12 @@ sessionService:sessionService,
 setStatus:(...args)=>setStatus(...args),
 resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
 setEditingUI:(...args)=>setEditingUI(...args),
+syncStickyOffsets:(...args)=>syncStickyOffsets(...args),
 tripRepository:tripRepository,
 updateDirtyState:(...args)=>updateDirtyState(...args),
 updateTripProgress:(...args)=>updateTripProgress(...args),
 updateWorldClocks:(...args)=>updateWorldClocks(...args)});
-let {closePreview,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls}=documentController;
+let {closePreview,completePreviewRestore,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls}=documentController;
 const photoService=createPhotoService({client,TRIP_ID,MEDIA_BUCKET,SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,operationSignal:()=>currentOperationSignal(),requestTimeout:value=>runtimeOptions.photoTimeout(value)});
 let {blobToDataUrl,dataUrlToBlob,photoExtension,compressImage,hashBlob,publicMediaUrl,isDuplicateUpload,withPhotoRequest,immutableBlobExists,uploadImmutableBlob,uploadPhotoBlobs,fetchAsDataUrl}=photoService;
 const comparison=createComparison({TRIP_DAYS,CURRENCY_CODES,currencyLabel});
@@ -5954,25 +6764,28 @@ let {renderImportDiff,chooseImportFile,readImportFile,materializeImportedPhotos,
 
 const versionsController=createVersionsController({$:$,
 OFFLINE_MODE:OFFLINE_MODE,
+VISITOR_TIME_ZONE:VISITOR_TIME_ZONE,
 body:body,
 buildDiff:(...args)=>buildDiff(...args),
-captureState:(...args)=>captureState(...args),
 clone:(...args)=>clone(...args),
 closePreview:(...args)=>closePreview(...args),
 documentSession:documentSession,
 draftWorkflow:draftWorkflow,
 enterHistoricalPreview:(...args)=>enterHistoricalPreview(...args),
 escapeHtml:(...args)=>escapeHtml(...args),
+fingerprint:(...args)=>fingerprint(...args),
 flushDraftPersistence:(...args)=>flushDraftPersistence(...args),
-initializeHistory:(...args)=>initializeHistory(...args),
+formatAreaSummary:(...args)=>comparison.formatAreaSummary(...args),
+isAiVersionRecord:(...args)=>comparison.isAiVersionRecord(...args),
 isChecklistSaving:(...args)=>isChecklistSaving(...args),
 isDirty:(...args)=>isDirty(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
 isSaveInFlight:(...args)=>isSaveInFlight(...args),
+matchesVersionFilter:(...args)=>comparison.matchesVersionFilter(...args),
 migratePublishedState:(...args)=>migratePublishedState(...args),
 normalizeState:(...args)=>normalizeState(...args),
 pendingCheckCount:(...args)=>pendingCheckCount(...args),
-persistState:(...args)=>persistState(...args),
+publishRestore:(...args)=>publishRestore(...args),
 recordHistory:(...args)=>recordHistory(...args),
 recoverOnlineDraft:(...args)=>recoverOnlineDraft(...args),
 renderDiff:(...args)=>renderDiff(...args),
@@ -5983,8 +6796,10 @@ sessionService:sessionService,
 setStatus:(...args)=>setStatus(...args),
 showChoice:(...args)=>showChoice(...args),
 showDialog:(...args)=>showDialog(...args),
-tripRepository:tripRepository});
-let {formatBytes,invalidateVersionRequest,beginVersionRequest,isCurrentVersionRequest,setVersionLoadStatus,closeVersions,readVersionRequest,showVersionLoadError,loadVersionContent,previewVersion,compareVersion,restoreSelectedVersion,openVersions,resetVersionSelection,bindVersionsControls}=versionsController;
+summarizeDiffAreas:(...args)=>comparison.summarizeDiffAreas(...args),
+tripRepository:tripRepository,
+zonedDateKey:(...args)=>zonedDateKey(...args)});
+let {formatBytes,invalidateVersionRequest,beginVersionRequest,isCurrentVersionRequest,setVersionLoadStatus,closeVersions,readVersionRequest,showVersionLoadError,loadVersionContent,previewVersion,compareVersion,restoreSelectedVersion,openVersions,onPreviewChange,onRemoteRevision,resetVersionSelection,bindVersionsControls}=versionsController;
 
 const photosController=createPhotosController({isValidHttpsUrl,$:$,
 OFFLINE_MODE:OFFLINE_MODE,
@@ -6035,7 +6850,7 @@ let {stripTransient,embedPhotos,downloadHtml,resetArtifactTheme,setArtifactBanne
 sessionService.initialize();bindAuthentication();
 bindLedgerControls();bindScheduleControls();bindChecklistControls();bindEditingControls();bindNavigationControls();bindDocumentControls();bindPhotosControls();bindVersionsControls();bindImportsControls();bindExportsControls();
 // @browser-fixture
-initializeTimetable();initializeDialogAccessibility();selectInitialTab();decorateButtonIcons();decorateDates();decorateChecklist();renderLedger();documentAdapter.setMoneyTemplate($('.moneyday').outerHTML);decorateScheduleRows();body.classList.add('viewing');setEditable(false);documentSession.establishBaseline(normalizeState(captureState()));updateContextControls();updateTripProgress();updateWorldClocks();startTripClocks();revealSelectedTab('auto');void hydrate().catch(error=>{blockUnsupportedDocument(error);console.error(error);setStatus('일정을 불러오지 못했습니다 · 현재 화면 유지');}).finally(finishHydration);
+initializeTimetable();initializeDialogAccessibility();selectInitialTab();decorateButtonIcons();decorateDates();decorateChecklist();renderLedger();documentAdapter.setMoneyTemplate($('.moneyday').outerHTML);decorateScheduleRows();body.classList.add('viewing');setEditable(false);documentSession.establishBaseline(normalizeState(captureState()));updateContextControls();observeStickyBars();updateTripProgress();updateWorldClocks();startTripClocks();revealSelectedTab('auto');void hydrate().catch(error=>{blockUnsupportedDocument(error);console.error(error);setStatus('일정을 불러오지 못했습니다 · 현재 화면 유지');}).finally(finishHydration);
 })();
 </script>
 </body>

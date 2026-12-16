@@ -1,4 +1,4 @@
-function createEditingController({$,$$,EDITOR_EMAIL,OFFLINE_MODE,SCHEMA_VERSION,TRIP_ID,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,buildDiff,captureState,clearCleanDraft,clearDraftRecord,clearSessionTimers,client,closeNotice,closePreview,closeChecklistEditor,closeReferenceDialog,closeScheduleTimeDialog,closeToolsMenu,currentDraftRecord,dialogs,documentAdapter,documentSession,draftStorage,draftWorkflow,exportOfflineHtml,fetchPublishedState,fingerprint,flushDraftPersistence,getEditorSession,insertPlainText,invalidateVersionRequest,isChecklistSaving,materializeStagedPhotos,migratePublishedState,normalizeState,receivePublishedState,openChecklistEditor,openLedgerSettings,openVersions,pendingCheckCount,queueDraftPersistence,recoverOnlineDraft,resetImportSelection,resetInactivityTimer,resetLedgerSelection,resetPhotoSelection,resetVersionSelection,runtimeOptions,sessionService,setEditorSession,setPublishedBaseline,setStatus,showChoice,showDialog,signOutEditor,syncChecklistControls,syncScheduleFieldEditing,tripRepository,updateContextControls,updateEditableEmpty,writeDraftRecord}) {
+function createEditingController({$,$$,EDITOR_EMAIL,OFFLINE_MODE,SCHEMA_VERSION,TRIP_ID,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,buildDiff,captureState,clearCleanDraft,clearDraftRecord,clearSessionTimers,client,closeNotice,closePreview,completePreviewRestore=()=>{return null;},closeChecklistEditor,closeReferenceDialog,closeScheduleTimeDialog,closeToolsMenu,currentDraftRecord,dialogs,documentAdapter,documentSession,draftStorage,draftWorkflow,exportOfflineHtml,fetchPublishedState,fingerprint,flushDraftPersistence,formatAreaSummary=null,getEditorSession,insertPlainText,invalidateVersionRequest,isChecklistSaving,materializeStagedPhotos,migratePublishedState,normalizeState,openChecklistEditor,openLedgerSettings,openVersions,pendingCheckCount,queueDraftPersistence,receivePublishedState,recoverOnlineDraft,resetImportSelection,resetInactivityTimer,resetLedgerSelection,resetPhotoSelection,resetVersionSelection,restorePendingEntry=()=>{},runtimeOptions,sessionService,setEditorSession,setPublishedBaseline,setStatus,showChoice,showDialog,signOutEditor,summarizeDiffAreas=null,syncChecklistControls,syncScheduleFieldEditing,syncStickyOffsets=()=>{},tripRepository,updateContextControls,updateEditableEmpty,writeDraftRecord}) {
 let authPurpose = 'edit';
 let pendingAuthAction = null;
 let pendingAuthCancel = null;
@@ -72,11 +72,15 @@ function bindAuthentication(){
     }
     if(choice==='overwrite'){
       documentSession.prepareOverwrite(remoteRow,remoteState);
-      return persistState(localState,{note:'충돌 확인 후 저장'+(note?' · '+note:'')});
+      return persistState(localState,{note:'충돌 확인 후 저장'+(note?' · '+note:''),baseState:remoteState});
     }
     setStatus('내 초안을 유지했습니다. 저장 전 충돌을 다시 확인합니다.');return false;
   }
-  async function persistState(state,{note='수동 저장'}={}){
+  function buildSaveSummary(predecessor,next,source='manual'){
+    if(!summarizeDiffAreas||!buildDiff||!predecessor)return undefined;
+    try{return summarizeDiffAreas(buildDiff(predecessor,next),source);}catch(_){return undefined;}
+  }
+  async function persistState(state,{note='수동 저장',summary=undefined,baseState=null}={}){
     if(documentSession.snapshot().documentWriteBlock){setStatus(documentSession.snapshot().documentWriteBlock);return false;}
     if(body.classList.contains('previewing')){setStatus('미리보기를 닫은 뒤 저장해 주세요.');return false;}
     if(draftWorkflow.isRecoveryDeferred()){setStatus('보관한 초안을 복구하거나 삭제한 뒤 편집해 주세요.');return false;}
@@ -100,10 +104,11 @@ function bindAuthentication(){
       normalized=await materializeStagedPhotos(normalized);
       if(isOperationCancelled())throw new Error('저장을 취소했습니다. 초안은 유지됩니다.');
       setOperationBusy(true,{cancelable:false,status:'공유 저장 중'});
+      const saveSummary=summary===undefined?buildSaveSummary(baseState||documentSession.snapshot().lastSavedState,normalized,'manual'):summary;
       const controller=new AbortController();timeout=setTimeout(()=>controller.abort(),runtimeOptions.saveMs);
       let response;
       try{
-        response=await tripRepository.saveDocument(normalized,documentSession.snapshot().publishedRevision,note,controller.signal);
+        response=await tripRepository.saveDocument(normalized,documentSession.snapshot().publishedRevision,note,controller.signal,saveSummary);
       }catch(error){if(!controller.signal.aborted)throw error;}
       finally{clearTimeout(timeout);}
       if(controller.signal.aborted){
@@ -129,6 +134,51 @@ function bindAuthentication(){
     setStatus(failure?.message||'저장할 수 없습니다. 초안은 유지됩니다.');return false;
   }
 
+  async function publishRestore(state,{expectedRevision,note='버전 복원',summary=null}={}){
+    if(documentSession.snapshot().documentWriteBlock){setStatus(documentSession.snapshot().documentWriteBlock);return {status:'blocked'};}
+    if(draftWorkflow.isRecoveryDeferred()){setStatus('보관한 초안을 복구하거나 삭제한 뒤 복원해 주세요.');return {status:'deferred'};}
+    if(saveInFlight||isOperationBusy()||isChecklistSaving()||pendingCheckCount()){setStatus('다른 작업이 끝난 뒤 복원해 주세요.');return {status:'busy'};}
+    if(OFFLINE_MODE||!client||!sessionService.current()||sessionService.isSigningOut()){setStatus('복원할 수 없습니다.');return {status:'failed'};}
+    let normalized=normalizeState(state);
+    saveInFlight=true;setOperationBusy(true,{cancelable:true,status:'복원 준비 중'});
+    let failure,timeout;
+    try{
+      normalized=await materializeStagedPhotos(normalized);
+      if(isOperationCancelled())throw new Error('복원을 취소했습니다. 현재 화면은 유지됩니다.');
+      setOperationBusy(true,{cancelable:false,status:'버전 복원 공개 중'});
+      const controller=new AbortController();timeout=setTimeout(()=>controller.abort(),runtimeOptions.saveMs);
+      let response;
+      try{
+        response=await tripRepository.saveDocument(normalized,expectedRevision,note,controller.signal,summary);
+      }catch(error){if(!controller.signal.aborted)throw error;}
+      finally{clearTimeout(timeout);}
+      if(controller.signal.aborted){
+        setStatus('복원 결과를 확인 중입니다.');
+        let remoteRow;try{remoteRow=await fetchPublishedState();}catch(error){console.warn(error);}
+        const remoteState=remoteRow?.content?.html?normalizeState(migratePublishedState(remoteRow.content)):null;
+        if(remoteState&&Number(remoteRow.revision)===Number(expectedRevision)+1&&fingerprint(remoteState)===fingerprint(normalized)){
+          response={data:{revision:remoteRow.revision,updated_at:remoteRow.updated_at}};
+        }else{
+          if(remoteState)documentSession.rememberRemote(remoteRow,remoteState);
+          throw new Error('복원 응답 시간이 초과되었습니다. 최신 상태를 확인한 뒤 다시 시도해 주세요.');
+        }
+      }
+      const {data,error}=response;
+      if(error)throw error;
+      const savedEntry=body.classList.contains('previewing')?completePreviewRestore():null;
+      applyStatePreservingInputs(normalized);
+      if(savedEntry)restorePendingEntry(savedEntry);
+      setPublishedBaseline({revision:Number(data?.revision)||Number(expectedRevision)+1,updated_at:data?.updated_at||new Date().toISOString()},normalized);
+      documentSession.markClean();await clearDraftRecord();initializeHistory();updateDirtyState();
+      return {status:'saved',data:data||{saved:true}};
+    }catch(error){failure=error;}
+    finally{clearTimeout(timeout);saveInFlight=false;setOperationBusy(false);}
+    if(isRevisionConflict(failure))return {status:'conflict',error:failure};
+    console.error(failure);await flushDraftPersistence();
+    setStatus(failure?.message||'복원하지 못했습니다. 현재 화면은 유지됩니다.');
+    return {status:'failed',error:failure};
+  }
+
   async function saveAndFinish(note='수동 저장'){const state=captureState(),wasEditing=body.classList.contains('editing');setEditingUI(false);const saved=await persistState(state,{note});if(!saved){const message=$('#status').textContent;updateDirtyState();if(wasEditing)setEditingUI(true);setStatus(message);return false;}initializeHistory();updateDirtyState();resetInactivityTimer();setStatus(OFFLINE_MODE?'오프라인 작업본을 만들었습니다.':'공유 저장 완료');return true;}
   async function requestFinishEditing(){documentSession.cancelHistory();recordHistory();if(!isDirty()){setEditingUI(false);resetInactivityTimer();return;}setEditingUI(false);const choice=await showChoice({title:'편집을 완료할까요?',message:OFFLINE_MODE?'저장하면 수정된 오프라인 작업본을 새 파일로 내려받습니다.':'저장해야 공개 링크에 변경 내용이 반영됩니다.',input:OFFLINE_MODE?null:{label:'버전 메모 (선택)','placeholder':'예: 라스베이거스 일정 확정'},choices:[{label:'저장하고 종료',value:'save',className:'action-primary'},{label:'계속 편집',value:'continue'},{label:'변경사항 폐기',value:'discard',className:'action-danger'}]});if(choice==='save')await saveAndFinish(dialogs.inputValue()||'편집 완료');else if(choice==='continue'){setEditingUI(true);resetInactivityTimer();}else if(choice==='discard')discardDraft();}
   async function beginEditing(generation=editorEntryGeneration){
@@ -142,24 +192,59 @@ function bindAuthentication(){
     if(!entryIsCurrent(generation)||body.classList.contains('previewing')||documentSession.snapshot().documentWriteBlock)return;
     setEditingUI(true);initializeHistory();resetInactivityTimer();setStatus(documentSession.snapshot().pendingDraft?'편집 중 · 저장되지 않음':'편집 모드');
   }
-  function requestAuthentication(purpose,generation){if(generation===undefined)editorEntryGeneration++;authPurpose=purpose;$('#authSubmit').disabled=false;$('#authTitle').textContent=purpose==='edit'?'편집자 확인':purpose==='versions'?'버전 관리자 확인':purpose==='import'?'편집본 불러오기 권한 확인':purpose==='ledger-settings'?'가계부 설정 권한 확인':purpose==='checklist'?'체크리스트 편집자 확인':purpose==='ledger'?'가계부 편집자 확인':'저장 권한 확인';$('#authError').textContent='';$('#editorPassword').value='';showDialog($('#authDialog'));$('#editorPassword').focus();}
+  function requestAuthentication(purpose,generation){if(generation===undefined)editorEntryGeneration++;authPurpose=purpose;$('#authSubmit').disabled=false;$('#authTitle').textContent=purpose==='edit'?'편집자 확인':(purpose==='versions'||purpose==='versions-compare')?'버전 관리자 확인':purpose==='import'?'편집본 불러오기 권한 확인':purpose==='ledger-settings'?'가계부 설정 권한 확인':purpose==='checklist'?'체크리스트 편집자 확인':purpose==='ledger'?'가계부 편집자 확인':'저장 권한 확인';$('#authError').textContent='';$('#editorPassword').value='';showDialog($('#authDialog'));$('#editorPassword').focus();}
   async function runPurpose(purpose,generation=editorEntryGeneration){
     if(!entryIsCurrent(generation))return;
-    if(documentSession.snapshot().documentWriteBlock&&purpose!=='versions'){pendingAuthAction=null;pendingAuthCancel?.();pendingAuthCancel=null;setStatus(documentSession.snapshot().documentWriteBlock);return;}
+    if(documentSession.snapshot().documentWriteBlock&&!['versions','versions-compare'].includes(purpose)){pendingAuthAction=null;pendingAuthCancel?.();pendingAuthCancel=null;setStatus(documentSession.snapshot().documentWriteBlock);return;}
     const cancel=()=>{const action=pendingAuthCancel;pendingAuthAction=null;pendingAuthCancel=null;if(action)action();};
-    if(body.classList.contains('previewing')&&purpose!=='versions'){cancel();setStatus('미리보기를 닫은 뒤 편집해 주세요.');return;}
+    if(body.classList.contains('previewing')&&!['versions','versions-compare'].includes(purpose)){cancel();setStatus('미리보기를 닫은 뒤 편집해 주세요.');return;}
     if(draftWorkflow.isRecoveryDeferred()&&['edit','ledger','ledger-settings','import','save'].includes(purpose)){
       await recoverOnlineDraft();
       if(!entryIsCurrent(generation))return;
       if(draftWorkflow.isRecoveryDeferred()){cancel();return;}
     }
-    resetInactivityTimer();if(purpose==='edit')await beginEditing(generation);if(purpose==='versions')await openVersions();if(purpose==='save')await confirmSave();if(purpose==='ledger-settings')openLedgerSettings();if((purpose==='ledger'||purpose==='checklist'||purpose==='import')&&pendingAuthAction){const action=pendingAuthAction;pendingAuthAction=null;pendingAuthCancel=null;await action(()=>entryIsCurrent(generation));}
+    resetInactivityTimer();if(purpose==='edit')await beginEditing(generation);if(purpose==='versions')await openVersions();if(purpose==='save')await confirmSave();if(purpose==='ledger-settings')openLedgerSettings();if((purpose==='ledger'||purpose==='checklist'||purpose==='import'||purpose==='versions-compare')&&pendingAuthAction){const action=pendingAuthAction;pendingAuthAction=null;pendingAuthCancel=null;await action(()=>entryIsCurrent(generation));}
   }
   async function requireEditor(purpose,action=null,cancelAction=null){invalidateEditorEntry();const generation=editorEntryGeneration;pendingAuthAction=action;pendingAuthCancel=cancelAction;if(OFFLINE_MODE){await runPurpose(purpose,generation);return;}if(!client){pendingAuthAction=null;const cancel=pendingAuthCancel;pendingAuthCancel=null;if(cancel)cancel();await showChoice({title:'편집할 수 없습니다.',message:'잠시 후 다시 시도해 주세요.',choices:[{label:'확인',value:'ok',className:'action-primary'}]});return;}const session=await getEditorSession();if(generation!==editorEntryGeneration)return;if(session){await runPurpose(purpose,generation);return;}requestAuthentication(purpose,generation);}
 
 
+  let pendingSummaryTimer = null;
+  let lastPendingFingerprint = '';
+  let lastPendingLabel = '';
+  function renderPendingSummary(text=''){
+    const chip=$('#pendingSummary'),sidebar=$('.sidebar-pending');
+    if(chip){chip.textContent=text;chip.hidden=!text;}
+    if(sidebar){sidebar.textContent=text;sidebar.hidden=!text;}
+    syncStickyOffsets();
+  }
+  function updatePendingSummary({pendingDraft,state=null,stateFingerprint='',defer=false}={}){
+    if(typeof clearTimeout==='function')clearTimeout(pendingSummaryTimer);
+    pendingSummaryTimer=null;
+    if(!pendingDraft){lastPendingFingerprint='';lastPendingLabel='';renderPendingSummary('');return;}
+    if(stateFingerprint&&stateFingerprint===lastPendingFingerprint&&lastPendingLabel){renderPendingSummary(lastPendingLabel);return;}
+    if(!summarizeDiffAreas||!buildDiff){renderPendingSummary('미저장 변경 있음');return;}
+    const compute=()=>{
+      pendingSummaryTimer=null;
+      if(!documentSession.flags().pendingDraft){lastPendingFingerprint='';lastPendingLabel='';renderPendingSummary('');return;}
+      const snapshot=documentSession.snapshot(),baseline=snapshot.lastSavedState;
+      const working=snapshot.previewReturnState||state||captureState();
+      if(!baseline||!working){renderPendingSummary('미저장 변경 있음');return;}
+      let label='';
+      try{
+        const summary=summarizeDiffAreas(buildDiff(baseline,working),'manual');
+        label=formatAreaSummary?formatAreaSummary(summary,{empty:''}):'';
+      }catch(_){}
+      lastPendingFingerprint=stateFingerprint||'';
+      lastPendingLabel=label?'미저장 · '+label:'미저장 변경 있음';
+      renderPendingSummary(lastPendingLabel);
+    };
+    if(defer&&typeof setTimeout==='function'){
+      if(!lastPendingLabel)renderPendingSummary('미저장 변경 있음');
+      pendingSummaryTimer=setTimeout(compute,350);
+    }else compute();
+  }
   function isDirty(){return documentSession.dirty(captureState());}
-  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'편집 중 · 저장되지 않음':'편집 모드'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
+  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'편집 중 · 저장되지 않음':'편집 모드'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
   function setEditable(on){
     $$('main [contenteditable],.checklist label>span:not(.check-actions)').forEach(el=>el.contentEditable=on?'true':'false');
     syncScheduleFieldEditing(on);
@@ -175,7 +260,7 @@ function bindAuthentication(){
   }
   function queueHistory(){
     const state=captureState();
-    if(updateDirtyState({state}))void flushDraftPersistence(state);
+    if(updateDirtyState({state,deferSummary:true}))void flushDraftPersistence(state);
     documentSession.queueHistory(recordHistory);
   }
   function checkpointPendingHistory(){if(documentSession.cancelHistory())recordHistory();}
@@ -229,5 +314,5 @@ function isOperationBusy(){return operationBusy;}
 function isOperationCancelled(){return operationCancelled;}
 
 function currentOperationSignal(){return operationController?.signal;}
-return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
+return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
 }

@@ -10,8 +10,21 @@ let editingCategoryId = null;
 let categoryEditSnapshot = null;
 let editingExpenseId = null;
 let selectedCategoryIcon = '📦';
-let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expenseEditSnapshot=null,expenseAddPending=false,expenseEntryExpanded=false;
+let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expenseEditSnapshot=null,expenseAddPending=false,expenseEntryExpanded=false,expenseRepeatEntry=false;
   function hasExpenseDraft(){return Boolean($('#expenseName')?.value.trim()||expenseInput.krw||expenseInput.usd);}
+  function ensureRepeatSwitch(){
+    const form=$('.add-expense'),addBtn=$('#addExpense');
+    if(!form||!addBtn||typeof document?.createElement!=='function')return;
+    let row=form.querySelector('.expense-repeat-row');
+    if(!row){
+      row=document.createElement('div');
+      row.className='expense-repeat-row';
+      row.innerHTML='<button type="button" class="expense-repeat-switch" role="switch" aria-checked="false" data-toggle-expense-repeat><span class="switch-track" aria-hidden="true"></span><span>계속 입력</span></button>';
+      addBtn.before(row);
+    }
+    const toggle=row.querySelector('[data-toggle-expense-repeat]');
+    if(toggle)toggle.setAttribute('aria-checked',String(expenseRepeatEntry));
+  }
   function setExpenseEntryOpen(open,{focus=false}={}){
     expenseEntryExpanded=Boolean(open);
     const entry=$('.expense-entry');if(!entry)return;
@@ -21,8 +34,9 @@ let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expens
     if(focus&&expenseEntryExpanded)$('#expenseName')?.focus();
   }
   function syncExpenseEntryState(){
-    if(hasExpenseDraft())expenseEntryExpanded=true;
+    if(hasExpenseDraft()||expenseRepeatEntry)expenseEntryExpanded=true;
     setExpenseEntryOpen(expenseEntryExpanded);
+    ensureRepeatSwitch();
   }
   function drawExpenseInput(edit=false,submit=false){
     const form=edit?expenseEditInput:expenseInput,prefix=edit?'expenseEdit':'expense',result=calculateExpenseInput(form,exchangeRate);
@@ -141,7 +155,18 @@ function configureCurrencyLabels(){
       try{
         const money=drawExpenseInput(false,true),name=$('#expenseName').value.trim();if(!money||!name)return;
         expenses.push({id:uid('expense'),name,date:$('#expenseDate').value||todayLocal(),categoryId:$('#expenseCategory').value||'misc',...money});
-        $('#expenseName').value='';expenseInput=emptyExpenseInput();renderLedger();finishMutation();
+        $('#expenseName').value='';expenseInput=emptyExpenseInput();
+        const narrow=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia('(max-width:767px)').matches;
+        const keepOpen=!narrow||expenseRepeatEntry;
+        expenseEntryExpanded=keepOpen;
+        renderLedger();finishMutation();
+        queueMicrotask(()=>{
+          if(keepOpen)$('#expenseName')?.focus();
+          else{
+            const toggle=$('.expense-entry-toggle');
+            if(toggle&&toggle.getClientRects().length)toggle.focus({preventScroll:true});
+          }
+        });
       }finally{release();}
     },release);}catch(error){release();throw error;}
   }
@@ -169,7 +194,9 @@ function configureCurrencyLabels(){
       const row=id?$('#expenses [data-expense-id="'+CSS.escape(id)+'"]'):null;
       const sameDirection=row?.querySelector('[data-move-direction="'+direction+'"]:not(:disabled)');
       const otherDirection=direction&&row?.querySelector('[data-move-expense]:not(:disabled)');
-      (sameDirection||otherDirection||row?.querySelector('[data-edit-expense]')||$('#expenseName')).focus();
+      const toggle=$('.expense-entry-toggle');
+      const fallback=(!expenseEntryExpanded&&toggle?.getClientRects?.().length)?toggle:$('#expenseName');
+      (sameDirection||otherDirection||row?.querySelector('[data-edit-expense]')||fallback)?.focus();
     });
   }
   async function moveExpense(id,direction){
@@ -289,10 +316,11 @@ $('#expenseEditCancel').onclick=()=>{$('#expenseDialog').hidden=true;editingExpe
 $('#expenseEditSave').onclick=saveExpenseChanges;
 $('#expenseDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input')){event.preventDefault();saveExpenseChanges();}});
 document.addEventListener('keydown',event=>{if(isOperationBusy()||event.key!=='Enter'||event.isComposing)return;if(event.target.closest?.('.add-expense')&&event.target.matches('input')){event.preventDefault();addExpense();}});
-document.addEventListener('click',event=>{if(isOperationBusy())return;
+document.addEventListener('click',event=>{
 const entryToggle=event.target.closest('[data-toggle-expense-entry]');if(entryToggle){if(entryToggle.classList.contains('expense-entry-collapse'))setExpenseEntryOpen(false);else setExpenseEntryOpen(!expenseEntryExpanded,{focus:true});return;}
+const repeatToggle=event.target.closest('[data-toggle-expense-repeat]');if(repeatToggle){expenseRepeatEntry=!expenseRepeatEntry;repeatToggle.setAttribute('aria-checked',String(expenseRepeatEntry));return;}
+if(isOperationBusy())return;
 const autoKrwBtn=event.target.closest('[data-auto-krw]');if(autoKrwBtn){enableAutoKrw(autoKrwBtn.dataset.autoKrw==='edit');return;}
-if(event.target.closest('[data-open-ledger-settings]')){requireEditor('ledger-settings');return;}
 if(event.target.closest('#addExpense')){addExpense();return;}
 if(event.target.closest('#expenseCsvExport')){exportExpensesCsv();return;}
 if(event.target.closest('#settingsAddCategory')){requireEditor('ledger',()=>openCategoryDialog());return;}
