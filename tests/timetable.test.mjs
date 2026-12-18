@@ -6,7 +6,7 @@ import { loadFactory } from './helpers/factories.mjs';
 const context = loadFactory('timetable');
 const { parseTimetableTime: parse, layoutTimetableEvents: layout, timetableWindow: windowRange } = context;
 const plain = value => JSON.parse(JSON.stringify(value));
-const { scheduleTimeValue: timeValue, scheduleClockMask: clockMask, scheduleClockValue: clockValue, editScheduleClock: editClock } = context;
+const { scheduleTimeValue: timeValue, scheduleClockMask: clockMask, scheduleClockValue: clockValue, editScheduleClock: editClock, scheduleInsertIndex } = context;
 
 test('분류를 선택하지 않은 기존·새 일정은 제목에 따라 자동 분류한다', () => {
   assert.equal(context.timetableKind('새 일정'), 'other');
@@ -130,6 +130,252 @@ test('압축한 시간축에서도 가까운 일정이 가려지지 않고 종�
   assert.equal(compact[0].end, null);
   assert.equal(compact[2].end, 780);
   assert.equal(JSON.stringify(input), original);
+});
+
+test('시각이 있는 일정은 같은 시간대의 원래 시간 위치에 삽입한다', () => {
+  const timedDay = [{ time: '10:00', zone: '' }, { time: '14:00', zone: '' }, { time: '18:00', zone: '' }];
+  assert.equal(scheduleInsertIndex(timedDay, { time: '09:00', zone: '' }), 0);
+  assert.equal(scheduleInsertIndex(timedDay, { time: '09:00~10:30', zone: '' }), 0);
+  assert.equal(scheduleInsertIndex(timedDay, { time: '12:00', zone: '' }), 1);
+  assert.equal(scheduleInsertIndex(timedDay, { time: '14:00', zone: '' }), 2, '같은 시작 시각은 기존 항목 뒤에 둔다');
+  assert.equal(scheduleInsertIndex(timedDay, { time: '20:00', zone: '' }), 3);
+  assert.equal(scheduleInsertIndex(timedDay, { time: '미정', zone: '' }), null);
+  assert.equal(scheduleInsertIndex(timedDay, { time: '오전', zone: '' }), null);
+  assert.equal(scheduleInsertIndex([], { time: '09:00', zone: '' }), null);
+  assert.equal(scheduleInsertIndex([{ time: '미정', zone: '' }], { time: '09:00', zone: '' }), null);
+
+  const usWestDay1 = [
+    { time: '21:00', zone: 'KST' },
+    { time: '15:10', zone: 'PST' },
+    { time: '17:00', zone: '' },
+    { time: '19:00', zone: '' }
+  ];
+  const usWestLocal = { localZones: ['America/Los_Angeles', 'PST'] };
+  assert.equal(scheduleInsertIndex(usWestDay1, { time: '09:30~12:00', zone: '' }, usWestLocal), 1);
+  assert.equal(scheduleInsertIndex(usWestDay1, { time: '16:00', zone: '' }, usWestLocal), 2);
+  assert.equal(scheduleInsertIndex(usWestDay1, { time: '20:00', zone: '' }, usWestLocal), 4);
+  assert.equal(scheduleInsertIndex(usWestDay1, { time: '18:00', zone: 'KST' }, usWestLocal), 0);
+  assert.equal(scheduleInsertIndex(usWestDay1, { time: '22:00', zone: 'KST' }, usWestLocal), 1);
+
+  const baliLocal = { localZones: ['Asia/Makassar', 'GMT+8'] };
+  const baliDay1 = [{ time: '09:00', zone: 'KST' }, { time: '15:30', zone: 'WITA' }, { time: '18:00', zone: 'WITA' }];
+  assert.equal(scheduleInsertIndex(baliDay1, { time: '14:00', zone: '' }, baliLocal), 1);
+  assert.equal(scheduleInsertIndex(baliDay1, { time: '16:00', zone: '' }, baliLocal), 2);
+  const baliDay2 = [{ time: '09:30', zone: 'WITA' }, { time: '15:00', zone: 'WITA' }];
+  assert.equal(scheduleInsertIndex(baliDay2, { time: '09:00', zone: '' }, baliLocal), 0);
+  const baliDay6 = [{ time: '12:00', zone: 'WITA' }, { time: '22:00', zone: 'KST' }];
+  assert.equal(scheduleInsertIndex(baliDay6, { time: '15:00', zone: '' }, baliLocal), 1);
+
+  const mixedLabels = [{ time: '05:30', zone: '' }, { time: '06:00', zone: '' }, { time: '오전', zone: '' }, { time: '밤', zone: '' }];
+  assert.equal(scheduleInsertIndex(mixedLabels, { time: '05:45', zone: '' }), 1);
+  assert.equal(scheduleInsertIndex(mixedLabels, { time: '22:00', zone: '' }), 4);
+});
+
+test('일정 추가·시간 변경 시 원래 시간대로 이동하고 포커스·스크롤을 맞춘다', async () => {
+  const makeNode = (tag, { cls = '', id = '' } = {}) => {
+    const node = {
+      tagName: tag.toUpperCase(),
+      id,
+      className: cls,
+      classList: {
+        items: new Set(cls.split(/\s+/).filter(Boolean)),
+        contains(name) { return this.items.has(name); },
+        add(name) { this.items.add(name); },
+        [Symbol.iterator]() { return this.items[Symbol.iterator](); }
+      },
+      dataset: {},
+      children: [],
+      parentElement: null,
+      isConnected: true,
+      hidden: false,
+      value: '',
+      textContent: '',
+      _innerHTML: '',
+      attrs: {},
+      top: 0,
+      height: 120,
+      setAttribute(k, v) { this.attrs[k] = v; },
+      removeAttribute(k) { delete this.attrs[k]; },
+      matches() { return true; },
+      contains(target) { return target === this || this.children.some(child => child.contains?.(target)); },
+      focus(opts) { focusLog.push({ node: this, opts }); doc.activeElement = this; },
+      select() {},
+      getBoundingClientRect() { return { top: this.top - win.scrollY, bottom: this.top + this.height - win.scrollY, height: this.height }; },
+      appendChild(child) {
+        if (child.parentElement) child.parentElement.children = child.parentElement.children.filter(item => item !== child);
+        child.parentElement = this;
+        this.children.push(child);
+        return child;
+      },
+      before(child) {
+        if (child.parentElement) child.parentElement.children = child.parentElement.children.filter(item => item !== child);
+        child.parentElement = this.parentElement;
+        const siblings = this.parentElement.children;
+        siblings.splice(siblings.indexOf(this), 0, child);
+      },
+      querySelector(sel) {
+        if (sel === ':scope > .day-add-row-btn') return this.children.find(c => c.className === 'day-add-row-btn') || null;
+        if (sel === '.time') return this.children.find(c => c.className === 'time') || null;
+        if (sel === '.card') return this.children.find(c => c.className === 'card') || null;
+        if (sel === 'h3') return this.querySelector('.card')?.children.find(c => c.tagName === 'H3') || null;
+        if (sel === '.day-head h2') return null;
+        return null;
+      },
+      querySelectorAll(sel) {
+        if (sel === ':scope > .timeline-row') return this.children.filter(c => c.className === 'timeline-row');
+        if (sel === 'small') return this.children.filter(c => c.tagName === 'SMALL');
+        return [];
+      }
+    };
+    Object.defineProperty(node, 'innerHTML', {
+      get() { return node._innerHTML; },
+      set(val) {
+        node._innerHTML = val;
+        if (val.includes('class="time"')) {
+          const timeEl = makeNode('div', { cls: 'time' });
+          const cardEl = makeNode('article', { cls: 'card' });
+          const h3 = makeNode('h3');
+          cardEl.appendChild(h3);
+          node.children = [];
+          node.appendChild(timeEl);
+          node.appendChild(cardEl);
+        }
+      }
+    });
+    return node;
+  };
+  const makeRow = (id, time, top) => {
+    const row = makeNode('div', { cls: 'timeline-row' });
+    row.dataset.rowId = id;
+    row.top = top;
+    row.innerHTML = '<div class="time"></div><article class="card"><h3></h3></article>';
+    row.querySelector('.time').textContent = time;
+    return row;
+  };
+  const panel = makeNode('section', { cls: 'panel day day5' });
+  const row12 = makeRow('r1', '12:00', 300);
+  const row18 = makeRow('r2', '18:00', 1400);
+  const addBtn = makeNode('button', { cls: 'day-add-row-btn' });
+  panel.appendChild(row12);
+  panel.appendChild(row18);
+  panel.appendChild(addBtn);
+
+  const elements = new Map();
+  for (const id of ['scheduleTimeDialog', 'scheduleTimeTitle', 'scheduleTimeContext', 'scheduleTimeSave', 'scheduleTimeMode', 'scheduleTimeStart', 'scheduleTimeEnd', 'scheduleTimeLabel', 'scheduleTimeZone', 'scheduleTimeExact', 'scheduleTimeLabelField', 'scheduleTimeError', 'scheduleTimePreview']) {
+    const el = makeNode('input', { id });
+    el.nextElementSibling = { innerHTML: '' };
+    el.placeholder = '09:00';
+    elements.set('#' + id, el);
+  }
+  const bottomNav = makeNode('nav', { cls: 'bottom-nav' });
+  bottomNav.top = 780;
+  bottomNav.height = 64;
+  elements.set('.bottom-nav', bottomNav);
+
+  const body = makeNode('body', { cls: 'editing' });
+  const scrollCalls = [], focusLog = [], focusSelectCalls = [];
+  let historyCount = 0;
+  const win = {
+    innerHeight: 844,
+    scrollY: 1300,
+    scrollTo({ top, behavior }) { scrollCalls.push({ top, behavior }); win.scrollY = top; }
+  };
+  const doc = {
+    activeElement: null,
+    documentElement: { scrollHeight: 2000 },
+    createElement: tag => {
+      const el = makeNode(tag);
+      el.top = 260;
+      return el;
+    }
+  };
+  const editor = loadFactory('scheduleEditor', {
+    $: sel => elements.get(sel) || null,
+    $$: () => [],
+    DESTINATION_TIME_ZONE: 'America/Los_Angeles',
+    TIMETABLE_KINDS: { other: '기타' },
+    TRIP_DAYS: [{ date: '2027-01-21' }, { date: '2027-01-22' }, { date: '2027-01-23' }, { date: '2027-01-24' }, { date: '2027-01-25' }],
+    body,
+    checkpointPendingHistory: () => {},
+    closeDialog: () => {},
+    configDateParts: () => ({}),
+    decorateButtonIcons: () => {},
+    editScheduleClock: context.editScheduleClock,
+    escapeHtml: value => String(value),
+    focusAndSelect: (el, opts) => { focusSelectCalls.push({ el, opts }); doc.activeElement = el; },
+    formatDateTab: () => '',
+    hashText: () => 'h',
+    iconSvg: () => '',
+    isOperationBusy: () => false,
+    isValidHttpsUrl: () => true,
+    mapPlaceName: () => '',
+    normalizeScheduleZone: context.normalizeScheduleZone,
+    openMapDialog: () => {},
+    parseTimetableTime: context.parseTimetableTime,
+    prefersReducedMotion: () => false,
+    readScheduleTime: row => ({ time: row?.querySelector('.time')?.textContent || '미정', zone: '' }),
+    recordHistory: () => { historyCount++; },
+    resetInactivityTimer: () => {},
+    scheduleClockMask: context.scheduleClockMask,
+    scheduleClockValue: context.scheduleClockValue,
+    scheduleInsertIndex: context.scheduleInsertIndex,
+    scheduleKindMode: context.scheduleKindMode,
+    scheduleTimeValue: context.scheduleTimeValue,
+    selectActiveScheduleRow: () => {},
+    setFieldError: () => {},
+    showDialog: () => {},
+    syncStickyOffsets: () => 100,
+    timetableClock: m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'),
+    timetableKind: context.timetableKind,
+    timetableZoneName: () => 'PST',
+    uid: () => 'new-row-1'
+  }, { window: win, document: doc, queueMicrotask });
+
+  // 1) Adding 09:00 while scrolled at 18:00 inserts at index 0, focuses h3 without browser scroll, and smoothly scrolls up.
+  editor.openScheduleTimeDialog(null, panel);
+  elements.get('#scheduleTimeMode').value = 'exact';
+  elements.get('#scheduleTimeStart').value = '09:00';
+  elements.get('#scheduleTimeEnd').value = '';
+  editor.saveScheduleTime();
+  await Promise.resolve();
+
+  const rowsAfterAdd = panel.querySelectorAll(':scope > .timeline-row');
+  assert.deepEqual(rowsAfterAdd.map(r => r.querySelector('.time').textContent), ['09:00', '12:00', '18:00']);
+  assert.equal(focusSelectCalls.length, 1);
+  assert.equal(focusSelectCalls[0].el, rowsAfterAdd[0].querySelector('h3'));
+  assert.deepEqual(plain(focusSelectCalls[0].opts), { preventScroll: true });
+  assert.equal(scrollCalls.length, 1);
+  assert.equal(scrollCalls[0].behavior, 'smooth');
+  assert.ok(scrollCalls[0].top < 1300, 'Should scroll up toward the 09:00 row');
+  assert.equal(historyCount, 1);
+
+  // 2) Editing existing 18:00 row to 10:00 moves it between 09:00 and 12:00 and scrolls to it.
+  win.scrollY = 1200;
+  row18.top = 340;
+  editor.openScheduleTimeDialog(row18, panel);
+  elements.get('#scheduleTimeStart').value = '10:00';
+  editor.saveScheduleTime();
+  assert.deepEqual(panel.querySelectorAll(':scope > .timeline-row').map(r => r.querySelector('.time').textContent), ['09:00', '10:00', '12:00']);
+  assert.equal(scrollCalls.length, 2);
+  assert.ok(scrollCalls[1].top < 1200, 'Should scroll up toward the moved 10:00 row');
+
+  // 3) Changing only end time (12:00 -> 12:00~14:00) keeps position and does not scroll.
+  const scrollCountBefore = scrollCalls.length;
+  editor.openScheduleTimeDialog(row12, panel);
+  elements.get('#scheduleTimeStart').value = '12:00';
+  elements.get('#scheduleTimeEnd').value = '14:00';
+  editor.saveScheduleTime();
+  assert.deepEqual(panel.querySelectorAll(':scope > .timeline-row').map(r => r.dataset.rowId), ['new-row-1', 'r2', 'r1']);
+  assert.equal(scrollCalls.length, scrollCountBefore, 'Same start time should not trigger move or scroll');
+
+  // 4) Adding an unspecified label appends before the bottom add button.
+  editor.openScheduleTimeDialog(null, panel);
+  elements.get('#scheduleTimeMode').value = 'label';
+  elements.get('#scheduleTimeLabel').value = '미정';
+  editor.saveScheduleTime();
+  await Promise.resolve();
+  assert.equal(panel.children.at(-1), addBtn, 'Add button remains last in the panel');
+  assert.equal(panel.querySelectorAll(':scope > .timeline-row').at(-1).querySelector('.time').textContent, '미정');
 });
 
 test('여행 시작·마지막·짧은 여행에서도 표시 범위가 벗어나지 않는다', () => {

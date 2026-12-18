@@ -9,7 +9,7 @@
   }
 
 
-  function focusAndSelect(element){element?.focus();const selection=window.getSelection();if(!selection||!element)return;const range=document.createRange();range.selectNodeContents(element);selection.removeAllRanges();selection.addRange(range);}
+  function focusAndSelect(element,{preventScroll=false}={}){element?.focus(preventScroll?{preventScroll:true}:undefined);const selection=window.getSelection();if(!selection||!element)return;const range=document.createRange();range.selectNodeContents(element);selection.removeAllRanges();selection.addRange(range);}
   function insertPlainText(target,text){
     try{if(typeof document.execCommand==='function'&&document.execCommand('insertText',false,text))return;}catch(error){console.debug('기본 텍스트 삽입을 사용할 수 없습니다.',error);}
     const selection=window.getSelection(),range=selection?.rangeCount?selection.getRangeAt(0):document.createRange();

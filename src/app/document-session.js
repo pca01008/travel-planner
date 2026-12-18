@@ -65,6 +65,11 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
     }
   }
   function initializeHistory(current){history=[clone(current)];historyIndex=0;historyFingerprint=undefined;}
+  function hasCurrentHistory(current,currentFingerprint=fingerprint(current)){
+    if(historyIndex<0||historyIndex>=history.length)return false;
+    historyFingerprint??=fingerprint(history[historyIndex]);
+    return historyFingerprint===currentFingerprint;
+  }
   function recordLocalChange(next,nextFingerprint=fingerprint(next)){
     if(historyIndex>=0){
       historyFingerprint??=fingerprint(history[historyIndex]);
@@ -87,5 +92,5 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   }
   return Object.freeze({snapshot,flags,establishBaseline,acceptPublished,prepareOverwrite,adoptImportBaseline,
     restoreDraftBaseline,canAdoptRemote,rememberRemote,markClean,acceptOfflineSave,dirty,updateDirty,enterPreview,leavePreview,blockWrites,
-    acceptPrepResult,initializeHistory,recordLocalChange,moveHistory,reconcileHistory,cancelHistory,queueHistory});
+    acceptPrepResult,initializeHistory,hasCurrentHistory,recordLocalChange,moveHistory,reconcileHistory,cancelHistory,queueHistory});
 }

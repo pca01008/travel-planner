@@ -1,4 +1,4 @@
-function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
+function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
 const narrowTimetableQuery = window.matchMedia('(max-width:620px)');
 let timetableActive = false;
 let timetableStart = 0;
@@ -175,7 +175,7 @@ let syncingDayRadio = false;
     $('#timetablePrev').onclick=()=>{timetableStart=Math.max(0,timetableStart-1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableNext').onclick=()=>{timetableStart=Math.min(TRIP_DAYS.length-1,timetableStart+1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableStart').onchange=event=>{timetableStart=Number(event.target.value);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
-    $('#timetableDetailClose').onclick=()=>{$('#timetableDetail').hidden=true;};
+    $('#timetableDetailClose').onclick=()=>{closeDialog($('#timetableDetail'));};
     window.addEventListener('beforeprint',()=>{$('main').hidden=false;},{signal:listenerController.signal});
     window.addEventListener('afterprint',syncScheduleView,{signal:listenerController.signal});
     const onViewportResize=()=>{

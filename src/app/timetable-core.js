@@ -81,10 +81,51 @@ function layoutTimetableEvents(events,{pixelsPerHour=64,minHeight=56}={}) {
     finishGroup();return items;
   }
 
+const LOCAL_ZONE_ALIASES = Object.freeze({
+  'Asia/Seoul': ['KST'],
+  'Asia/Tokyo': ['JST'],
+  'Asia/Makassar': ['WITA'],
+  'Asia/Jakarta': ['WIB'],
+  'Asia/Jayapura': ['WIT']
+});
+
+function normalizeScheduleZone(zone, localZones = []) {
+  const cleaned = String(zone || '').trim().toUpperCase();
+  if (!cleaned) return '';
+  const localSet = new Set();
+  for (const item of localZones) {
+    const raw = String(item || '').trim();
+    if (!raw) continue;
+    localSet.add(raw.toUpperCase());
+    for (const alias of LOCAL_ZONE_ALIASES[raw] || []) localSet.add(alias);
+  }
+  return localSet.has(cleaned) ? '' : cleaned;
+}
+
+function scheduleInsertIndex(existingItems, target, { localZones = [] } = {}) {
+  const parsed = parseTimetableTime(target?.time);
+  if (!parsed) return null;
+  const targetZone = normalizeScheduleZone(target?.zone, localZones);
+  let lastComparable = -1;
+  for (let index = 0; index < existingItems.length; index++) {
+    const item = existingItems[index];
+    const itemParsed = parseTimetableTime(item?.time);
+    if (!itemParsed) continue;
+    const itemZone = normalizeScheduleZone(item?.zone, localZones);
+    if (itemZone === targetZone) {
+      if (itemParsed.start > parsed.start) return index;
+      lastComparable = index;
+    } else if (lastComparable !== -1) {
+      return index;
+    }
+  }
+  return lastComparable === -1 ? null : existingItems.length;
+}
+
 function timetableWindow(total,start,range) {
     const count=range==='all'?total:Math.min(total,1);
     const first=Math.min(Math.max(0,start),Math.max(0,total-count));
     return {start:first,count,end:first+count};
   }
-return Object.freeze({parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,timetableWindow});
+return Object.freeze({parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,normalizeScheduleZone,scheduleInsertIndex,timetableWindow});
 }

@@ -189,9 +189,14 @@ function bindAuthentication(){
         receivePublishedState(published,'editor-entry');
       }catch(error){if(!entryIsCurrent(generation))return;if(blockUnsupportedDocument(error))return;console.warn(error);setStatus('최신 저장본 확인 실패 · 현재 화면에서 편집합니다.');}
     }
-    if(!entryIsCurrent(generation)||body.classList.contains('previewing')||documentSession.snapshot().documentWriteBlock)return;
-    setEditingUI(true);initializeHistory();resetInactivityTimer();setStatus(documentSession.snapshot().pendingDraft?'편집 중 · 저장되지 않음':'편집 모드');
+    const activeTabId=$('.day-radio:checked')?.id;
+    if(!entryIsCurrent(generation)||body.classList.contains('previewing')||documentSession.snapshot().documentWriteBlock||(activeTabId&&!/^d\d+$/.test(activeTabId)))return;
+    setEditingUI(true);
+    if(documentSession.hasCurrentHistory?.(captureState()))updateHistoryControls();
+    else initializeHistory();
+    resetInactivityTimer();setStatus(documentSession.snapshot().pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중');
   }
+  function pauseScheduleEditing(){if(!body.classList.contains('editing'))return;checkpointPendingHistory();setEditingUI(false);}
   function requestAuthentication(purpose,generation){if(generation===undefined)editorEntryGeneration++;authPurpose=purpose;$('#authSubmit').disabled=false;$('#authTitle').textContent=purpose==='edit'?'편집자 확인':(purpose==='versions'||purpose==='versions-compare')?'버전 관리자 확인':purpose==='import'?'편집본 불러오기 권한 확인':purpose==='ledger-settings'?'가계부 설정 권한 확인':purpose==='checklist'?'체크리스트 편집자 확인':purpose==='ledger'?'가계부 편집자 확인':'저장 권한 확인';$('#authError').textContent='';$('#editorPassword').value='';showDialog($('#authDialog'));$('#editorPassword').focus();}
   async function runPurpose(purpose,generation=editorEntryGeneration){
     if(!entryIsCurrent(generation))return;
@@ -244,7 +249,7 @@ function bindAuthentication(){
     }else compute();
   }
   function isDirty(){return documentSession.dirty(captureState());}
-  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'편집 중 · 저장되지 않음':'편집 모드'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
+  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
   function setEditable(on){
     $$('main [contenteditable],.checklist label>span:not(.check-actions)').forEach(el=>el.contentEditable=on?'true':'false');
     syncScheduleFieldEditing(on);
@@ -314,5 +319,5 @@ function isOperationBusy(){return operationBusy;}
 function isOperationCancelled(){return operationCancelled;}
 
 function currentOperationSignal(){return operationController?.signal;}
-return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
+return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,pauseScheduleEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
 }

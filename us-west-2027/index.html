@@ -227,9 +227,6 @@ main{max-width:680px;padding:12px}.panel{padding:0;background:var(--paper);borde
 .checklist{margin:0;padding:12px 16px 16px;border:0}.checklist h3{font-size:14px}
 .checklist label{display:flex;align-items:flex-start;gap:9px;padding:11px 0;border-bottom:1px solid #edf0f3;color:var(--ink);font-size:13px;line-height:1.45}
 .checklist label input{flex:none;margin:3px 0 0}.checklist label span{flex:1;min-width:0}.checklist label:last-child{border-bottom:0}
-.editing .checklist input[type="checkbox"]{display:none}
-.editing .checklist label span[contenteditable="true"]{outline:2px dashed var(--blue);outline-offset:3px;border-radius:3px}
-#addCheckBtn{display:none}.editing #addCheckBtn{display:inline-block}
 .auth-dialog[hidden]{display:none}.auth-dialog{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(15,27,42,.48)}.auth-card{width:min(100%,360px);padding:22px;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(15,27,42,.24)}.auth-card h2{margin:0 0 7px;font-size:19px}.auth-card p{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.45}.auth-card label{display:block;margin-bottom:7px;font-size:12px;font-weight:800}.auth-card input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;font-size:16px}.auth-actions{display:flex;gap:8px;margin-top:14px}.auth-actions button{border:0;border-radius:8px;padding:10px 12px;font-size:12px;font-weight:900}.auth-cancel{background:#edf1f5;color:var(--ink)}.auth-submit{background:var(--navy);color:#fff}.auth-error{min-height:18px;margin-top:10px;color:var(--red);font-size:12px}
 
 }
@@ -494,7 +491,6 @@ main{max-width:860px;min-height:calc(100dvh - 120px);padding:16px 0}
   margin:0;
   accent-color:var(--blue);
 }
-.editing .checklist input[type="checkbox"]{display:none}
 .check-delete,.row-delete{
   border:1px solid #f2d1cd;
   border-radius:9px;
@@ -2082,15 +2078,56 @@ function layoutTimetableEvents(events,{pixelsPerHour=64,minHeight=56}={}) {
     finishGroup();return items;
   }
 
+const LOCAL_ZONE_ALIASES = Object.freeze({
+  'Asia/Seoul': ['KST'],
+  'Asia/Tokyo': ['JST'],
+  'Asia/Makassar': ['WITA'],
+  'Asia/Jakarta': ['WIB'],
+  'Asia/Jayapura': ['WIT']
+});
+
+function normalizeScheduleZone(zone, localZones = []) {
+  const cleaned = String(zone || '').trim().toUpperCase();
+  if (!cleaned) return '';
+  const localSet = new Set();
+  for (const item of localZones) {
+    const raw = String(item || '').trim();
+    if (!raw) continue;
+    localSet.add(raw.toUpperCase());
+    for (const alias of LOCAL_ZONE_ALIASES[raw] || []) localSet.add(alias);
+  }
+  return localSet.has(cleaned) ? '' : cleaned;
+}
+
+function scheduleInsertIndex(existingItems, target, { localZones = [] } = {}) {
+  const parsed = parseTimetableTime(target?.time);
+  if (!parsed) return null;
+  const targetZone = normalizeScheduleZone(target?.zone, localZones);
+  let lastComparable = -1;
+  for (let index = 0; index < existingItems.length; index++) {
+    const item = existingItems[index];
+    const itemParsed = parseTimetableTime(item?.time);
+    if (!itemParsed) continue;
+    const itemZone = normalizeScheduleZone(item?.zone, localZones);
+    if (itemZone === targetZone) {
+      if (itemParsed.start > parsed.start) return index;
+      lastComparable = index;
+    } else if (lastComparable !== -1) {
+      return index;
+    }
+  }
+  return lastComparable === -1 ? null : existingItems.length;
+}
+
 function timetableWindow(total,start,range) {
     const count=range==='all'?total:Math.min(total,1);
     const first=Math.min(Math.max(0,start),Math.max(0,total-count));
     return {start:first,count,end:first+count};
   }
-return Object.freeze({parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,timetableWindow});
+return Object.freeze({parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,normalizeScheduleZone,scheduleInsertIndex,timetableWindow});
 }
 
-function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
+function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
 const narrowTimetableQuery = window.matchMedia('(max-width:620px)');
 let timetableActive = false;
 let timetableStart = 0;
@@ -2267,7 +2304,7 @@ let syncingDayRadio = false;
     $('#timetablePrev').onclick=()=>{timetableStart=Math.max(0,timetableStart-1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableNext').onclick=()=>{timetableStart=Math.min(TRIP_DAYS.length-1,timetableStart+1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableStart').onchange=event=>{timetableStart=Number(event.target.value);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
-    $('#timetableDetailClose').onclick=()=>{$('#timetableDetail').hidden=true;};
+    $('#timetableDetailClose').onclick=()=>{closeDialog($('#timetableDetail'));};
     window.addEventListener('beforeprint',()=>{$('main').hidden=false;},{signal:listenerController.signal});
     window.addEventListener('afterprint',syncScheduleView,{signal:listenerController.signal});
     const onViewportResize=()=>{
@@ -2299,7 +2336,7 @@ return Object.freeze({disposeTimetable,timetableClock,timetableDate,timetableZon
   }
 
 
-  function focusAndSelect(element){element?.focus();const selection=window.getSelection();if(!selection||!element)return;const range=document.createRange();range.selectNodeContents(element);selection.removeAllRanges();selection.addRange(range);}
+  function focusAndSelect(element,{preventScroll=false}={}){element?.focus(preventScroll?{preventScroll:true}:undefined);const selection=window.getSelection();if(!selection||!element)return;const range=document.createRange();range.selectNodeContents(element);selection.removeAllRanges();selection.addRange(range);}
   function insertPlainText(target,text){
     try{if(typeof document.execCommand==='function'&&document.execCommand('insertText',false,text))return;}catch(error){console.debug('기본 텍스트 삽입을 사용할 수 없습니다.',error);}
     const selection=window.getSelection(),range=selection?.rangeCount?selection.getRangeAt(0):document.createRange();
@@ -3511,6 +3548,11 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
     }
   }
   function initializeHistory(current){history=[clone(current)];historyIndex=0;historyFingerprint=undefined;}
+  function hasCurrentHistory(current,currentFingerprint=fingerprint(current)){
+    if(historyIndex<0||historyIndex>=history.length)return false;
+    historyFingerprint??=fingerprint(history[historyIndex]);
+    return historyFingerprint===currentFingerprint;
+  }
   function recordLocalChange(next,nextFingerprint=fingerprint(next)){
     if(historyIndex>=0){
       historyFingerprint??=fingerprint(history[historyIndex]);
@@ -3533,7 +3575,7 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   }
   return Object.freeze({snapshot,flags,establishBaseline,acceptPublished,prepareOverwrite,adoptImportBaseline,
     restoreDraftBaseline,canAdoptRemote,rememberRemote,markClean,acceptOfflineSave,dirty,updateDirty,enterPreview,leavePreview,blockWrites,
-    acceptPrepResult,initializeHistory,recordLocalChange,moveHistory,reconcileHistory,cancelHistory,queueHistory});
+    acceptPrepResult,initializeHistory,hasCurrentHistory,recordLocalChange,moveHistory,reconcileHistory,cancelHistory,queueHistory});
 }
 /** Synchronous identities keep comparisons local, including embedded offline photos. */
 function createPhotoResources({SUPABASE_URL,MEDIA_BUCKET,baseUrl}){
@@ -3934,11 +3976,97 @@ function createTripRepository({client, tripId, offline, publishedReadMs = () => 
   return Object.freeze({fetchPublishedState, saveDocument, readVersionMetadata, readVersionContent, subscribe, dispose});
 }
 
-/** Dialog stack, choice resolution and focus restoration; no document I/O. */
-function createDialogs({$, $$, body}) {
+/** Dialog stack, choice resolution, history back-button sync and focus restoration; no document I/O. */
+function createDialogs({$, $$, body, win = window}) {
   let noticeResolver=null, noticeInputValue='', countdownTimer=null, observer=null;
   const dialogFocusOrigins=new WeakMap(), openDialogStack=[];
   const backgroundInert=new Map();
+  const HISTORY_KEY='__tripDialog';
+  const historySessionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  let historyActive=false, trackedDepth=0, pendingGoTarget=null;
+  let savedScrollRestoration=null, scrollRestorationTimer=null;
+
+function holdScrollRestoration(){
+    if(scrollRestorationTimer!==null){clearTimeout(scrollRestorationTimer);scrollRestorationTimer=null;}
+    if(!win?.history||!('scrollRestoration' in win.history))return;
+    if(savedScrollRestoration===null){
+      try{savedScrollRestoration=win.history.scrollRestoration;}catch(_){savedScrollRestoration=null;return;}
+    }
+    try{win.history.scrollRestoration='manual';}catch(_){}
+  }
+function restoreScrollRestoration(){
+    if(scrollRestorationTimer!==null){clearTimeout(scrollRestorationTimer);scrollRestorationTimer=null;}
+    if(savedScrollRestoration===null)return;
+    const previous=savedScrollRestoration;savedScrollRestoration=null;
+    if(!win?.history||!('scrollRestoration' in win.history))return;
+    try{win.history.scrollRestoration=previous;}catch(_){}
+  }
+function scheduleScrollRestorationRelease(){
+    if(savedScrollRestoration===null||openDialogStack.length>0||trackedDepth>0||pendingGoTarget!==null)return;
+    if(scrollRestorationTimer!==null)clearTimeout(scrollRestorationTimer);
+    scrollRestorationTimer=setTimeout(()=>{
+      scrollRestorationTimer=null;
+      if(openDialogStack.length===0&&trackedDepth===0&&pendingGoTarget===null)restoreScrollRestoration();
+    },0);
+  }
+
+function isPlainState(value){return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
+function withoutHistoryKey(state){if(!isPlainState(state))return state??null;const copy={...state};delete copy[HISTORY_KEY];return Object.keys(copy).length?copy:null;}
+function withHistoryEntry(state,depth){const base=isPlainState(state)?{...state}:{};base[HISTORY_KEY]={session:historySessionId,depth};return base;}
+function readHistoryDepth(){const entry=win?.history?.state?.[HISTORY_KEY];return entry&&entry.session===historySessionId&&Number.isInteger(entry.depth)&&entry.depth>0?entry.depth:0;}
+function syncDialogHistory(){
+    if(!historyActive||!win?.history||pendingGoTarget!==null)return;
+    const desired=openDialogStack.length;
+    if(desired>trackedDepth){
+      holdScrollRestoration();
+      while(trackedDepth<desired){
+        const nextDepth=trackedDepth+1;
+        try{win.history.pushState(withHistoryEntry(win.history.state,nextDepth),'');trackedDepth=nextDepth;}
+        catch(_){break;}
+      }
+      if(trackedDepth===0&&pendingGoTarget===null)restoreScrollRestoration();
+      return;
+    }
+    if(desired<trackedDepth){
+      const currentDepth=readHistoryDepth();
+      if(currentDepth<trackedDepth)trackedDepth=currentDepth;
+      if(desired<trackedDepth){
+        const delta=trackedDepth-desired;
+        pendingGoTarget=desired;
+        try{win.history.go(-delta);}
+        catch(_){pendingGoTarget=null;trackedDepth=readHistoryDepth();scheduleScrollRestorationRelease();}
+      }else{
+        scheduleScrollRestorationRelease();
+      }
+    }
+  }
+function dismissDialogsForHistory(targetDepth){
+    const targets=openDialogStack.slice(targetDepth).reverse();
+    for(const dialog of targets){
+      if(dialog.hidden||!openDialogStack.includes(dialog))continue;
+      closeTopDialog(dialog);
+      removeClosedDialogs({syncHistory:false});
+    }
+  }
+function handlePopState(){
+    if(!historyActive)return;
+    const actualDepth=readHistoryDepth();
+    if(pendingGoTarget!==null){
+      const expected=pendingGoTarget;pendingGoTarget=null;
+      trackedDepth=Math.min(actualDepth,openDialogStack.length);
+      if(actualDepth<expected&&actualDepth<openDialogStack.length)dismissDialogsForHistory(actualDepth);
+      syncDialogHistory();
+      scheduleScrollRestorationRelease();
+      return;
+    }
+    if(actualDepth>openDialogStack.length){
+      try{win.history.replaceState(withoutHistoryKey(win.history.state),'');}catch(_){}
+      return;
+    }
+    trackedDepth=actualDepth;
+    if(actualDepth<openDialogStack.length)dismissDialogsForHistory(actualDepth);
+    scheduleScrollRestorationRelease();
+  }
 function closeNotice(result){const field=$('#noticeField');noticeInputValue=!field.hidden?$('#noticeInput').value.trim():'';$('#noticeDialog').hidden=true;$('#sessionCountdown').hidden=true;field.hidden=true;clearInterval(countdownTimer);const resolve=noticeResolver;noticeResolver=null;if(resolve)resolve(result);}
 
 function showChoice({title,message,choices,countdown=false,input=null}){if(noticeResolver)closeNotice('replaced');noticeInputValue='';$('#noticeTitle').textContent=title;$('#noticeMessage').textContent=message;const field=$('#noticeField');field.hidden=!input;if(input){$('#noticeFieldLabel').textContent=input.label||'메모';$('#noticeInput').value=input.value||'';$('#noticeInput').placeholder=input.placeholder||'';}const actions=$('#noticeActions');actions.innerHTML='';choices.forEach(choice=>{const b=document.createElement('button');b.type='button';b.textContent=choice.label;b.className=choice.className||'action-muted';b.onclick=()=>closeNotice(choice.value);actions.appendChild(b);});$('#sessionCountdown').hidden=!countdown;showDialog($('#noticeDialog'));if(input)setTimeout(()=>$('#noticeInput').focus(),0);return new Promise(resolve=>noticeResolver=resolve);}
@@ -3989,15 +4117,16 @@ function focusDialog(dialog){
     (focusableIn(dialog)[0]||dialog).focus();
   }
 
-function removeClosedDialogs(){
+function removeClosedDialogs({syncHistory=true}={}){
     const previous=openDialogStack.at(-1);
-    let saved;
+    let saved,removed=false;
     for(let index=openDialogStack.length-1;index>=0;index--){
       const dialog=openDialogStack[index];
       if(!dialog.hidden)continue;
       if(index===openDialogStack.length-1)saved=dialogFocusOrigins.get(dialog);
-      openDialogStack.splice(index,1);dialogFocusOrigins.delete(dialog);
+      openDialogStack.splice(index,1);dialogFocusOrigins.delete(dialog);removed=true;
     }
+    if(removed&&syncHistory)syncDialogHistory();
     const next=openDialogStack.at(-1);
     if(previous===next)return;
     updateDialogBackground();
@@ -4011,7 +4140,7 @@ function removeClosedDialogs(){
   }
 
 function showDialog(dialog){
-    removeClosedDialogs();
+    removeClosedDialogs({syncHistory:false});
     if(dialog.hidden)rememberDialogOrigin(dialog);
     dialog.hidden=false;
     registerDialogState(dialog);
@@ -4026,9 +4155,9 @@ function closeTopDialog(dialog){const closeId={checklistDialog:'checklistCancel'
 
 function registerDialogState(dialog){
     if(dialog.hidden){removeClosedDialogs();return;}
-    if(openDialogStack.includes(dialog))return;
+    if(openDialogStack.includes(dialog)){syncDialogHistory();return;}
     if(!dialogFocusOrigins.has(dialog))rememberDialogOrigin(dialog);
-    openDialogStack.push(dialog);updateDialogBackground();
+    openDialogStack.push(dialog);updateDialogBackground();syncDialogHistory();
     requestAnimationFrame(()=>{
       if(activeDialog()===dialog&&!dialog.contains(document.activeElement))focusDialog(dialog);
     });
@@ -4064,6 +4193,11 @@ function initializeDialogAccessibility(){
     observer.observe(body,{childList:true});
     document.addEventListener('keydown',handleDialogKey,true);
     document.addEventListener('focusin',guardDialogFocus,true);
+    if(win?.history?.state?.[HISTORY_KEY]){
+      try{win.history.replaceState(withoutHistoryKey(win.history.state),'');}catch(_){}
+    }
+    historyActive=true;trackedDepth=0;pendingGoTarget=null;
+    win?.addEventListener?.('popstate',handlePopState);
   }
   function clonePageForExport(){
     const page=document.documentElement.cloneNode(true),clonedChildren=page.querySelector('body').children;
@@ -4080,6 +4214,9 @@ function initializeDialogAccessibility(){
   }
   function clearCountdown(){clearInterval(countdownTimer);}
   function dispose(){
+    historyActive=false;pendingGoTarget=null;trackedDepth=0;
+    restoreScrollRestoration();
+    win?.removeEventListener?.('popstate',handlePopState);
     observer?.disconnect();observer=null;openDialogStack.length=0;updateDialogBackground();
     document.removeEventListener('keydown',handleDialogKey,true);document.removeEventListener('focusin',guardDialogFocus,true);clearCountdown();
   }
@@ -4352,9 +4489,14 @@ function bindAuthentication(){
         receivePublishedState(published,'editor-entry');
       }catch(error){if(!entryIsCurrent(generation))return;if(blockUnsupportedDocument(error))return;console.warn(error);setStatus('최신 저장본 확인 실패 · 현재 화면에서 편집합니다.');}
     }
-    if(!entryIsCurrent(generation)||body.classList.contains('previewing')||documentSession.snapshot().documentWriteBlock)return;
-    setEditingUI(true);initializeHistory();resetInactivityTimer();setStatus(documentSession.snapshot().pendingDraft?'편집 중 · 저장되지 않음':'편집 모드');
+    const activeTabId=$('.day-radio:checked')?.id;
+    if(!entryIsCurrent(generation)||body.classList.contains('previewing')||documentSession.snapshot().documentWriteBlock||(activeTabId&&!/^d\d+$/.test(activeTabId)))return;
+    setEditingUI(true);
+    if(documentSession.hasCurrentHistory?.(captureState()))updateHistoryControls();
+    else initializeHistory();
+    resetInactivityTimer();setStatus(documentSession.snapshot().pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중');
   }
+  function pauseScheduleEditing(){if(!body.classList.contains('editing'))return;checkpointPendingHistory();setEditingUI(false);}
   function requestAuthentication(purpose,generation){if(generation===undefined)editorEntryGeneration++;authPurpose=purpose;$('#authSubmit').disabled=false;$('#authTitle').textContent=purpose==='edit'?'편집자 확인':(purpose==='versions'||purpose==='versions-compare')?'버전 관리자 확인':purpose==='import'?'편집본 불러오기 권한 확인':purpose==='ledger-settings'?'가계부 설정 권한 확인':purpose==='checklist'?'체크리스트 편집자 확인':purpose==='ledger'?'가계부 편집자 확인':'저장 권한 확인';$('#authError').textContent='';$('#editorPassword').value='';showDialog($('#authDialog'));$('#editorPassword').focus();}
   async function runPurpose(purpose,generation=editorEntryGeneration){
     if(!entryIsCurrent(generation))return;
@@ -4407,7 +4549,7 @@ function bindAuthentication(){
     }else compute();
   }
   function isDirty(){return documentSession.dirty(captureState());}
-  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'편집 중 · 저장되지 않음':'편집 모드'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
+  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
   function setEditable(on){
     $$('main [contenteditable],.checklist label>span:not(.check-actions)').forEach(el=>el.contentEditable=on?'true':'false');
     syncScheduleFieldEditing(on);
@@ -4477,10 +4619,10 @@ function isOperationBusy(){return operationBusy;}
 function isOperationCancelled(){return operationCancelled;}
 
 function currentOperationSignal(){return operationController?.signal;}
-return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
+return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,pauseScheduleEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
 }
 
-function createScheduleController({$,$$,TIMETABLE_KINDS,TRIP_DAYS,body,checkpointPendingHistory,closeDialog,configDateParts,decorateButtonIcons,editScheduleClock,escapeHtml,focusAndSelect,formatDateTab,hashText,iconSvg,isOperationBusy,isValidHttpsUrl,mapPlaceName,openMapDialog,parseTimetableTime,prefersReducedMotion,readScheduleTime,recordHistory,resetInactivityTimer,scheduleClockMask,scheduleClockValue,scheduleKindMode,scheduleTimeValue,selectActiveScheduleRow,setFieldError,showDialog,timetableClock,timetableKind,uid}) {
+function createScheduleController({$,$$,DESTINATION_TIME_ZONE='',TIMETABLE_KINDS,TRIP_DAYS,body,checkpointPendingHistory,closeDialog,configDateParts,decorateButtonIcons,editScheduleClock,escapeHtml,focusAndSelect,formatDateTab,hashText,iconSvg,isOperationBusy,isValidHttpsUrl,mapPlaceName,normalizeScheduleZone=(zone='')=>String(zone||'').trim().toUpperCase(),openMapDialog,parseTimetableTime,prefersReducedMotion,readScheduleTime,recordHistory,resetInactivityTimer,scheduleClockMask,scheduleClockValue,scheduleInsertIndex=()=>null,scheduleKindMode,scheduleTimeValue,selectActiveScheduleRow,setFieldError,showDialog,syncStickyOffsets=()=>0,timetableClock,timetableKind,timetableZoneName=()=>'',uid}) {
 let scheduleTimeTarget = null;
 let referenceTarget = null;
   function addTimeRow(){const id=$('.day-radio:checked')?.id||'';if(!/^d\d+$/.test(id))return;openScheduleTimeDialog(null,$('.day'+id.slice(1)));}
@@ -4549,28 +4691,81 @@ let referenceTarget = null;
     ['#scheduleTimeStart','#scheduleTimeEnd'].forEach(id=>$(id).removeAttribute('aria-invalid'));
     $('#scheduleTimePreview').textContent=result.error?'':result.time+(zone?' · '+zone:'')+(result.overnight?' · 다음 날 종료':'');
   }
+  function panelLocalZones(panel) {
+    const zones=[];
+    if(DESTINATION_TIME_ZONE)zones.push(DESTINATION_TIME_ZONE);
+    const dayClass=Array.from(panel?.classList||[]).find(name=>/^day\d+$/.test(name));
+    const day=dayClass?TRIP_DAYS[Number(dayClass.slice(3))-1]:null;
+    if(day?.date){const name=timetableZoneName(day.date);if(name)zones.push(name);}
+    return zones;
+  }
+  function insertScheduleRowAt(panel,row,otherRows,targetIndex) {
+    if(targetIndex!==null&&targetIndex>=0&&targetIndex<otherRows.length){otherRows[targetIndex].before(row);return;}
+    const addButton=panel.querySelector(':scope > .day-add-row-btn');
+    if(addButton)addButton.before(row);else panel.appendChild(row);
+  }
+  function scrollScheduleRowIntoView(row) {
+    if(!row?.isConnected)return;
+    const safeTop=(typeof syncStickyOffsets==='function'?syncStickyOffsets():0)+12;
+    const nav=$('.bottom-nav'),navRect=nav?nav.getBoundingClientRect():null;
+    const visibleBottom=navRect&&navRect.height>0&&navRect.top>window.innerHeight/2?navRect.top-12:window.innerHeight-12;
+    const rect=row.getBoundingClientRect();
+    if(rect.top>=safeTop&&rect.bottom<=visibleBottom)return;
+    const available=Math.max(0,visibleBottom-safeTop),rowTop=rect.top+window.scrollY;
+    const desiredTop=rect.height>=available*0.7?rowTop-safeTop:rowTop-safeTop-Math.max(0,(available-rect.height)/2);
+    const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+    window.scrollTo({top:Math.max(0,Math.min(maxScroll,Math.round(desiredTop))),behavior:prefersReducedMotion()?'auto':'smooth'});
+  }
+  function highlightScheduleRow(row) {
+    if(prefersReducedMotion())return;
+    const card=row?.querySelector('.card');
+    if(typeof card?.animate==='function')card.animate([{boxShadow:'0 0 0 3px var(--focus)'},{boxShadow:'0 0 0 0 transparent'}],{duration:900,easing:'ease-out'});
+  }
   function saveScheduleTime() {
     if(!body.classList.contains('editing')||!scheduleTimeTarget)return;
     const result=scheduleTimeFormValue();
     if(result.error){$('#scheduleTimeError').textContent=result.error;$('#scheduleTimeError').hidden=false;const input=$(result.field==='end'?'#scheduleTimeEnd':'#scheduleTimeStart');input.setAttribute('aria-invalid','true');input.focus();return;}
     const {panel}=scheduleTimeTarget;let {row}=scheduleTimeTarget;const isNew=!row,zone=$('#scheduleTimeZone').value.trim();
     if(!panel.isConnected||row&&!row.isConnected){closeScheduleTimeDialog();return;}
+    const localZones=panelLocalZones(panel),nextParsed=parseTimetableTime(result.time);
     // Release the background before inserting editable fields. Linux WebKit
     // can focus a field created under inert yet fail to insert typed text.
     closeScheduleTimeDialog();
-    if(isNew){row=document.createElement('div');row.className='timeline-row';row.dataset.rowId=uid('row');row.innerHTML='<div class="time" contenteditable="false"></div><div class="rail"><i class="dot"></i></div><article class="card"><h3></h3><div class="remark"></div></article>';const addButton=panel.querySelector(':scope > .day-add-row-btn');if(addButton)addButton.before(row);else panel.appendChild(row);row.querySelectorAll(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,true));}
-    const original=readScheduleTime(row);
+    let moved=false;
+    if(isNew){
+      const existingRows=Array.from(panel.querySelectorAll(':scope > .timeline-row'));
+      const targetIndex=scheduleInsertIndex(existingRows.map(readScheduleTime),{time:result.time,zone},{localZones});
+      row=document.createElement('div');row.className='timeline-row';row.dataset.rowId=uid('row');row.innerHTML='<div class="time" contenteditable="false"></div><div class="rail"><i class="dot"></i></div><article class="card"><h3></h3><div class="remark"></div></article>';
+      insertScheduleRowAt(panel,row,existingRows,targetIndex);
+      row.querySelectorAll(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,true));
+    }
+    const original=readScheduleTime(row),originalParsed=parseTimetableTime(original.time);
     if(isNew||original.time!==result.time||original.zone!==zone){
-      const parsed=parseTimetableTime(result.time),timeNode=row.querySelector('.time');
-      if(parsed?.end!=null){const [,start,end]=result.time.match(/^(\d{1,2}:\d{2})(.*)$/);timeNode.innerHTML=escapeHtml(start)+'<span class="schedule-time-end">'+escapeHtml(end)+'</span>';}
+      const timeNode=row.querySelector('.time');
+      if(nextParsed?.end!=null){const [,start,end]=result.time.match(/^(\d{1,2}:\d{2})(.*)$/);timeNode.innerHTML=escapeHtml(start)+'<span class="schedule-time-end">'+escapeHtml(end)+'</span>';}
       else timeNode.textContent=result.time;
       if(zone){const small=document.createElement('small');small.textContent=zone;timeNode.appendChild(small);}
+    }
+    if(!isNew&&nextParsed&&(originalParsed?.start!==nextParsed.start||normalizeScheduleZone(original.zone,localZones)!==normalizeScheduleZone(zone,localZones))){
+      const allRows=Array.from(panel.querySelectorAll(':scope > .timeline-row')),currentIndex=allRows.indexOf(row),otherRows=allRows.filter(item=>item!==row);
+      const targetIndex=scheduleInsertIndex(otherRows.map(readScheduleTime),{time:result.time,zone},{localZones});
+      if(targetIndex!==null&&targetIndex!==currentIndex){
+        const focusedInside=row.contains(document.activeElement)?document.activeElement:null;
+        insertScheduleRowAt(panel,row,otherRows,targetIndex);
+        if(focusedInside?.isConnected&&document.activeElement!==focusedInside)focusedInside.focus({preventScroll:true});
+        moved=true;
+      }
     }
     decorateScheduleRows();recordHistory();resetInactivityTimer();
     // Finish the handoff before another keyboard event can change the selection.
     if(isNew)queueMicrotask(()=>{
-      if(row.isConnected&&body.classList.contains('editing'))focusAndSelect(row.querySelector('h3'));
+      if(row.isConnected&&body.classList.contains('editing')){
+        focusAndSelect(row.querySelector('h3'),{preventScroll:true});
+        scrollScheduleRowIntoView(row);
+        highlightScheduleRow(row);
+      }
     });
+    else if(moved){scrollScheduleRowIntoView(row);highlightScheduleRow(row);}
   }
   function addScheduleWarning(row){
     const card=row?.querySelector('.card');if(!card)return;
@@ -4886,7 +5081,7 @@ async function fetchAsDataUrl(url){
   }
 return Object.freeze({blobToDataUrl,dataUrlToBlob,photoExtension,compressImage,hashBlob,publicMediaUrl,isDuplicateUpload,withPhotoRequest,immutableBlobExists,uploadImmutableBlob,uploadPhotoBlobs,fetchAsDataUrl});
 }
-function createPhotosController({isValidHttpsUrl,$,OFFLINE_MODE,blobToDataUrl,body,checkpointPendingHistory,compressImage,dataUrlToBlob,decorateMapLink,decoratePhotoFigure,escapeHtml,finishMutation,isOperationBusy,isOperationCancelled,mapPlaceName,normalizeState,recordHistory,setFieldError,setOperationBusy,setStatus,showChoice,showDialog,uid,updatePhotoMoveButtons,uploadPhotoBlobs}) {
+function createPhotosController({isValidHttpsUrl,$,OFFLINE_MODE,blobToDataUrl,body,checkpointPendingHistory,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},compressImage,dataUrlToBlob,decorateMapLink,decoratePhotoFigure,escapeHtml,finishMutation,isOperationBusy,isOperationCancelled,mapPlaceName,normalizeState,recordHistory,setFieldError,setOperationBusy,setStatus,showChoice,showDialog,uid,updatePhotoMoveButtons,uploadPhotoBlobs}) {
 let activeScheduleRow = null;
 let activePhotoFigure = null;
 
@@ -4967,8 +5162,8 @@ $('#mapDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!even
 $('#photoEditCancel').onclick=()=>{$('#photoEditDialog').hidden=true;activePhotoFigure=null;};
 $('#photoEditSave').onclick=savePhotoMetadata;
 $('#photoEditDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input')){event.preventDefault();savePhotoMetadata();}});
-$('#photoViewerClose').onclick=()=>$('#photoViewer').hidden=true;
-$('#photoViewer').addEventListener('click',event=>{if(event.target===event.currentTarget)$('#photoViewer').hidden=true;});
+$('#photoViewerClose').onclick=()=>closeDialog($('#photoViewer'));
+$('#photoViewer').addEventListener('click',event=>{if(event.target===event.currentTarget)closeDialog($('#photoViewer'));});
 $('#photoInput').onchange=e=>{void attachPhotos(Array.from(e.target.files||[]));e.target.value='';};
 document.addEventListener('click',event=>{if(isOperationBusy())return;
 const photoMove=event.target.closest('[data-move-photo]');if(photoMove&&!photoMove.disabled){movePhoto(photoMove.closest('.schedule-photo'),Number(photoMove.dataset.movePhoto));return;}
@@ -5061,12 +5256,23 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
   function appendReadonlyRuntime(root){
     const script=document.createElement('script');script.id='readonlyRuntime';script.textContent=`(()=>{
       const q=(selector,scope=document)=>scope.querySelector(selector),qa=(selector,scope=document)=>Array.from(scope.querySelectorAll(selector));
-      let lastPhotoTrigger=null,isolated=[];
+      const historyKey='__tripReadonlyPhotoViewer',historySession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+      let lastPhotoTrigger=null,isolated=[],hasHistory=false,pendingBack=false,needsPush=false;
+      const isPlain=v=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
+      const isCurrentHistory=()=>history.state?.[historyKey]===historySession;
+      const stripHistory=state=>{if(!isPlain(state))return state??null;const copy={...state};delete copy[historyKey];return Object.keys(copy).length?copy:null;};
+      if(history.state?.[historyKey]){try{history.replaceState(stripHistory(history.state),'');}catch(_){}}
+      function pushViewerHistory(){if(pendingBack){needsPush=true;return;}try{const next=isPlain(history.state)?{...history.state}:{};next[historyKey]=historySession;history.pushState(next,'');hasHistory=true;}catch(_){hasHistory=false;}}
       function sync(){
         qa('main .day').forEach(panel=>{const active=true;panel.classList.toggle('is-active',active);panel.hidden=!active;panel.setAttribute('aria-hidden',String(!active));});
       }
-      function closeViewer(){const viewer=q('#photoViewer');if(!viewer)return;viewer.hidden=true;viewer.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');isolated.forEach(([element,inert,hidden])=>{element.inert=inert;if(hidden===null)element.removeAttribute('aria-hidden');else element.setAttribute('aria-hidden',hidden);});isolated=[];lastPhotoTrigger?.focus();lastPhotoTrigger=null;}
-      function openViewer(img){const viewer=q('#photoViewer'),viewerImage=q('#photoViewerImage');if(!viewer||!viewerImage||!viewer.hidden)return;lastPhotoTrigger=img;viewerImage.src=img.dataset.fullUrl||img.src;viewerImage.alt=img.alt||'일정 사진';viewer.hidden=false;viewer.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');q('#photoViewerClose')?.focus();isolated=qa('body > *').filter(element=>element!==viewer&&!['SCRIPT','STYLE'].includes(element.tagName)).map(element=>{const previous=[element,element.inert,element.getAttribute('aria-hidden')];element.inert=true;element.setAttribute('aria-hidden','true');return previous;});}
+      function closeViewer({fromPopState=false}={}){const viewer=q('#photoViewer');if(!viewer||viewer.hidden)return;viewer.hidden=true;viewer.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');isolated.forEach(([element,inert,hidden])=>{element.inert=inert;if(hidden===null)element.removeAttribute('aria-hidden');else element.setAttribute('aria-hidden',hidden);});isolated=[];lastPhotoTrigger?.focus();lastPhotoTrigger=null;needsPush=false;if(!fromPopState&&hasHistory){hasHistory=false;if(isCurrentHistory()){pendingBack=true;try{history.back();}catch(_){pendingBack=false;}}}else if(fromPopState){hasHistory=false;}}
+      function openViewer(img){const viewer=q('#photoViewer'),viewerImage=q('#photoViewerImage');if(!viewer||!viewerImage||!viewer.hidden)return;lastPhotoTrigger=img;viewerImage.src=img.dataset.fullUrl||img.src;viewerImage.alt=img.alt||'일정 사진';viewer.hidden=false;viewer.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');pushViewerHistory();q('#photoViewerClose')?.focus();isolated=qa('body > *').filter(element=>element!==viewer&&!['SCRIPT','STYLE'].includes(element.tagName)).map(element=>{const previous=[element,element.inert,element.getAttribute('aria-hidden')];element.inert=true;element.setAttribute('aria-hidden','true');return previous;});}
+      window.addEventListener('popstate',()=>{
+        if(pendingBack){pendingBack=false;if(needsPush&&!q('#photoViewer')?.hidden){needsPush=false;pushViewerHistory();}return;}
+        if(hasHistory&&!isCurrentHistory()){closeViewer({fromPopState:true});return;}
+        if(!hasHistory&&isCurrentHistory()&&q('#photoViewer')?.hidden){try{history.replaceState(stripHistory(history.state),'');}catch(_){}}
+      });
       document.addEventListener('click',event=>{
         const img=event.target.closest?.('.schedule-photo:not(.map-capture) img');
         if(img)openViewer(img);
@@ -5757,7 +5963,7 @@ const VERSION_FILTERS = [['all','전체'],['schedule','일정'],['prep','준비'
 
 return Object.freeze({formatBytes,invalidateVersionRequest,beginVersionRequest,isCurrentVersionRequest,setVersionLoadStatus,closeVersions,readVersionRequest,showVersionLoadError,loadVersionContent,previewVersion,compareVersion,restoreSelectedVersion,openVersions,onPreviewChange,onRemoteRevision,resetVersionSelection,bindVersionsControls});
 }
-function createNavigationController({$,$$,body,iconSvg,isOperationBusy,isTimetableActive,syncScheduleView}) {
+function createNavigationController({$,$$,body,iconSvg,isOperationBusy,isTimetableActive,onLeaveScheduleEditing=null,syncScheduleView}) {
 let lastScheduleDay = 'd1';
 let tabScrollReleaseTimer = null;
 let tabScrollReleaseHandler = null;
@@ -5824,7 +6030,7 @@ function updateEditButton(){const button=$('#editBtn'),money=$('.day-radio:check
 
 function syncSelectedPanel(){const id=$('.day-radio:checked')?.id||'prep',selector=id==='prep'?'.prepday':id==='money'?'.moneyday':/^d\d+$/.test(id)?'.day'+id.slice(1):'.prepday';$$('main .panel.day').forEach(panel=>{const active=panel.matches(selector),panelId=panel.classList.contains('prepday')?'prep':panel.classList.contains('moneyday')?'money':'d'+(Array.from(panel.classList).find(name=>/^day\d+$/.test(name))||'day1').slice(3);panel.id='panel-'+panelId;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','tab-'+panelId);panel.setAttribute('aria-hidden',String(!active));panel.classList.toggle('is-active',active);});$$('.tabs label[for]').forEach(label=>{const active=label.htmlFor===id;label.id='tab-'+label.htmlFor;label.setAttribute('role','tab');label.setAttribute('aria-controls','panel-'+label.htmlFor);label.setAttribute('aria-selected',String(active));label.tabIndex=active?0:-1;label.classList.toggle('is-active',active);});}
 
-function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;body.dataset.activeSection=/^d\d+$/.test(id)?'schedule':(id||'prep');syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();syncStickyOffsets();}
+function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;else if(id&&body.classList.contains('editing')&&onLeaveScheduleEditing){onLeaveScheduleEditing();return;}body.dataset.activeSection=/^d\d+$/.test(id)?'schedule':(id||'prep');syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();syncStickyOffsets();}
 function closeToolsMenu({restoreFocus=false}={}){
   const menu=$('#toolsMenu'),toggle=$('#toolsToggle');
   if(!menu||menu.hidden)return;
@@ -6457,7 +6663,7 @@ document.addEventListener('click',event=>{const retry=event.target.closest('[dat
 
 return Object.freeze({CHECKLIST_SOON_DAYS,classifyChecklistDue,summarizeChecklistItems,sortChecklistEntries,checklistItems,checklistShape,patchCheck,patchChecklist,syncChecklistControls,renderCheckFeedback,refreshChecklistDeadlines,commitChecklistPatch,authorizeCheck,requestCheckToggle,queueCheck,checklistEditorDirty,openChecklistEditor,closeChecklistEditor,renderChecklistEditor,addChecklistItem,saveChecklistEditor,decorateChecklist,pendingCheckCount,pendingCheckBefore,isChecklistSaving,isChecklistEditorSaving,checklistEditorSnapshot,isChecklistSortedByDue,activeChecklistFilter,bindChecklistControls});
 }
-const {parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,timetableWindow} = createTimetableCore();
+const {parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,normalizeScheduleZone,scheduleInsertIndex,timetableWindow} = createTimetableCore();
 const cloneSnapshot=typeof structuredClone==='function'?structuredClone:clone;
 const draftStorage=createDraftStorage({DRAFT_DB_NAME:DRAFT_DB_NAME,DRAFT_RECORD_KEY:DRAFT_RECORD_KEY,DRAFT_SESSION_KEY:DRAFT_SESSION_KEY,LEGACY_CACHE_KEY:LEGACY_CACHE_KEY,LEGACY_DRAFT_RECORD_KEY:LEGACY_DRAFT_RECORD_KEY,PUBLIC_CACHE_RECORD_KEY:PUBLIC_CACHE_RECORD_KEY,TRIP_ID:TRIP_ID,clone:cloneSnapshot,showDraftStorageWarning:(...args)=>showDraftStorageWarning(...args)});
 const {draftCheckpointKey,readDraftCheckpoint,removeDraftCheckpoint,openDraftDatabase,acquireDraftLock,prepareDraftStorage,readDraftRecord,readPublicCache,invalidateWrites,retainDraft}=draftStorage;
@@ -6605,6 +6811,7 @@ let {checklistItems,checklistShape,patchCheck,patchChecklist,syncChecklistContro
 
 const scheduleController=createScheduleController({$:$,
 $$:$$,
+DESTINATION_TIME_ZONE:DESTINATION_TIME_ZONE,
 TIMETABLE_KINDS:TIMETABLE_KINDS,
 TRIP_DAYS:TRIP_DAYS,
 body:body,
@@ -6621,6 +6828,7 @@ iconSvg:(...args)=>iconSvg(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
 isValidHttpsUrl:(...args)=>isValidHttpsUrl(...args),
 mapPlaceName:(...args)=>mapPlaceName(...args),
+normalizeScheduleZone:(...args)=>normalizeScheduleZone(...args),
 openMapDialog:(...args)=>openMapDialog(...args),
 parseTimetableTime:(...args)=>parseTimetableTime(...args),
 prefersReducedMotion:(...args)=>prefersReducedMotion(...args),
@@ -6629,13 +6837,16 @@ recordHistory:(...args)=>recordHistory(...args),
 resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
 scheduleClockMask:(...args)=>scheduleClockMask(...args),
 scheduleClockValue:(...args)=>scheduleClockValue(...args),
+scheduleInsertIndex:(...args)=>scheduleInsertIndex(...args),
 scheduleKindMode:(...args)=>scheduleKindMode(...args),
 scheduleTimeValue:(...args)=>scheduleTimeValue(...args),
 selectActiveScheduleRow:(...args)=>selectActiveScheduleRow(...args),
 setFieldError:(...args)=>setFieldError(...args),
 showDialog:(...args)=>showDialog(...args),
+syncStickyOffsets:(...args)=>syncStickyOffsets(...args),
 timetableClock:(...args)=>timetableClock(...args),
 timetableKind:(...args)=>timetableKind(...args),
+timetableZoneName:(...args)=>timetableZoneName(...args),
 uid:(...args)=>uid(...args)});
 let {addTimeRow,closeScheduleTimeDialog,openScheduleTimeDialog,closeReferenceDialog,openReferenceDialog,saveReference,scheduleTimeFormValue,renderScheduleClock,setScheduleClock,changeScheduleClock,undoScheduleClock,initializeScheduleClocks,updateScheduleTimePreview,saveScheduleTime,addScheduleWarning,addScheduleNote,convertTourCostsToNote,moveScheduleRow,decorateDates,decorateMapLink,updatePhotoMoveButtons,decoratePhotoFigure,updateScheduleMoveButtons,updateScheduleKindControl,changeScheduleKind,updateEditableEmpty,decorateEditablePlaceholders,decorateScheduleRows,bindScheduleControls}=scheduleController;
 
@@ -6709,7 +6920,7 @@ tripRepository:tripRepository,
 updateContextControls:(...args)=>updateContextControls(...args),
 updateEditableEmpty:(...args)=>updateEditableEmpty(...args),
 writeDraftRecord:(...args)=>writeDraftRecord(...args)});
-let {invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls}=editingController;
+let {invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,pauseScheduleEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls}=editingController;
 
 const navigationController=createNavigationController({$:$,
 $$:$$,
@@ -6717,6 +6928,7 @@ body:body,
 iconSvg:(...args)=>iconSvg(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
 isTimetableActive:(...args)=>isTimetableActive(...args),
+onLeaveScheduleEditing:(...args)=>pauseScheduleEditing(...args),
 syncScheduleView:(...args)=>syncScheduleView(...args)});
 let {rememberScheduleDay,prefersReducedMotion,syncStickyOffsets,scheduleStickySync,observeStickyBars,disposeNavigation,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls}=navigationController;
 
@@ -6728,6 +6940,7 @@ PREVIEW_NOW:PREVIEW_NOW,
 TIMETABLE_KINDS:TIMETABLE_KINDS,
 TRIP_DAYS:TRIP_DAYS,
 body:body,
+closeDialog:dialogs.closeDialog,
 configDateParts:(...args)=>configDateParts(...args),
 escapeHtml:(...args)=>escapeHtml(...args),
 layoutTimetableEvents:(...args)=>layoutTimetableEvents(...args),
@@ -6878,6 +7091,7 @@ OFFLINE_MODE:OFFLINE_MODE,
 blobToDataUrl:(...args)=>blobToDataUrl(...args),
 body:body,
 checkpointPendingHistory:()=>checkpointPendingHistory(),
+closeDialog:dialogs.closeDialog,
 compressImage:(...args)=>compressImage(...args),
 dataUrlToBlob:(...args)=>dataUrlToBlob(...args),
 decorateMapLink:(...args)=>decorateMapLink(...args),

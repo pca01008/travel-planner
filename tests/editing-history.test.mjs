@@ -92,3 +92,56 @@ test('input uses one capture and immediately sends it to draft persistence',()=>
   f.tick(400);
   assert.equal(f.session.snapshot().historyLength,2);
 });
+
+test('pauseScheduleEditing checkpoints pending input and preserves Undo history across PREP reconciliation',async()=>{
+  let current={html:'Original',checks:[false]},activeTab='d1',sequence=0;
+  const classes=new Set(['editing']),controls=new Map(),timers=new Map();
+  const globals={setTimeout:(callback)=>{const id=++sequence;timers.set(id,callback);return id;},clearTimeout:id=>{timers.delete(id);}};
+  const session=loadFactory('documentSession',{clone,normalize:clone,fingerprint:JSON.stringify},globals);
+  session.establishBaseline(current);
+  const editor=loadFactory('editing',{
+    $:selector=>{
+      if(selector==='.day-radio:checked')return {id:activeTab};
+      if(!controls.has(selector))controls.set(selector,{});
+      return controls.get(selector);
+    },
+    $$:()=>[],
+    OFFLINE_MODE:true,
+    body:{classList:{contains:name=>classes.has(name),toggle:(name,on)=>on?classes.add(name):classes.delete(name)}},
+    captureState:()=>clone(current),
+    applyState:state=>{current=clone(state);},
+    applyStatePreservingInputs:state=>{current=clone(state);},
+    documentAdapter:{isApplying:()=>false},documentSession:session,fingerprint:JSON.stringify,
+    queueDraftPersistence:()=>{},flushDraftPersistence:async()=>{},clearCleanDraft:()=>{},
+    closeScheduleTimeDialog:()=>{},
+    syncChecklistControls:()=>{},syncScheduleFieldEditing:()=>{},updateContextControls:()=>{},
+    setStatus:()=>{},resetInactivityTimer:()=>{}
+  });
+  editor.initializeHistory();
+  current={html:'Edited schedule',checks:[false]};
+  editor.queueHistory();
+  editor.pauseScheduleEditing();
+  assert.equal(classes.has('editing'),false);
+  assert.equal(session.snapshot().historyLength,2,'Pending input is checkpointed before leaving schedule editing');
+
+  // Reconcile a PREP toggle while paused, then re-enter editing on d1.
+  const patch=state=>({...state,checks:[true]});
+  current=patch(current);
+  session.reconcileHistory(patch);
+  activeTab='prep';
+  await editor.beginEditing();
+  assert.equal(classes.has('editing'),false,'beginEditing does not activate editing on a non-schedule tab');
+
+  activeTab='d1';
+  await editor.beginEditing();
+  assert.equal(classes.has('editing'),true);
+  assert.equal(controls.get('#undoBtn').disabled,false,'Undo history survives switching to PREP and back');
+  editor.moveHistory(-1);
+  assert.deepEqual(current,{html:'Original',checks:[true]},'Undo reverts only the schedule edit while keeping PREP change');
+
+  // An unrelated mutation outside schedule editing resets history on re-entry.
+  editor.pauseScheduleEditing();
+  current={html:'Edited outside schedule',checks:[true]};
+  await editor.beginEditing();
+  assert.equal(controls.get('#undoBtn').disabled,true,'History resets when state changed outside schedule editing');
+});

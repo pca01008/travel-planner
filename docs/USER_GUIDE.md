@@ -26,7 +26,7 @@ Choose a trip on the [trip list](https://pca01008.github.io/travel-planner/). Tr
 
 The header and app icon identify each trip. Bali shows sunrise over Ubud's rice terraces, and US West shows a canyon sunset. If an installed shortcut keeps its old icon, save any drafts and close the app. Review the icon update in Chrome or add the shortcut again from that trip's page.
 
-Section and Edit controls retain focus after pointer activation, including Safari/WebKit. Focus stays in the active dialog and returns to the opening control when it closes.
+Section and Edit controls retain focus after pointer activation, including Safari/WebKit. Focus stays in the active dialog and returns to the opening control when it closes. Pressing the browser or mobile back button closes the active dialog (one level at a time for stacked dialogs) without leaving the app.
 
 These instructions describe this branch's existing-app refinement. See the [implementation record](archive/2026-10-24-legacy-ui-refinement.md) for publication status and validation limits. Further Daylight development and production migration are paused.
 
@@ -45,7 +45,7 @@ Viewing requires no login; editing requires a designated Supabase editor account
 
 ## Editing, drafts, and sign-out
 
-Start editing enables itinerary edits. Finishing with changes offers Save and exit, Continue editing, or Discard changes. Reset restores the last saved state.
+Start editing enables itinerary edits. Switching to PREP or ledger automatically exits itinerary editing while keeping any unsaved draft and undo history, so checklist toggling, **목록 편집**, **가계부 설정**, and **변경사항 저장** remain immediately available. Finishing with changes offers Save and exit, Continue editing, or Discard changes. Reset restores the last saved state.
 
 - Itinerary/ledger edits remain in tab-specific browser drafts until explicitly saved publicly. Text edits are protected immediately, including before undo history updates. Recovery is offered after refresh/tab closure when signed in; otherwise start editing and sign in first. Esc defers recovery and keeps the draft; Delete draft removes it. Deferred drafts must be recovered/deleted before new editing. Other tabs' drafts are not overwritten/deleted. Undoing all changes removes the recovery draft.
 - Undo restores the latest text even if you immediately delete an event or caution. New edits after Undo replace the redo branch.
@@ -73,7 +73,7 @@ Draft-storage failure means recent edits may exist only in the current tab. Save
 ## Itinerary and time input
 
 - Events form a timeline of times, lines, category-colored markers, and cards with a view-mode category badge. Editing keeps primary reorder/delete controls at the top of each card, lets you click the time column directly to open the time editor, adds an **이 날짜에 일정 추가** button at the bottom of each day, and groups occasional per-event tools (time, category override, multiline detail notes **상세 메모**, cautions, HTTPS reference links **참고 링크**, photos, and HTTPS map links) inside a collapsible **더보기** disclosure per card. **초기화** remains visually separated on the action bar (including offline). Legacy on-site cost boxes (`.tour-costs`) remain readable in view mode and expose **메모로 변환** and **삭제** actions while editing so they can be converted into editable multiline notes or removed. Photo captions render below each image, and non-zoomable map captures display a **위치 미리보기** cue.
-- After adding an event time, focus moves to the new title. Type into title, location/note, detail note, and caution fields without deleting placeholders. Placeholders are not saved. Viewing shows Untitled for an empty title, preserves line breaks in memos and detail notes, and hides empty notes/cautions. Existing text remains. Textual time labels, reference link names, and photo captions are selected on opening their editor for replacement.
+- After adding an event time, events with an exact clock time are inserted in chronological order for their time zone (textual labels and unspecified times append to the bottom), the viewport scrolls to keep the new row clear of sticky bars, and focus moves to the new title. Changing an existing event's start time or time zone to an exact clock time similarly repositions and scrolls to it, while manual up/down controls still let you customize order; undo reverses both the time change and move in one step. Type into title, location/note, detail note, and caution fields without deleting placeholders. Placeholders are not saved. Viewing shows Untitled for an empty title, preserves line breaks in memos and detail notes, and hides empty notes/cautions. Existing text remains. Textual time labels, reference link names, and photo captions are selected on opening their editor for replacement.
 - Add event time or Set time in daily-itinerary editing opens start and optional end inputs. Enter four digits over the faded `09:00`; the colon is skipped. All four digits are required because the example is not a value. Empty end means start-only; both empty mean unspecified. Overwrite digits/selected positions; deleting restores placeholders. Textual mode supports morning, afternoon, unspecified, etc. Time-zone labels such as KST remain separate and apply to both ends. End before start means next day. Cancel leaves the event unchanged; applied edits support undo/redo.
 - Event category defaults to Auto using title/secondary tags. Manually select sightseeing, food, transport, accommodation, rest, or other to override category/color. Manual selection survives title changes; Auto reclassifies the current title. Categories survive saving, recovery, undo/redo, and offline copies, and appear in version/import comparisons.
 
@@ -92,7 +92,7 @@ Draft-storage failure means recent edits may exist only in the current tab. Save
 - Photo description and alt text cannot be blank. Apply shows errors beside each invalid field and focuses the first; correcting a field clears its error.
 - Existence checks time out after 10 seconds; uploads/export downloads after 60 seconds per request. Cancel operation aborts requests and stops adding photos still being prepared. Already attached photos stay in the draft. Offline export fails if required photos cannot download; print/share falls back to their online URLs.
 - Document deletion does not immediately delete stored photo files, allowing earlier-version restoration.
-- Print/share photo viewers support Enter/Space, confined Tab/Shift+Tab, Esc/Close/backdrop click and focus return. While open, the background is inactive and scrolling is locked, including offline. Live photo viewers also close on backdrop click and use a 44×44px close button.
+- Print/share photo viewers support Enter/Space, confined Tab/Shift+Tab, Esc/Close/backdrop click, browser back, and focus return. While open, the background is inactive and scrolling is locked, including offline. Live photo viewers also close on backdrop click or browser/mobile back and use a 44×44px close button.
 
 ## Ledger
 
