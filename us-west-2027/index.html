@@ -3984,6 +3984,31 @@ function createDialogs({$, $$, body, win = window}) {
   const HISTORY_KEY='__tripDialog';
   const historySessionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   let historyActive=false, trackedDepth=0, pendingGoTarget=null;
+  let savedScrollRestoration=null, scrollRestorationTimer=null;
+
+function holdScrollRestoration(){
+    if(scrollRestorationTimer!==null){clearTimeout(scrollRestorationTimer);scrollRestorationTimer=null;}
+    if(!win?.history||!('scrollRestoration' in win.history))return;
+    if(savedScrollRestoration===null){
+      try{savedScrollRestoration=win.history.scrollRestoration;}catch(_){savedScrollRestoration=null;return;}
+    }
+    try{win.history.scrollRestoration='manual';}catch(_){}
+  }
+function restoreScrollRestoration(){
+    if(scrollRestorationTimer!==null){clearTimeout(scrollRestorationTimer);scrollRestorationTimer=null;}
+    if(savedScrollRestoration===null)return;
+    const previous=savedScrollRestoration;savedScrollRestoration=null;
+    if(!win?.history||!('scrollRestoration' in win.history))return;
+    try{win.history.scrollRestoration=previous;}catch(_){}
+  }
+function scheduleScrollRestorationRelease(){
+    if(savedScrollRestoration===null||openDialogStack.length>0||trackedDepth>0||pendingGoTarget!==null)return;
+    if(scrollRestorationTimer!==null)clearTimeout(scrollRestorationTimer);
+    scrollRestorationTimer=setTimeout(()=>{
+      scrollRestorationTimer=null;
+      if(openDialogStack.length===0&&trackedDepth===0&&pendingGoTarget===null)restoreScrollRestoration();
+    },0);
+  }
 
 function isPlainState(value){return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
 function withoutHistoryKey(state){if(!isPlainState(state))return state??null;const copy={...state};delete copy[HISTORY_KEY];return Object.keys(copy).length?copy:null;}
@@ -3993,11 +4018,13 @@ function syncDialogHistory(){
     if(!historyActive||!win?.history||pendingGoTarget!==null)return;
     const desired=openDialogStack.length;
     if(desired>trackedDepth){
+      holdScrollRestoration();
       while(trackedDepth<desired){
         const nextDepth=trackedDepth+1;
         try{win.history.pushState(withHistoryEntry(win.history.state,nextDepth),'');trackedDepth=nextDepth;}
         catch(_){break;}
       }
+      if(trackedDepth===0&&pendingGoTarget===null)restoreScrollRestoration();
       return;
     }
     if(desired<trackedDepth){
@@ -4007,7 +4034,9 @@ function syncDialogHistory(){
         const delta=trackedDepth-desired;
         pendingGoTarget=desired;
         try{win.history.go(-delta);}
-        catch(_){pendingGoTarget=null;trackedDepth=readHistoryDepth();}
+        catch(_){pendingGoTarget=null;trackedDepth=readHistoryDepth();scheduleScrollRestorationRelease();}
+      }else{
+        scheduleScrollRestorationRelease();
       }
     }
   }
@@ -4027,6 +4056,7 @@ function handlePopState(){
       trackedDepth=Math.min(actualDepth,openDialogStack.length);
       if(actualDepth<expected&&actualDepth<openDialogStack.length)dismissDialogsForHistory(actualDepth);
       syncDialogHistory();
+      scheduleScrollRestorationRelease();
       return;
     }
     if(actualDepth>openDialogStack.length){
@@ -4035,6 +4065,7 @@ function handlePopState(){
     }
     trackedDepth=actualDepth;
     if(actualDepth<openDialogStack.length)dismissDialogsForHistory(actualDepth);
+    scheduleScrollRestorationRelease();
   }
 function closeNotice(result){const field=$('#noticeField');noticeInputValue=!field.hidden?$('#noticeInput').value.trim():'';$('#noticeDialog').hidden=true;$('#sessionCountdown').hidden=true;field.hidden=true;clearInterval(countdownTimer);const resolve=noticeResolver;noticeResolver=null;if(resolve)resolve(result);}
 
@@ -4184,6 +4215,7 @@ function initializeDialogAccessibility(){
   function clearCountdown(){clearInterval(countdownTimer);}
   function dispose(){
     historyActive=false;pendingGoTarget=null;trackedDepth=0;
+    restoreScrollRestoration();
     win?.removeEventListener?.('popstate',handlePopState);
     observer?.disconnect();observer=null;openDialogStack.length=0;updateDialogBackground();
     document.removeEventListener('keydown',handleDialogKey,true);document.removeEventListener('focusin',guardDialogFocus,true);clearCountdown();
