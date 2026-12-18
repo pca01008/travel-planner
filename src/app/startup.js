@@ -250,7 +250,7 @@ tripRepository:tripRepository,
 updateContextControls:(...args)=>updateContextControls(...args),
 updateEditableEmpty:(...args)=>updateEditableEmpty(...args),
 writeDraftRecord:(...args)=>writeDraftRecord(...args)});
-let {invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls}=editingController;
+let {invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,pauseScheduleEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls}=editingController;
 
 const navigationController=createNavigationController({$:$,
 $$:$$,
@@ -258,6 +258,7 @@ body:body,
 iconSvg:(...args)=>iconSvg(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
 isTimetableActive:(...args)=>isTimetableActive(...args),
+onLeaveScheduleEditing:(...args)=>pauseScheduleEditing(...args),
 syncScheduleView:(...args)=>syncScheduleView(...args)});
 let {rememberScheduleDay,prefersReducedMotion,syncStickyOffsets,scheduleStickySync,observeStickyBars,disposeNavigation,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls}=navigationController;
 

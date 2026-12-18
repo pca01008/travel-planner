@@ -45,7 +45,7 @@ Viewing requires no login; editing requires a designated Supabase editor account
 
 ## Editing, drafts, and sign-out
 
-Start editing enables itinerary edits. Finishing with changes offers Save and exit, Continue editing, or Discard changes. Reset restores the last saved state.
+Start editing enables itinerary edits. Switching to PREP or ledger automatically exits itinerary editing while keeping any unsaved draft and undo history, so checklist toggling, **목록 편집**, **가계부 설정**, and **변경사항 저장** remain immediately available. Finishing with changes offers Save and exit, Continue editing, or Discard changes. Reset restores the last saved state.
 
 - Itinerary/ledger edits remain in tab-specific browser drafts until explicitly saved publicly. Text edits are protected immediately, including before undo history updates. Recovery is offered after refresh/tab closure when signed in; otherwise start editing and sign in first. Esc defers recovery and keeps the draft; Delete draft removes it. Deferred drafts must be recovered/deleted before new editing. Other tabs' drafts are not overwritten/deleted. Undoing all changes removes the recovery draft.
 - Undo restores the latest text even if you immediately delete an event or caution. New edits after Undo replace the redo branch.

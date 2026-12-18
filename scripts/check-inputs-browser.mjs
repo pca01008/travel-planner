@@ -356,13 +356,20 @@ try {
     await page.locator('#photoCaption').fill('Enter caption');await page.locator('#photoAlt').fill('Enter alt');
     await page.locator('#photoAlt').press('Enter');await focused(photoEditTrigger);
     assert.equal(await page.locator('.day1 .schedule-photo figcaption').first().textContent(),'Enter caption');
-    // U4: Disabled #exchangeRate stays borderless/transparent even during schedule editing.
+    // U4: Leaving schedule editing for ledger exits editing cleanly while keeping unsaved drafts,
+    // exposing 가계부 설정, and keeping disabled #exchangeRate borderless/transparent.
     await selectTripTab(page,'money');
+    assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('editing')),false,'Switching to ledger exits schedule editing mode');
+    assert.equal(await page.locator('#editBtn').innerText(),'가계부 설정');
+    assert.equal(await page.locator('#saveBtn').isDisabled(),false,'Unsaved schedule draft stays ready to save on ledger tab');
     const rateChrome=await page.locator('#exchangeRate').evaluate(el=>{const s=getComputedStyle(el);return {disabled:el.disabled,bg:s.backgroundColor,border:s.borderTopColor,pointer:s.pointerEvents};});
     assert.equal(rateChrome.disabled,true);
-    assert.equal(rateChrome.bg,'rgba(0, 0, 0, 0)','#exchangeRate background must stay transparent while editing');
-    assert.equal(rateChrome.border,'rgba(0, 0, 0, 0)','#exchangeRate border must stay transparent while editing');
+    assert.equal(rateChrome.bg,'rgba(0, 0, 0, 0)','#exchangeRate background must stay transparent');
+    assert.equal(rateChrome.border,'rgba(0, 0, 0, 0)','#exchangeRate border must stay transparent');
     assert.equal(rateChrome.pointer,'none');
+    await selectTripTab(page,'d1');
+    await page.locator('#editBtn').click();
+    await page.waitForFunction(()=>document.body.classList.contains('editing'));
     await page.locator('#editBtn').click();
     await page.locator('#noticeDialog').getByRole('button',{name:'변경사항 폐기',exact:true}).click();
     await page.waitForFunction(()=>!document.body.classList.contains('editing')&&document.querySelector('#saveBtn').disabled);

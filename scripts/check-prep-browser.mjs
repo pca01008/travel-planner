@@ -205,9 +205,32 @@ try {
     await page.locator('#editBtn').click();await page.locator('.checklist-text').last().fill('초안 보존 확인');await page.locator('#checklistSave').click();await page.locator('#checklistDialog').waitFor({state:'hidden'});
     assert.equal(row.content.expenses.some(e=>e.id==='unsaved-expense'),false);assert.equal(await page.evaluate(()=>window.__prepTest.captureState().expenses.some(e=>e.id==='unsaved-expense')),true);
     assert.equal(await page.evaluate(()=>window.__prepTest.isDirty()),true);
-    // Global schedule editing cannot mutate checklist completion or text.
-    await selectTripTab(page, 'd1');await page.locator('#editBtn').click();await selectTripTab(page, 'prep');
-    assert.equal(await check(0).isDisabled(),true);assert.equal(await page.locator('.prepday label>span').first().getAttribute('contenteditable'),'false');
+    // Switching from itinerary editing to PREP exits schedule editing cleanly,
+    // keeps unsaved schedule drafts/history intact, and exposes checklist controls immediately.
+    await selectTripTab(page, 'd1');await page.locator('#editBtn').click();
+    await page.waitForFunction(()=>document.body.classList.contains('editing')&&document.querySelector('.day1 .timeline-row h3').isContentEditable);
+    const originalDayTitle=await page.locator('.day1 .timeline-row h3').first().textContent();
+    await page.locator('.day1 .timeline-row h3').first().fill('준비 탭 이동 전 임시 일정');
+    await selectTripTab(page, 'prep');
+    assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('editing')),false,'Switching to PREP exits schedule editing mode');
+    assert.equal(await page.locator('#editBtn').innerText(),'목록 편집');
+    assert.equal(await page.locator('#saveBtn').isDisabled(),false,'Unsaved schedule draft stays ready to save');
+    assert.equal(await check(0).isDisabled(),false,'PREP checkbox is enabled immediately after leaving schedule editing');
+    assert.notEqual(await check(0).evaluate(el=>getComputedStyle(el).display),'none','PREP checkbox remains visible');
+    assert.equal(await page.locator('.prepday label>span').first().getAttribute('contenteditable'),'false');
+    await page.locator('#editBtn').click();await page.locator('#checklistDialog').waitFor({state:'visible'});
+    await page.locator('#checklistAdd').click();await page.locator('.checklist-text').last().fill('일정 편집 중 추가한 준비물');
+    await page.locator('#checklistSave').click();await page.locator('#checklistDialog').waitFor({state:'hidden'});
+    assert.equal(row.content.html.includes('준비 탭 이동 전 임시 일정'),false,'PREP save must not publish unsaved schedule edit');
+    assert.equal(row.content.html.includes('일정 편집 중 추가한 준비물'),true,'PREP item added after leaving schedule editing is saved');
+    assert.equal(await page.evaluate(()=>window.__prepTest.isDirty()),true,'Schedule draft stays dirty after PREP save');
+    await selectTripTab(page, 'd1');await page.locator('#editBtn').click();
+    await page.waitForFunction(()=>document.body.classList.contains('editing'));
+    assert.equal(await page.locator('.day1 .timeline-row h3').first().textContent(),'준비 탭 이동 전 임시 일정');
+    assert.equal(await page.locator('#undoBtn').isDisabled(),false,'Schedule undo history survives switching to PREP and saving checklist');
+    await page.locator('#undoBtn').click();
+    assert.equal(await page.locator('.day1 .timeline-row h3').first().textContent(),originalDayTitle,'Undo reverts schedule edit after PREP save');
+    assert.equal(await page.evaluate(()=>window.__prepTest.captureState().html.includes('일정 편집 중 추가한 준비물')),true,'Undo keeps saved PREP item');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
     console.log(`${mobile?'Mobile':'Desktop'}: authentication, auto-save/reload, queue, rollback/retry, revision conflict, editor, cancel, blank input and draft isolation passed.`);
     await diagnostics.close(context);
