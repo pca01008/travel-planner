@@ -1,4 +1,4 @@
-const {parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,timetableWindow} = createTimetableCore();
+const {parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,normalizeScheduleZone,scheduleInsertIndex,timetableWindow} = createTimetableCore();
 const cloneSnapshot=typeof structuredClone==='function'?structuredClone:clone;
 const draftStorage=createDraftStorage({DRAFT_DB_NAME:DRAFT_DB_NAME,DRAFT_RECORD_KEY:DRAFT_RECORD_KEY,DRAFT_SESSION_KEY:DRAFT_SESSION_KEY,LEGACY_CACHE_KEY:LEGACY_CACHE_KEY,LEGACY_DRAFT_RECORD_KEY:LEGACY_DRAFT_RECORD_KEY,PUBLIC_CACHE_RECORD_KEY:PUBLIC_CACHE_RECORD_KEY,TRIP_ID:TRIP_ID,clone:cloneSnapshot,showDraftStorageWarning:(...args)=>showDraftStorageWarning(...args)});
 const {draftCheckpointKey,readDraftCheckpoint,removeDraftCheckpoint,openDraftDatabase,acquireDraftLock,prepareDraftStorage,readDraftRecord,readPublicCache,invalidateWrites,retainDraft}=draftStorage;
@@ -146,6 +146,7 @@ let {checklistItems,checklistShape,patchCheck,patchChecklist,syncChecklistContro
 
 const scheduleController=createScheduleController({$:$,
 $$:$$,
+DESTINATION_TIME_ZONE:DESTINATION_TIME_ZONE,
 TIMETABLE_KINDS:TIMETABLE_KINDS,
 TRIP_DAYS:TRIP_DAYS,
 body:body,
@@ -162,6 +163,7 @@ iconSvg:(...args)=>iconSvg(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
 isValidHttpsUrl:(...args)=>isValidHttpsUrl(...args),
 mapPlaceName:(...args)=>mapPlaceName(...args),
+normalizeScheduleZone:(...args)=>normalizeScheduleZone(...args),
 openMapDialog:(...args)=>openMapDialog(...args),
 parseTimetableTime:(...args)=>parseTimetableTime(...args),
 prefersReducedMotion:(...args)=>prefersReducedMotion(...args),
@@ -170,13 +172,16 @@ recordHistory:(...args)=>recordHistory(...args),
 resetInactivityTimer:(...args)=>resetInactivityTimer(...args),
 scheduleClockMask:(...args)=>scheduleClockMask(...args),
 scheduleClockValue:(...args)=>scheduleClockValue(...args),
+scheduleInsertIndex:(...args)=>scheduleInsertIndex(...args),
 scheduleKindMode:(...args)=>scheduleKindMode(...args),
 scheduleTimeValue:(...args)=>scheduleTimeValue(...args),
 selectActiveScheduleRow:(...args)=>selectActiveScheduleRow(...args),
 setFieldError:(...args)=>setFieldError(...args),
 showDialog:(...args)=>showDialog(...args),
+syncStickyOffsets:(...args)=>syncStickyOffsets(...args),
 timetableClock:(...args)=>timetableClock(...args),
 timetableKind:(...args)=>timetableKind(...args),
+timetableZoneName:(...args)=>timetableZoneName(...args),
 uid:(...args)=>uid(...args)});
 let {addTimeRow,closeScheduleTimeDialog,openScheduleTimeDialog,closeReferenceDialog,openReferenceDialog,saveReference,scheduleTimeFormValue,renderScheduleClock,setScheduleClock,changeScheduleClock,undoScheduleClock,initializeScheduleClocks,updateScheduleTimePreview,saveScheduleTime,addScheduleWarning,addScheduleNote,convertTourCostsToNote,moveScheduleRow,decorateDates,decorateMapLink,updatePhotoMoveButtons,decoratePhotoFigure,updateScheduleMoveButtons,updateScheduleKindControl,changeScheduleKind,updateEditableEmpty,decorateEditablePlaceholders,decorateScheduleRows,bindScheduleControls}=scheduleController;
 
