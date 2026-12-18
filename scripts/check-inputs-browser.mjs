@@ -476,13 +476,14 @@ try {
     assert.equal(await start.inputValue(), '09:30');
     await page.locator('#scheduleTimeSave').evaluate(button=>{
       button.addEventListener('click',()=>queueMicrotask(()=>{
-        const title=document.querySelector('.day1 .timeline-row:last-of-type h3');
+        const title=document.querySelectorAll('.day1 .timeline-row')[2]?.querySelector('h3');
         window.__newTitleReady=Boolean(title&&document.activeElement===title&&title.contains(getSelection().anchorNode));
       }),{once:true});
     });
     await page.locator('#scheduleTimeSave').click();
     assert.equal(await page.locator('.day1 .timeline-row').count(), oldRows + 1);
-    const row = page.locator('.day1 .timeline-row').last();
+    const row = page.locator('.day1 .timeline-row').nth(2);
+    assert.match(await row.locator('.time').textContent(), /^09:30~12:00/, 'New 09:30~12:00 row is placed between 09:00 and 10:00');
     const rowId = await row.getAttribute('data-row-id');
     const title = row.locator('h3'), detail = row.locator('.remark');
     await assertField(title, '일정 제목');
@@ -684,6 +685,52 @@ try {
     assert.equal(await tourRow.locator('.reference-link').count(), 0);
     await page.locator('#undoBtn').click();
     assert.equal(await tourRow.locator('.reference-link').textContent(), '투어 상품 안내');
+    // Adding an earlier time from the bottom of a long day (Day 3: 08:00..17:00) moves the row chronologically and scrolls it into view.
+    await selectTripTab(page, 'd3', mobile);
+    await page.locator('.day3 .day-add-row-btn').scrollIntoViewIfNeeded();
+    const scrollBeforeAdd = await page.evaluate(() => window.scrollY);
+    assert.ok(scrollBeforeAdd > 100, 'Day 3 add button starts scrolled down');
+    await page.locator('.day3 .day-add-row-btn').click();
+    await page.locator('#scheduleTimeStart').pressSequentially('0730');
+    await page.locator('#scheduleTimeSave').click();
+    const earlyRow = page.locator('.day3 .timeline-row').first();
+    assert.equal(await earlyRow.locator('.time').textContent(), '07:30', '07:30 row inserts before 08:00');
+    assert.equal(await earlyRow.locator('h3').evaluate(el => el === document.activeElement), true, 'New chronological row focuses title');
+    const earlyViewport = await earlyRow.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const sticky = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-top-offset')) || 0;
+      const nav = document.querySelector('.bottom-nav')?.getBoundingClientRect();
+      const bottom = nav && nav.height > 0 && nav.top > innerHeight / 2 ? nav.top : innerHeight;
+      return { scrollY: window.scrollY, top: rect.top, bottom: rect.bottom, sticky, safeBottom: bottom };
+    });
+    assert.ok(earlyViewport.scrollY < scrollBeforeAdd, 'Adding an earlier row scrolls up toward its slot');
+    assert.ok(earlyViewport.top >= earlyViewport.sticky && earlyViewport.bottom <= earlyViewport.safeBottom, `New row stays inside safe viewport (${JSON.stringify(earlyViewport)})`);
+    // Editing an existing later row (17:00) to an earlier time (09:30) repositions it, keeps trigger focus, scrolls to it, and undoes in one step.
+    const lateRow = page.locator('.day3 .timeline-row').last();
+    const lateRowId = await lateRow.getAttribute('data-row-id');
+    await ensureScheduleMoreOpen(lateRow);
+    const lateTimeTrigger = lateRow.locator('[data-media="time"]');
+    await lateTimeTrigger.scrollIntoViewIfNeeded();
+    await lateTimeTrigger.click();
+    await page.locator('#scheduleTimeStart').press('Control+a');
+    await page.locator('#scheduleTimeStart').pressSequentially('0930');
+    await page.locator('#scheduleTimeSave').click();
+    const movedRow = page.locator(`.day3 .timeline-row[data-row-id="${lateRowId}"]`);
+    const movedIndex = await page.locator('.day3 .timeline-row').evaluateAll((rows, id) => rows.findIndex(r => r.dataset.rowId === id), lateRowId);
+    assert.equal(movedIndex, 3, 'Edited 09:30 row moves between 09:00 and 10:00');
+    assert.equal(await movedRow.locator('[data-media="time"]').evaluate(el => el === document.activeElement), true, 'Moved row retains trigger focus');
+    const movedViewport = await movedRow.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const sticky = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-top-offset')) || 0;
+      const nav = document.querySelector('.bottom-nav')?.getBoundingClientRect();
+      const bottom = nav && nav.height > 0 && nav.top > innerHeight / 2 ? nav.top : innerHeight;
+      return { top: rect.top, bottom: rect.bottom, sticky, safeBottom: bottom };
+    });
+    assert.ok(movedViewport.top >= movedViewport.sticky - 1, `Moved row top stays clear of sticky bar (${JSON.stringify(movedViewport)})`);
+    await page.locator('#undoBtn').click();
+    const restoredIndex = await page.locator('.day3 .timeline-row').evaluateAll((rows, id) => rows.findIndex(r => r.dataset.rowId === id), lateRowId);
+    assert.equal(restoredIndex, await page.locator('.day3 .timeline-row').count() - 1, 'Undo restores both position and time in one step');
+    assert.equal(await page.locator(`.day3 .timeline-row[data-row-id="${lateRowId}"] .time`).textContent(), '17:00');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow');
     await diagnostics.close(context);
     console.log(`${mobile ? 'Mobile viewport/touch' : 'Desktop'}: input, composition events, undo/redo, import, exports and reload passed.`);

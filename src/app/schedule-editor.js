@@ -1,4 +1,4 @@
-function createScheduleController({$,$$,TIMETABLE_KINDS,TRIP_DAYS,body,checkpointPendingHistory,closeDialog,configDateParts,decorateButtonIcons,editScheduleClock,escapeHtml,focusAndSelect,formatDateTab,hashText,iconSvg,isOperationBusy,isValidHttpsUrl,mapPlaceName,openMapDialog,parseTimetableTime,prefersReducedMotion,readScheduleTime,recordHistory,resetInactivityTimer,scheduleClockMask,scheduleClockValue,scheduleKindMode,scheduleTimeValue,selectActiveScheduleRow,setFieldError,showDialog,timetableClock,timetableKind,uid}) {
+function createScheduleController({$,$$,DESTINATION_TIME_ZONE='',TIMETABLE_KINDS,TRIP_DAYS,body,checkpointPendingHistory,closeDialog,configDateParts,decorateButtonIcons,editScheduleClock,escapeHtml,focusAndSelect,formatDateTab,hashText,iconSvg,isOperationBusy,isValidHttpsUrl,mapPlaceName,normalizeScheduleZone=(zone='')=>String(zone||'').trim().toUpperCase(),openMapDialog,parseTimetableTime,prefersReducedMotion,readScheduleTime,recordHistory,resetInactivityTimer,scheduleClockMask,scheduleClockValue,scheduleInsertIndex=()=>null,scheduleKindMode,scheduleTimeValue,selectActiveScheduleRow,setFieldError,showDialog,syncStickyOffsets=()=>0,timetableClock,timetableKind,timetableZoneName=()=>'',uid}) {
 let scheduleTimeTarget = null;
 let referenceTarget = null;
   function addTimeRow(){const id=$('.day-radio:checked')?.id||'';if(!/^d\d+$/.test(id))return;openScheduleTimeDialog(null,$('.day'+id.slice(1)));}
@@ -67,28 +67,81 @@ let referenceTarget = null;
     ['#scheduleTimeStart','#scheduleTimeEnd'].forEach(id=>$(id).removeAttribute('aria-invalid'));
     $('#scheduleTimePreview').textContent=result.error?'':result.time+(zone?' · '+zone:'')+(result.overnight?' · 다음 날 종료':'');
   }
+  function panelLocalZones(panel) {
+    const zones=[];
+    if(DESTINATION_TIME_ZONE)zones.push(DESTINATION_TIME_ZONE);
+    const dayClass=Array.from(panel?.classList||[]).find(name=>/^day\d+$/.test(name));
+    const day=dayClass?TRIP_DAYS[Number(dayClass.slice(3))-1]:null;
+    if(day?.date){const name=timetableZoneName(day.date);if(name)zones.push(name);}
+    return zones;
+  }
+  function insertScheduleRowAt(panel,row,otherRows,targetIndex) {
+    if(targetIndex!==null&&targetIndex>=0&&targetIndex<otherRows.length){otherRows[targetIndex].before(row);return;}
+    const addButton=panel.querySelector(':scope > .day-add-row-btn');
+    if(addButton)addButton.before(row);else panel.appendChild(row);
+  }
+  function scrollScheduleRowIntoView(row) {
+    if(!row?.isConnected)return;
+    const safeTop=(typeof syncStickyOffsets==='function'?syncStickyOffsets():0)+12;
+    const nav=$('.bottom-nav'),navRect=nav?nav.getBoundingClientRect():null;
+    const visibleBottom=navRect&&navRect.height>0&&navRect.top>window.innerHeight/2?navRect.top-12:window.innerHeight-12;
+    const rect=row.getBoundingClientRect();
+    if(rect.top>=safeTop&&rect.bottom<=visibleBottom)return;
+    const available=Math.max(0,visibleBottom-safeTop),rowTop=rect.top+window.scrollY;
+    const desiredTop=rect.height>=available*0.7?rowTop-safeTop:rowTop-safeTop-Math.max(0,(available-rect.height)/2);
+    const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+    window.scrollTo({top:Math.max(0,Math.min(maxScroll,Math.round(desiredTop))),behavior:prefersReducedMotion()?'auto':'smooth'});
+  }
+  function highlightScheduleRow(row) {
+    if(prefersReducedMotion())return;
+    const card=row?.querySelector('.card');
+    if(typeof card?.animate==='function')card.animate([{boxShadow:'0 0 0 3px var(--focus)'},{boxShadow:'0 0 0 0 transparent'}],{duration:900,easing:'ease-out'});
+  }
   function saveScheduleTime() {
     if(!body.classList.contains('editing')||!scheduleTimeTarget)return;
     const result=scheduleTimeFormValue();
     if(result.error){$('#scheduleTimeError').textContent=result.error;$('#scheduleTimeError').hidden=false;const input=$(result.field==='end'?'#scheduleTimeEnd':'#scheduleTimeStart');input.setAttribute('aria-invalid','true');input.focus();return;}
     const {panel}=scheduleTimeTarget;let {row}=scheduleTimeTarget;const isNew=!row,zone=$('#scheduleTimeZone').value.trim();
     if(!panel.isConnected||row&&!row.isConnected){closeScheduleTimeDialog();return;}
+    const localZones=panelLocalZones(panel),nextParsed=parseTimetableTime(result.time);
     // Release the background before inserting editable fields. Linux WebKit
     // can focus a field created under inert yet fail to insert typed text.
     closeScheduleTimeDialog();
-    if(isNew){row=document.createElement('div');row.className='timeline-row';row.dataset.rowId=uid('row');row.innerHTML='<div class="time" contenteditable="false"></div><div class="rail"><i class="dot"></i></div><article class="card"><h3></h3><div class="remark"></div></article>';const addButton=panel.querySelector(':scope > .day-add-row-btn');if(addButton)addButton.before(row);else panel.appendChild(row);row.querySelectorAll(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,true));}
-    const original=readScheduleTime(row);
+    let moved=false;
+    if(isNew){
+      const existingRows=Array.from(panel.querySelectorAll(':scope > .timeline-row'));
+      const targetIndex=scheduleInsertIndex(existingRows.map(readScheduleTime),{time:result.time,zone},{localZones});
+      row=document.createElement('div');row.className='timeline-row';row.dataset.rowId=uid('row');row.innerHTML='<div class="time" contenteditable="false"></div><div class="rail"><i class="dot"></i></div><article class="card"><h3></h3><div class="remark"></div></article>';
+      insertScheduleRowAt(panel,row,existingRows,targetIndex);
+      row.querySelectorAll(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,true));
+    }
+    const original=readScheduleTime(row),originalParsed=parseTimetableTime(original.time);
     if(isNew||original.time!==result.time||original.zone!==zone){
-      const parsed=parseTimetableTime(result.time),timeNode=row.querySelector('.time');
-      if(parsed?.end!=null){const [,start,end]=result.time.match(/^(\d{1,2}:\d{2})(.*)$/);timeNode.innerHTML=escapeHtml(start)+'<span class="schedule-time-end">'+escapeHtml(end)+'</span>';}
+      const timeNode=row.querySelector('.time');
+      if(nextParsed?.end!=null){const [,start,end]=result.time.match(/^(\d{1,2}:\d{2})(.*)$/);timeNode.innerHTML=escapeHtml(start)+'<span class="schedule-time-end">'+escapeHtml(end)+'</span>';}
       else timeNode.textContent=result.time;
       if(zone){const small=document.createElement('small');small.textContent=zone;timeNode.appendChild(small);}
+    }
+    if(!isNew&&nextParsed&&(originalParsed?.start!==nextParsed.start||normalizeScheduleZone(original.zone,localZones)!==normalizeScheduleZone(zone,localZones))){
+      const allRows=Array.from(panel.querySelectorAll(':scope > .timeline-row')),currentIndex=allRows.indexOf(row),otherRows=allRows.filter(item=>item!==row);
+      const targetIndex=scheduleInsertIndex(otherRows.map(readScheduleTime),{time:result.time,zone},{localZones});
+      if(targetIndex!==null&&targetIndex!==currentIndex){
+        const focusedInside=row.contains(document.activeElement)?document.activeElement:null;
+        insertScheduleRowAt(panel,row,otherRows,targetIndex);
+        if(focusedInside?.isConnected&&document.activeElement!==focusedInside)focusedInside.focus({preventScroll:true});
+        moved=true;
+      }
     }
     decorateScheduleRows();recordHistory();resetInactivityTimer();
     // Finish the handoff before another keyboard event can change the selection.
     if(isNew)queueMicrotask(()=>{
-      if(row.isConnected&&body.classList.contains('editing'))focusAndSelect(row.querySelector('h3'));
+      if(row.isConnected&&body.classList.contains('editing')){
+        focusAndSelect(row.querySelector('h3'),{preventScroll:true});
+        scrollScheduleRowIntoView(row);
+        highlightScheduleRow(row);
+      }
     });
+    else if(moved){scrollScheduleRowIntoView(row);highlightScheduleRow(row);}
   }
   function addScheduleWarning(row){
     const card=row?.querySelector('.card');if(!card)return;
