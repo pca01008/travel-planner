@@ -227,9 +227,6 @@ main{max-width:680px;padding:12px}.panel{padding:0;background:var(--paper);borde
 .checklist{margin:0;padding:12px 16px 16px;border:0}.checklist h3{font-size:14px}
 .checklist label{display:flex;align-items:flex-start;gap:9px;padding:11px 0;border-bottom:1px solid #edf0f3;color:var(--ink);font-size:13px;line-height:1.45}
 .checklist label input{flex:none;margin:3px 0 0}.checklist label span{flex:1;min-width:0}.checklist label:last-child{border-bottom:0}
-.editing .checklist input[type="checkbox"]{display:none}
-.editing .checklist label span[contenteditable="true"]{outline:2px dashed var(--blue);outline-offset:3px;border-radius:3px}
-#addCheckBtn{display:none}.editing #addCheckBtn{display:inline-block}
 .auth-dialog[hidden]{display:none}.auth-dialog{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(15,27,42,.48)}.auth-card{width:min(100%,360px);padding:22px;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(15,27,42,.24)}.auth-card h2{margin:0 0 7px;font-size:19px}.auth-card p{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.45}.auth-card label{display:block;margin-bottom:7px;font-size:12px;font-weight:800}.auth-card input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;font-size:16px}.auth-actions{display:flex;gap:8px;margin-top:14px}.auth-actions button{border:0;border-radius:8px;padding:10px 12px;font-size:12px;font-weight:900}.auth-cancel{background:#edf1f5;color:var(--ink)}.auth-submit{background:var(--navy);color:#fff}.auth-error{min-height:18px;margin-top:10px;color:var(--red);font-size:12px}
 
 }
@@ -494,7 +491,6 @@ main{max-width:860px;min-height:calc(100dvh - 120px);padding:16px 0}
   margin:0;
   accent-color:var(--blue);
 }
-.editing .checklist input[type="checkbox"]{display:none}
 .check-delete,.row-delete{
   border:1px solid #f2d1cd;
   border-radius:9px;
@@ -3552,6 +3548,11 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
     }
   }
   function initializeHistory(current){history=[clone(current)];historyIndex=0;historyFingerprint=undefined;}
+  function hasCurrentHistory(current,currentFingerprint=fingerprint(current)){
+    if(historyIndex<0||historyIndex>=history.length)return false;
+    historyFingerprint??=fingerprint(history[historyIndex]);
+    return historyFingerprint===currentFingerprint;
+  }
   function recordLocalChange(next,nextFingerprint=fingerprint(next)){
     if(historyIndex>=0){
       historyFingerprint??=fingerprint(history[historyIndex]);
@@ -3574,7 +3575,7 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   }
   return Object.freeze({snapshot,flags,establishBaseline,acceptPublished,prepareOverwrite,adoptImportBaseline,
     restoreDraftBaseline,canAdoptRemote,rememberRemote,markClean,acceptOfflineSave,dirty,updateDirty,enterPreview,leavePreview,blockWrites,
-    acceptPrepResult,initializeHistory,recordLocalChange,moveHistory,reconcileHistory,cancelHistory,queueHistory});
+    acceptPrepResult,initializeHistory,hasCurrentHistory,recordLocalChange,moveHistory,reconcileHistory,cancelHistory,queueHistory});
 }
 /** Synchronous identities keep comparisons local, including embedded offline photos. */
 function createPhotoResources({SUPABASE_URL,MEDIA_BUCKET,baseUrl}){
@@ -4456,9 +4457,14 @@ function bindAuthentication(){
         receivePublishedState(published,'editor-entry');
       }catch(error){if(!entryIsCurrent(generation))return;if(blockUnsupportedDocument(error))return;console.warn(error);setStatus('최신 저장본 확인 실패 · 현재 화면에서 편집합니다.');}
     }
-    if(!entryIsCurrent(generation)||body.classList.contains('previewing')||documentSession.snapshot().documentWriteBlock)return;
-    setEditingUI(true);initializeHistory();resetInactivityTimer();setStatus(documentSession.snapshot().pendingDraft?'편집 중 · 저장되지 않음':'편집 모드');
+    const activeTabId=$('.day-radio:checked')?.id;
+    if(!entryIsCurrent(generation)||body.classList.contains('previewing')||documentSession.snapshot().documentWriteBlock||(activeTabId&&!/^d\d+$/.test(activeTabId)))return;
+    setEditingUI(true);
+    if(documentSession.hasCurrentHistory?.(captureState()))updateHistoryControls();
+    else initializeHistory();
+    resetInactivityTimer();setStatus(documentSession.snapshot().pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중');
   }
+  function pauseScheduleEditing(){if(!body.classList.contains('editing'))return;checkpointPendingHistory();setEditingUI(false);}
   function requestAuthentication(purpose,generation){if(generation===undefined)editorEntryGeneration++;authPurpose=purpose;$('#authSubmit').disabled=false;$('#authTitle').textContent=purpose==='edit'?'편집자 확인':(purpose==='versions'||purpose==='versions-compare')?'버전 관리자 확인':purpose==='import'?'편집본 불러오기 권한 확인':purpose==='ledger-settings'?'가계부 설정 권한 확인':purpose==='checklist'?'체크리스트 편집자 확인':purpose==='ledger'?'가계부 편집자 확인':'저장 권한 확인';$('#authError').textContent='';$('#editorPassword').value='';showDialog($('#authDialog'));$('#editorPassword').focus();}
   async function runPurpose(purpose,generation=editorEntryGeneration){
     if(!entryIsCurrent(generation))return;
@@ -4511,7 +4517,7 @@ function bindAuthentication(){
     }else compute();
   }
   function isDirty(){return documentSession.dirty(captureState());}
-  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'편집 중 · 저장되지 않음':'편집 모드'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
+  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
   function setEditable(on){
     $$('main [contenteditable],.checklist label>span:not(.check-actions)').forEach(el=>el.contentEditable=on?'true':'false');
     syncScheduleFieldEditing(on);
@@ -4581,7 +4587,7 @@ function isOperationBusy(){return operationBusy;}
 function isOperationCancelled(){return operationCancelled;}
 
 function currentOperationSignal(){return operationController?.signal;}
-return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
+return Object.freeze({invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,pauseScheduleEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls});
 }
 
 function createScheduleController({$,$$,DESTINATION_TIME_ZONE='',TIMETABLE_KINDS,TRIP_DAYS,body,checkpointPendingHistory,closeDialog,configDateParts,decorateButtonIcons,editScheduleClock,escapeHtml,focusAndSelect,formatDateTab,hashText,iconSvg,isOperationBusy,isValidHttpsUrl,mapPlaceName,normalizeScheduleZone=(zone='')=>String(zone||'').trim().toUpperCase(),openMapDialog,parseTimetableTime,prefersReducedMotion,readScheduleTime,recordHistory,resetInactivityTimer,scheduleClockMask,scheduleClockValue,scheduleInsertIndex=()=>null,scheduleKindMode,scheduleTimeValue,selectActiveScheduleRow,setFieldError,showDialog,syncStickyOffsets=()=>0,timetableClock,timetableKind,timetableZoneName=()=>'',uid}) {
@@ -5925,7 +5931,7 @@ const VERSION_FILTERS = [['all','전체'],['schedule','일정'],['prep','준비'
 
 return Object.freeze({formatBytes,invalidateVersionRequest,beginVersionRequest,isCurrentVersionRequest,setVersionLoadStatus,closeVersions,readVersionRequest,showVersionLoadError,loadVersionContent,previewVersion,compareVersion,restoreSelectedVersion,openVersions,onPreviewChange,onRemoteRevision,resetVersionSelection,bindVersionsControls});
 }
-function createNavigationController({$,$$,body,iconSvg,isOperationBusy,isTimetableActive,syncScheduleView}) {
+function createNavigationController({$,$$,body,iconSvg,isOperationBusy,isTimetableActive,onLeaveScheduleEditing=null,syncScheduleView}) {
 let lastScheduleDay = 'd1';
 let tabScrollReleaseTimer = null;
 let tabScrollReleaseHandler = null;
@@ -5992,7 +5998,7 @@ function updateEditButton(){const button=$('#editBtn'),money=$('.day-radio:check
 
 function syncSelectedPanel(){const id=$('.day-radio:checked')?.id||'prep',selector=id==='prep'?'.prepday':id==='money'?'.moneyday':/^d\d+$/.test(id)?'.day'+id.slice(1):'.prepday';$$('main .panel.day').forEach(panel=>{const active=panel.matches(selector),panelId=panel.classList.contains('prepday')?'prep':panel.classList.contains('moneyday')?'money':'d'+(Array.from(panel.classList).find(name=>/^day\d+$/.test(name))||'day1').slice(3);panel.id='panel-'+panelId;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','tab-'+panelId);panel.setAttribute('aria-hidden',String(!active));panel.classList.toggle('is-active',active);});$$('.tabs label[for]').forEach(label=>{const active=label.htmlFor===id;label.id='tab-'+label.htmlFor;label.setAttribute('role','tab');label.setAttribute('aria-controls','panel-'+label.htmlFor);label.setAttribute('aria-selected',String(active));label.tabIndex=active?0:-1;label.classList.toggle('is-active',active);});}
 
-function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;body.dataset.activeSection=/^d\d+$/.test(id)?'schedule':(id||'prep');syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();syncStickyOffsets();}
+function updateContextControls(){const id=$('.day-radio:checked')?.id||'';if(/^d\d+$/.test(id))lastScheduleDay=id;else if(id&&body.classList.contains('editing')&&onLeaveScheduleEditing){onLeaveScheduleEditing();return;}body.dataset.activeSection=/^d\d+$/.test(id)?'schedule':(id||'prep');syncSelectedPanel();$$('.bottom-nav button').forEach(button=>{const active=button.dataset.section===(/^d\d+$/.test(id)?'schedule':id);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});$('#addTimeBtn').classList.toggle('hidden',!/^d\d+$/.test(id));updateEditButton();syncScheduleView();syncStickyOffsets();}
 function closeToolsMenu({restoreFocus=false}={}){
   const menu=$('#toolsMenu'),toggle=$('#toolsToggle');
   if(!menu||menu.hidden)return;
@@ -6882,7 +6888,7 @@ tripRepository:tripRepository,
 updateContextControls:(...args)=>updateContextControls(...args),
 updateEditableEmpty:(...args)=>updateEditableEmpty(...args),
 writeDraftRecord:(...args)=>writeDraftRecord(...args)});
-let {invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls}=editingController;
+let {invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,pauseScheduleEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls}=editingController;
 
 const navigationController=createNavigationController({$:$,
 $$:$$,
@@ -6890,6 +6896,7 @@ body:body,
 iconSvg:(...args)=>iconSvg(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
 isTimetableActive:(...args)=>isTimetableActive(...args),
+onLeaveScheduleEditing:(...args)=>pauseScheduleEditing(...args),
 syncScheduleView:(...args)=>syncScheduleView(...args)});
 let {rememberScheduleDay,prefersReducedMotion,syncStickyOffsets,scheduleStickySync,observeStickyBars,disposeNavigation,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls}=navigationController;
 

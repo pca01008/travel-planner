@@ -8,9 +8,6 @@
 .checklist{margin:0;padding:12px 16px 16px;border:0}.checklist h3{font-size:14px}
 .checklist label{display:flex;align-items:flex-start;gap:9px;padding:11px 0;border-bottom:1px solid #edf0f3;color:var(--ink);font-size:13px;line-height:1.45}
 .checklist label input{flex:none;margin:3px 0 0}.checklist label span{flex:1;min-width:0}.checklist label:last-child{border-bottom:0}
-.editing .checklist input[type="checkbox"]{display:none}
-.editing .checklist label span[contenteditable="true"]{outline:2px dashed var(--blue);outline-offset:3px;border-radius:3px}
-#addCheckBtn{display:none}.editing #addCheckBtn{display:inline-block}
 .auth-dialog[hidden]{display:none}.auth-dialog{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(15,27,42,.48)}.auth-card{width:min(100%,360px);padding:22px;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(15,27,42,.24)}.auth-card h2{margin:0 0 7px;font-size:19px}.auth-card p{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.45}.auth-card label{display:block;margin-bottom:7px;font-size:12px;font-weight:800}.auth-card input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;font-size:16px}.auth-actions{display:flex;gap:8px;margin-top:14px}.auth-actions button{border:0;border-radius:8px;padding:10px 12px;font-size:12px;font-weight:900}.auth-cancel{background:#edf1f5;color:var(--ink)}.auth-submit{background:var(--navy);color:#fff}.auth-error{min-height:18px;margin-top:10px;color:var(--red);font-size:12px}
 
 }
