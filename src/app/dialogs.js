@@ -1,8 +1,63 @@
-/** Dialog stack, choice resolution and focus restoration; no document I/O. */
-function createDialogs({$, $$, body}) {
+/** Dialog stack, choice resolution, history back-button sync and focus restoration; no document I/O. */
+function createDialogs({$, $$, body, win = window}) {
   let noticeResolver=null, noticeInputValue='', countdownTimer=null, observer=null;
   const dialogFocusOrigins=new WeakMap(), openDialogStack=[];
   const backgroundInert=new Map();
+  const HISTORY_KEY='__tripDialog';
+  const historySessionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  let historyActive=false, trackedDepth=0, pendingGoTarget=null;
+
+function isPlainState(value){return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
+function withoutHistoryKey(state){if(!isPlainState(state))return state??null;const copy={...state};delete copy[HISTORY_KEY];return Object.keys(copy).length?copy:null;}
+function withHistoryEntry(state,depth){const base=isPlainState(state)?{...state}:{};base[HISTORY_KEY]={session:historySessionId,depth};return base;}
+function readHistoryDepth(){const entry=win?.history?.state?.[HISTORY_KEY];return entry&&entry.session===historySessionId&&Number.isInteger(entry.depth)&&entry.depth>0?entry.depth:0;}
+function syncDialogHistory(){
+    if(!historyActive||!win?.history||pendingGoTarget!==null)return;
+    const desired=openDialogStack.length;
+    if(desired>trackedDepth){
+      while(trackedDepth<desired){
+        const nextDepth=trackedDepth+1;
+        try{win.history.pushState(withHistoryEntry(win.history.state,nextDepth),'');trackedDepth=nextDepth;}
+        catch(_){break;}
+      }
+      return;
+    }
+    if(desired<trackedDepth){
+      const currentDepth=readHistoryDepth();
+      if(currentDepth<trackedDepth)trackedDepth=currentDepth;
+      if(desired<trackedDepth){
+        const delta=trackedDepth-desired;
+        pendingGoTarget=desired;
+        try{win.history.go(-delta);}
+        catch(_){pendingGoTarget=null;trackedDepth=readHistoryDepth();}
+      }
+    }
+  }
+function dismissDialogsForHistory(targetDepth){
+    const targets=openDialogStack.slice(targetDepth).reverse();
+    for(const dialog of targets){
+      if(dialog.hidden||!openDialogStack.includes(dialog))continue;
+      closeTopDialog(dialog);
+      removeClosedDialogs({syncHistory:false});
+    }
+  }
+function handlePopState(){
+    if(!historyActive)return;
+    const actualDepth=readHistoryDepth();
+    if(pendingGoTarget!==null){
+      const expected=pendingGoTarget;pendingGoTarget=null;
+      trackedDepth=Math.min(actualDepth,openDialogStack.length);
+      if(actualDepth<expected&&actualDepth<openDialogStack.length)dismissDialogsForHistory(actualDepth);
+      syncDialogHistory();
+      return;
+    }
+    if(actualDepth>openDialogStack.length){
+      try{win.history.replaceState(withoutHistoryKey(win.history.state),'');}catch(_){}
+      return;
+    }
+    trackedDepth=actualDepth;
+    if(actualDepth<openDialogStack.length)dismissDialogsForHistory(actualDepth);
+  }
 function closeNotice(result){const field=$('#noticeField');noticeInputValue=!field.hidden?$('#noticeInput').value.trim():'';$('#noticeDialog').hidden=true;$('#sessionCountdown').hidden=true;field.hidden=true;clearInterval(countdownTimer);const resolve=noticeResolver;noticeResolver=null;if(resolve)resolve(result);}
 
 function showChoice({title,message,choices,countdown=false,input=null}){if(noticeResolver)closeNotice('replaced');noticeInputValue='';$('#noticeTitle').textContent=title;$('#noticeMessage').textContent=message;const field=$('#noticeField');field.hidden=!input;if(input){$('#noticeFieldLabel').textContent=input.label||'메모';$('#noticeInput').value=input.value||'';$('#noticeInput').placeholder=input.placeholder||'';}const actions=$('#noticeActions');actions.innerHTML='';choices.forEach(choice=>{const b=document.createElement('button');b.type='button';b.textContent=choice.label;b.className=choice.className||'action-muted';b.onclick=()=>closeNotice(choice.value);actions.appendChild(b);});$('#sessionCountdown').hidden=!countdown;showDialog($('#noticeDialog'));if(input)setTimeout(()=>$('#noticeInput').focus(),0);return new Promise(resolve=>noticeResolver=resolve);}
@@ -53,15 +108,16 @@ function focusDialog(dialog){
     (focusableIn(dialog)[0]||dialog).focus();
   }
 
-function removeClosedDialogs(){
+function removeClosedDialogs({syncHistory=true}={}){
     const previous=openDialogStack.at(-1);
-    let saved;
+    let saved,removed=false;
     for(let index=openDialogStack.length-1;index>=0;index--){
       const dialog=openDialogStack[index];
       if(!dialog.hidden)continue;
       if(index===openDialogStack.length-1)saved=dialogFocusOrigins.get(dialog);
-      openDialogStack.splice(index,1);dialogFocusOrigins.delete(dialog);
+      openDialogStack.splice(index,1);dialogFocusOrigins.delete(dialog);removed=true;
     }
+    if(removed&&syncHistory)syncDialogHistory();
     const next=openDialogStack.at(-1);
     if(previous===next)return;
     updateDialogBackground();
@@ -75,7 +131,7 @@ function removeClosedDialogs(){
   }
 
 function showDialog(dialog){
-    removeClosedDialogs();
+    removeClosedDialogs({syncHistory:false});
     if(dialog.hidden)rememberDialogOrigin(dialog);
     dialog.hidden=false;
     registerDialogState(dialog);
@@ -90,9 +146,9 @@ function closeTopDialog(dialog){const closeId={checklistDialog:'checklistCancel'
 
 function registerDialogState(dialog){
     if(dialog.hidden){removeClosedDialogs();return;}
-    if(openDialogStack.includes(dialog))return;
+    if(openDialogStack.includes(dialog)){syncDialogHistory();return;}
     if(!dialogFocusOrigins.has(dialog))rememberDialogOrigin(dialog);
-    openDialogStack.push(dialog);updateDialogBackground();
+    openDialogStack.push(dialog);updateDialogBackground();syncDialogHistory();
     requestAnimationFrame(()=>{
       if(activeDialog()===dialog&&!dialog.contains(document.activeElement))focusDialog(dialog);
     });
@@ -128,6 +184,11 @@ function initializeDialogAccessibility(){
     observer.observe(body,{childList:true});
     document.addEventListener('keydown',handleDialogKey,true);
     document.addEventListener('focusin',guardDialogFocus,true);
+    if(win?.history?.state?.[HISTORY_KEY]){
+      try{win.history.replaceState(withoutHistoryKey(win.history.state),'');}catch(_){}
+    }
+    historyActive=true;trackedDepth=0;pendingGoTarget=null;
+    win?.addEventListener?.('popstate',handlePopState);
   }
   function clonePageForExport(){
     const page=document.documentElement.cloneNode(true),clonedChildren=page.querySelector('body').children;
@@ -144,6 +205,8 @@ function initializeDialogAccessibility(){
   }
   function clearCountdown(){clearInterval(countdownTimer);}
   function dispose(){
+    historyActive=false;pendingGoTarget=null;trackedDepth=0;
+    win?.removeEventListener?.('popstate',handlePopState);
     observer?.disconnect();observer=null;openDialogStack.length=0;updateDialogBackground();
     document.removeEventListener('keydown',handleDialogKey,true);document.removeEventListener('focusin',guardDialogFocus,true);clearCountdown();
   }

@@ -2090,7 +2090,7 @@ function timetableWindow(total,start,range) {
 return Object.freeze({parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,timetableWindow});
 }
 
-function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
+function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
 const narrowTimetableQuery = window.matchMedia('(max-width:620px)');
 let timetableActive = false;
 let timetableStart = 0;
@@ -2267,7 +2267,7 @@ let syncingDayRadio = false;
     $('#timetablePrev').onclick=()=>{timetableStart=Math.max(0,timetableStart-1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableNext').onclick=()=>{timetableStart=Math.min(TRIP_DAYS.length-1,timetableStart+1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableStart').onchange=event=>{timetableStart=Number(event.target.value);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
-    $('#timetableDetailClose').onclick=()=>{$('#timetableDetail').hidden=true;};
+    $('#timetableDetailClose').onclick=()=>{closeDialog($('#timetableDetail'));};
     window.addEventListener('beforeprint',()=>{$('main').hidden=false;},{signal:listenerController.signal});
     window.addEventListener('afterprint',syncScheduleView,{signal:listenerController.signal});
     const onViewportResize=()=>{
@@ -3934,11 +3934,66 @@ function createTripRepository({client, tripId, offline, publishedReadMs = () => 
   return Object.freeze({fetchPublishedState, saveDocument, readVersionMetadata, readVersionContent, subscribe, dispose});
 }
 
-/** Dialog stack, choice resolution and focus restoration; no document I/O. */
-function createDialogs({$, $$, body}) {
+/** Dialog stack, choice resolution, history back-button sync and focus restoration; no document I/O. */
+function createDialogs({$, $$, body, win = window}) {
   let noticeResolver=null, noticeInputValue='', countdownTimer=null, observer=null;
   const dialogFocusOrigins=new WeakMap(), openDialogStack=[];
   const backgroundInert=new Map();
+  const HISTORY_KEY='__tripDialog';
+  const historySessionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  let historyActive=false, trackedDepth=0, pendingGoTarget=null;
+
+function isPlainState(value){return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
+function withoutHistoryKey(state){if(!isPlainState(state))return state??null;const copy={...state};delete copy[HISTORY_KEY];return Object.keys(copy).length?copy:null;}
+function withHistoryEntry(state,depth){const base=isPlainState(state)?{...state}:{};base[HISTORY_KEY]={session:historySessionId,depth};return base;}
+function readHistoryDepth(){const entry=win?.history?.state?.[HISTORY_KEY];return entry&&entry.session===historySessionId&&Number.isInteger(entry.depth)&&entry.depth>0?entry.depth:0;}
+function syncDialogHistory(){
+    if(!historyActive||!win?.history||pendingGoTarget!==null)return;
+    const desired=openDialogStack.length;
+    if(desired>trackedDepth){
+      while(trackedDepth<desired){
+        const nextDepth=trackedDepth+1;
+        try{win.history.pushState(withHistoryEntry(win.history.state,nextDepth),'');trackedDepth=nextDepth;}
+        catch(_){break;}
+      }
+      return;
+    }
+    if(desired<trackedDepth){
+      const currentDepth=readHistoryDepth();
+      if(currentDepth<trackedDepth)trackedDepth=currentDepth;
+      if(desired<trackedDepth){
+        const delta=trackedDepth-desired;
+        pendingGoTarget=desired;
+        try{win.history.go(-delta);}
+        catch(_){pendingGoTarget=null;trackedDepth=readHistoryDepth();}
+      }
+    }
+  }
+function dismissDialogsForHistory(targetDepth){
+    const targets=openDialogStack.slice(targetDepth).reverse();
+    for(const dialog of targets){
+      if(dialog.hidden||!openDialogStack.includes(dialog))continue;
+      closeTopDialog(dialog);
+      removeClosedDialogs({syncHistory:false});
+    }
+  }
+function handlePopState(){
+    if(!historyActive)return;
+    const actualDepth=readHistoryDepth();
+    if(pendingGoTarget!==null){
+      const expected=pendingGoTarget;pendingGoTarget=null;
+      trackedDepth=Math.min(actualDepth,openDialogStack.length);
+      if(actualDepth<expected&&actualDepth<openDialogStack.length)dismissDialogsForHistory(actualDepth);
+      syncDialogHistory();
+      return;
+    }
+    if(actualDepth>openDialogStack.length){
+      try{win.history.replaceState(withoutHistoryKey(win.history.state),'');}catch(_){}
+      return;
+    }
+    trackedDepth=actualDepth;
+    if(actualDepth<openDialogStack.length)dismissDialogsForHistory(actualDepth);
+  }
 function closeNotice(result){const field=$('#noticeField');noticeInputValue=!field.hidden?$('#noticeInput').value.trim():'';$('#noticeDialog').hidden=true;$('#sessionCountdown').hidden=true;field.hidden=true;clearInterval(countdownTimer);const resolve=noticeResolver;noticeResolver=null;if(resolve)resolve(result);}
 
 function showChoice({title,message,choices,countdown=false,input=null}){if(noticeResolver)closeNotice('replaced');noticeInputValue='';$('#noticeTitle').textContent=title;$('#noticeMessage').textContent=message;const field=$('#noticeField');field.hidden=!input;if(input){$('#noticeFieldLabel').textContent=input.label||'메모';$('#noticeInput').value=input.value||'';$('#noticeInput').placeholder=input.placeholder||'';}const actions=$('#noticeActions');actions.innerHTML='';choices.forEach(choice=>{const b=document.createElement('button');b.type='button';b.textContent=choice.label;b.className=choice.className||'action-muted';b.onclick=()=>closeNotice(choice.value);actions.appendChild(b);});$('#sessionCountdown').hidden=!countdown;showDialog($('#noticeDialog'));if(input)setTimeout(()=>$('#noticeInput').focus(),0);return new Promise(resolve=>noticeResolver=resolve);}
@@ -3989,15 +4044,16 @@ function focusDialog(dialog){
     (focusableIn(dialog)[0]||dialog).focus();
   }
 
-function removeClosedDialogs(){
+function removeClosedDialogs({syncHistory=true}={}){
     const previous=openDialogStack.at(-1);
-    let saved;
+    let saved,removed=false;
     for(let index=openDialogStack.length-1;index>=0;index--){
       const dialog=openDialogStack[index];
       if(!dialog.hidden)continue;
       if(index===openDialogStack.length-1)saved=dialogFocusOrigins.get(dialog);
-      openDialogStack.splice(index,1);dialogFocusOrigins.delete(dialog);
+      openDialogStack.splice(index,1);dialogFocusOrigins.delete(dialog);removed=true;
     }
+    if(removed&&syncHistory)syncDialogHistory();
     const next=openDialogStack.at(-1);
     if(previous===next)return;
     updateDialogBackground();
@@ -4011,7 +4067,7 @@ function removeClosedDialogs(){
   }
 
 function showDialog(dialog){
-    removeClosedDialogs();
+    removeClosedDialogs({syncHistory:false});
     if(dialog.hidden)rememberDialogOrigin(dialog);
     dialog.hidden=false;
     registerDialogState(dialog);
@@ -4026,9 +4082,9 @@ function closeTopDialog(dialog){const closeId={checklistDialog:'checklistCancel'
 
 function registerDialogState(dialog){
     if(dialog.hidden){removeClosedDialogs();return;}
-    if(openDialogStack.includes(dialog))return;
+    if(openDialogStack.includes(dialog)){syncDialogHistory();return;}
     if(!dialogFocusOrigins.has(dialog))rememberDialogOrigin(dialog);
-    openDialogStack.push(dialog);updateDialogBackground();
+    openDialogStack.push(dialog);updateDialogBackground();syncDialogHistory();
     requestAnimationFrame(()=>{
       if(activeDialog()===dialog&&!dialog.contains(document.activeElement))focusDialog(dialog);
     });
@@ -4064,6 +4120,11 @@ function initializeDialogAccessibility(){
     observer.observe(body,{childList:true});
     document.addEventListener('keydown',handleDialogKey,true);
     document.addEventListener('focusin',guardDialogFocus,true);
+    if(win?.history?.state?.[HISTORY_KEY]){
+      try{win.history.replaceState(withoutHistoryKey(win.history.state),'');}catch(_){}
+    }
+    historyActive=true;trackedDepth=0;pendingGoTarget=null;
+    win?.addEventListener?.('popstate',handlePopState);
   }
   function clonePageForExport(){
     const page=document.documentElement.cloneNode(true),clonedChildren=page.querySelector('body').children;
@@ -4080,6 +4141,8 @@ function initializeDialogAccessibility(){
   }
   function clearCountdown(){clearInterval(countdownTimer);}
   function dispose(){
+    historyActive=false;pendingGoTarget=null;trackedDepth=0;
+    win?.removeEventListener?.('popstate',handlePopState);
     observer?.disconnect();observer=null;openDialogStack.length=0;updateDialogBackground();
     document.removeEventListener('keydown',handleDialogKey,true);document.removeEventListener('focusin',guardDialogFocus,true);clearCountdown();
   }
@@ -4886,7 +4949,7 @@ async function fetchAsDataUrl(url){
   }
 return Object.freeze({blobToDataUrl,dataUrlToBlob,photoExtension,compressImage,hashBlob,publicMediaUrl,isDuplicateUpload,withPhotoRequest,immutableBlobExists,uploadImmutableBlob,uploadPhotoBlobs,fetchAsDataUrl});
 }
-function createPhotosController({isValidHttpsUrl,$,OFFLINE_MODE,blobToDataUrl,body,checkpointPendingHistory,compressImage,dataUrlToBlob,decorateMapLink,decoratePhotoFigure,escapeHtml,finishMutation,isOperationBusy,isOperationCancelled,mapPlaceName,normalizeState,recordHistory,setFieldError,setOperationBusy,setStatus,showChoice,showDialog,uid,updatePhotoMoveButtons,uploadPhotoBlobs}) {
+function createPhotosController({isValidHttpsUrl,$,OFFLINE_MODE,blobToDataUrl,body,checkpointPendingHistory,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},compressImage,dataUrlToBlob,decorateMapLink,decoratePhotoFigure,escapeHtml,finishMutation,isOperationBusy,isOperationCancelled,mapPlaceName,normalizeState,recordHistory,setFieldError,setOperationBusy,setStatus,showChoice,showDialog,uid,updatePhotoMoveButtons,uploadPhotoBlobs}) {
 let activeScheduleRow = null;
 let activePhotoFigure = null;
 
@@ -4967,8 +5030,8 @@ $('#mapDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!even
 $('#photoEditCancel').onclick=()=>{$('#photoEditDialog').hidden=true;activePhotoFigure=null;};
 $('#photoEditSave').onclick=savePhotoMetadata;
 $('#photoEditDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input')){event.preventDefault();savePhotoMetadata();}});
-$('#photoViewerClose').onclick=()=>$('#photoViewer').hidden=true;
-$('#photoViewer').addEventListener('click',event=>{if(event.target===event.currentTarget)$('#photoViewer').hidden=true;});
+$('#photoViewerClose').onclick=()=>closeDialog($('#photoViewer'));
+$('#photoViewer').addEventListener('click',event=>{if(event.target===event.currentTarget)closeDialog($('#photoViewer'));});
 $('#photoInput').onchange=e=>{void attachPhotos(Array.from(e.target.files||[]));e.target.value='';};
 document.addEventListener('click',event=>{if(isOperationBusy())return;
 const photoMove=event.target.closest('[data-move-photo]');if(photoMove&&!photoMove.disabled){movePhoto(photoMove.closest('.schedule-photo'),Number(photoMove.dataset.movePhoto));return;}
@@ -5061,12 +5124,23 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
   function appendReadonlyRuntime(root){
     const script=document.createElement('script');script.id='readonlyRuntime';script.textContent=`(()=>{
       const q=(selector,scope=document)=>scope.querySelector(selector),qa=(selector,scope=document)=>Array.from(scope.querySelectorAll(selector));
-      let lastPhotoTrigger=null,isolated=[];
+      const historyKey='__tripReadonlyPhotoViewer',historySession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+      let lastPhotoTrigger=null,isolated=[],hasHistory=false,pendingBack=false,needsPush=false;
+      const isPlain=v=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
+      const isCurrentHistory=()=>history.state?.[historyKey]===historySession;
+      const stripHistory=state=>{if(!isPlain(state))return state??null;const copy={...state};delete copy[historyKey];return Object.keys(copy).length?copy:null;};
+      if(history.state?.[historyKey]){try{history.replaceState(stripHistory(history.state),'');}catch(_){}}
+      function pushViewerHistory(){if(pendingBack){needsPush=true;return;}try{const next=isPlain(history.state)?{...history.state}:{};next[historyKey]=historySession;history.pushState(next,'');hasHistory=true;}catch(_){hasHistory=false;}}
       function sync(){
         qa('main .day').forEach(panel=>{const active=true;panel.classList.toggle('is-active',active);panel.hidden=!active;panel.setAttribute('aria-hidden',String(!active));});
       }
-      function closeViewer(){const viewer=q('#photoViewer');if(!viewer)return;viewer.hidden=true;viewer.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');isolated.forEach(([element,inert,hidden])=>{element.inert=inert;if(hidden===null)element.removeAttribute('aria-hidden');else element.setAttribute('aria-hidden',hidden);});isolated=[];lastPhotoTrigger?.focus();lastPhotoTrigger=null;}
-      function openViewer(img){const viewer=q('#photoViewer'),viewerImage=q('#photoViewerImage');if(!viewer||!viewerImage||!viewer.hidden)return;lastPhotoTrigger=img;viewerImage.src=img.dataset.fullUrl||img.src;viewerImage.alt=img.alt||'일정 사진';viewer.hidden=false;viewer.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');q('#photoViewerClose')?.focus();isolated=qa('body > *').filter(element=>element!==viewer&&!['SCRIPT','STYLE'].includes(element.tagName)).map(element=>{const previous=[element,element.inert,element.getAttribute('aria-hidden')];element.inert=true;element.setAttribute('aria-hidden','true');return previous;});}
+      function closeViewer({fromPopState=false}={}){const viewer=q('#photoViewer');if(!viewer||viewer.hidden)return;viewer.hidden=true;viewer.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');isolated.forEach(([element,inert,hidden])=>{element.inert=inert;if(hidden===null)element.removeAttribute('aria-hidden');else element.setAttribute('aria-hidden',hidden);});isolated=[];lastPhotoTrigger?.focus();lastPhotoTrigger=null;needsPush=false;if(!fromPopState&&hasHistory){hasHistory=false;if(isCurrentHistory()){pendingBack=true;try{history.back();}catch(_){pendingBack=false;}}}else if(fromPopState){hasHistory=false;}}
+      function openViewer(img){const viewer=q('#photoViewer'),viewerImage=q('#photoViewerImage');if(!viewer||!viewerImage||!viewer.hidden)return;lastPhotoTrigger=img;viewerImage.src=img.dataset.fullUrl||img.src;viewerImage.alt=img.alt||'일정 사진';viewer.hidden=false;viewer.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');pushViewerHistory();q('#photoViewerClose')?.focus();isolated=qa('body > *').filter(element=>element!==viewer&&!['SCRIPT','STYLE'].includes(element.tagName)).map(element=>{const previous=[element,element.inert,element.getAttribute('aria-hidden')];element.inert=true;element.setAttribute('aria-hidden','true');return previous;});}
+      window.addEventListener('popstate',()=>{
+        if(pendingBack){pendingBack=false;if(needsPush&&!q('#photoViewer')?.hidden){needsPush=false;pushViewerHistory();}return;}
+        if(hasHistory&&!isCurrentHistory()){closeViewer({fromPopState:true});return;}
+        if(!hasHistory&&isCurrentHistory()&&q('#photoViewer')?.hidden){try{history.replaceState(stripHistory(history.state),'');}catch(_){}}
+      });
       document.addEventListener('click',event=>{
         const img=event.target.closest?.('.schedule-photo:not(.map-capture) img');
         if(img)openViewer(img);
@@ -6728,6 +6802,7 @@ PREVIEW_NOW:PREVIEW_NOW,
 TIMETABLE_KINDS:TIMETABLE_KINDS,
 TRIP_DAYS:TRIP_DAYS,
 body:body,
+closeDialog:dialogs.closeDialog,
 configDateParts:(...args)=>configDateParts(...args),
 escapeHtml:(...args)=>escapeHtml(...args),
 layoutTimetableEvents:(...args)=>layoutTimetableEvents(...args),
@@ -6878,6 +6953,7 @@ OFFLINE_MODE:OFFLINE_MODE,
 blobToDataUrl:(...args)=>blobToDataUrl(...args),
 body:body,
 checkpointPendingHistory:()=>checkpointPendingHistory(),
+closeDialog:dialogs.closeDialog,
 compressImage:(...args)=>compressImage(...args),
 dataUrlToBlob:(...args)=>dataUrlToBlob(...args),
 decorateMapLink:(...args)=>decorateMapLink(...args),
