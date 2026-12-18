@@ -76,12 +76,23 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
   function appendReadonlyRuntime(root){
     const script=document.createElement('script');script.id='readonlyRuntime';script.textContent=`(()=>{
       const q=(selector,scope=document)=>scope.querySelector(selector),qa=(selector,scope=document)=>Array.from(scope.querySelectorAll(selector));
-      let lastPhotoTrigger=null,isolated=[];
+      const historyKey='__tripReadonlyPhotoViewer',historySession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+      let lastPhotoTrigger=null,isolated=[],hasHistory=false,pendingBack=false,needsPush=false;
+      const isPlain=v=>Boolean(v)&&typeof v==='object'&&!Array.isArray(v);
+      const isCurrentHistory=()=>history.state?.[historyKey]===historySession;
+      const stripHistory=state=>{if(!isPlain(state))return state??null;const copy={...state};delete copy[historyKey];return Object.keys(copy).length?copy:null;};
+      if(history.state?.[historyKey]){try{history.replaceState(stripHistory(history.state),'');}catch(_){}}
+      function pushViewerHistory(){if(pendingBack){needsPush=true;return;}try{const next=isPlain(history.state)?{...history.state}:{};next[historyKey]=historySession;history.pushState(next,'');hasHistory=true;}catch(_){hasHistory=false;}}
       function sync(){
         qa('main .day').forEach(panel=>{const active=true;panel.classList.toggle('is-active',active);panel.hidden=!active;panel.setAttribute('aria-hidden',String(!active));});
       }
-      function closeViewer(){const viewer=q('#photoViewer');if(!viewer)return;viewer.hidden=true;viewer.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');isolated.forEach(([element,inert,hidden])=>{element.inert=inert;if(hidden===null)element.removeAttribute('aria-hidden');else element.setAttribute('aria-hidden',hidden);});isolated=[];lastPhotoTrigger?.focus();lastPhotoTrigger=null;}
-      function openViewer(img){const viewer=q('#photoViewer'),viewerImage=q('#photoViewerImage');if(!viewer||!viewerImage||!viewer.hidden)return;lastPhotoTrigger=img;viewerImage.src=img.dataset.fullUrl||img.src;viewerImage.alt=img.alt||'일정 사진';viewer.hidden=false;viewer.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');q('#photoViewerClose')?.focus();isolated=qa('body > *').filter(element=>element!==viewer&&!['SCRIPT','STYLE'].includes(element.tagName)).map(element=>{const previous=[element,element.inert,element.getAttribute('aria-hidden')];element.inert=true;element.setAttribute('aria-hidden','true');return previous;});}
+      function closeViewer({fromPopState=false}={}){const viewer=q('#photoViewer');if(!viewer||viewer.hidden)return;viewer.hidden=true;viewer.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');isolated.forEach(([element,inert,hidden])=>{element.inert=inert;if(hidden===null)element.removeAttribute('aria-hidden');else element.setAttribute('aria-hidden',hidden);});isolated=[];lastPhotoTrigger?.focus();lastPhotoTrigger=null;needsPush=false;if(!fromPopState&&hasHistory){hasHistory=false;if(isCurrentHistory()){pendingBack=true;try{history.back();}catch(_){pendingBack=false;}}}else if(fromPopState){hasHistory=false;}}
+      function openViewer(img){const viewer=q('#photoViewer'),viewerImage=q('#photoViewerImage');if(!viewer||!viewerImage||!viewer.hidden)return;lastPhotoTrigger=img;viewerImage.src=img.dataset.fullUrl||img.src;viewerImage.alt=img.alt||'일정 사진';viewer.hidden=false;viewer.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');pushViewerHistory();q('#photoViewerClose')?.focus();isolated=qa('body > *').filter(element=>element!==viewer&&!['SCRIPT','STYLE'].includes(element.tagName)).map(element=>{const previous=[element,element.inert,element.getAttribute('aria-hidden')];element.inert=true;element.setAttribute('aria-hidden','true');return previous;});}
+      window.addEventListener('popstate',()=>{
+        if(pendingBack){pendingBack=false;if(needsPush&&!q('#photoViewer')?.hidden){needsPush=false;pushViewerHistory();}return;}
+        if(hasHistory&&!isCurrentHistory()){closeViewer({fromPopState:true});return;}
+        if(!hasHistory&&isCurrentHistory()&&q('#photoViewer')?.hidden){try{history.replaceState(stripHistory(history.state),'');}catch(_){}}
+      });
       document.addEventListener('click',event=>{
         const img=event.target.closest?.('.schedule-photo:not(.map-capture) img');
         if(img)openViewer(img);

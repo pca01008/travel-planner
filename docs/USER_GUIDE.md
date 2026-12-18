@@ -26,7 +26,7 @@ Choose a trip on the [trip list](https://pca01008.github.io/travel-planner/). Tr
 
 The header and app icon identify each trip. Bali shows sunrise over Ubud's rice terraces, and US West shows a canyon sunset. If an installed shortcut keeps its old icon, save any drafts and close the app. Review the icon update in Chrome or add the shortcut again from that trip's page.
 
-Section and Edit controls retain focus after pointer activation, including Safari/WebKit. Focus stays in the active dialog and returns to the opening control when it closes.
+Section and Edit controls retain focus after pointer activation, including Safari/WebKit. Focus stays in the active dialog and returns to the opening control when it closes. Pressing the browser or mobile back button closes the active dialog (one level at a time for stacked dialogs) without leaving the app.
 
 These instructions describe this branch's existing-app refinement. See the [implementation record](archive/2026-10-24-legacy-ui-refinement.md) for publication status and validation limits. Further Daylight development and production migration are paused.
 
@@ -92,7 +92,7 @@ Draft-storage failure means recent edits may exist only in the current tab. Save
 - Photo description and alt text cannot be blank. Apply shows errors beside each invalid field and focuses the first; correcting a field clears its error.
 - Existence checks time out after 10 seconds; uploads/export downloads after 60 seconds per request. Cancel operation aborts requests and stops adding photos still being prepared. Already attached photos stay in the draft. Offline export fails if required photos cannot download; print/share falls back to their online URLs.
 - Document deletion does not immediately delete stored photo files, allowing earlier-version restoration.
-- Print/share photo viewers support Enter/Space, confined Tab/Shift+Tab, Esc/Close/backdrop click and focus return. While open, the background is inactive and scrolling is locked, including offline. Live photo viewers also close on backdrop click and use a 44×44px close button.
+- Print/share photo viewers support Enter/Space, confined Tab/Shift+Tab, Esc/Close/backdrop click, browser back, and focus return. While open, the background is inactive and scrolling is locked, including offline. Live photo viewers also close on backdrop click or browser/mobile back and use a 44×44px close button.
 
 ## Ledger
 

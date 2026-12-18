@@ -377,6 +377,19 @@ try {
     assert.equal(await page.locator('#photoViewer').isVisible(),true,'Clicking image keeps live viewer open');
     await page.locator('#photoViewer').click({position:{x:4,y:4}});
     assert.equal(await page.locator('#photoViewer').isHidden(),true,'Clicking backdrop closes live viewer');
+    await page.waitForFunction(()=>!history.state?.__tripDialog);
+    // Mobile/PWA back button closes live photo viewer without leaving the app.
+    const urlBeforePhotoBack=page.url();
+    await livePhoto.focus();
+    await livePhoto.click();
+    await page.locator('#photoViewer').waitFor({state:'visible'});
+    assert.equal(await page.evaluate(()=>history.state?.__tripDialog?.depth),1);
+    await page.goBack();
+    await page.locator('#photoViewer').waitFor({state:'hidden'});
+    assert.equal(page.url(),urlBeforePhotoBack,'Back button keeps user on the trip page');
+    assert.equal(await main.evaluate(el=>el.inert),false);
+    assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('modal-open')),false);
+    await focused(livePhoto);
     // U1: Enter submits .add-expense, #expenseDialog, and #categoryDialog.
     await selectTripTab(page,'money');
     await ensureExpenseEntryOpen(page);
@@ -398,9 +411,22 @@ try {
     await page.locator('#categoryDialog').waitFor({state:'hidden'});
     assert.match(await page.locator('#settingsCategoryList').textContent(),/EnterCat/);
     await open(page.locator('#settingsAddCategory'),'#categoryDialog','#categoryName');
+    const urlBeforeStackBack=page.url();
+    await page.goBack();
+    await page.locator('#categoryDialog').waitFor({state:'hidden'});
+    assert.equal(await page.locator('#ledgerSettingsDialog').isVisible(),true,'First back closes only top stacked dialog');
+    assert.equal(page.url(),urlBeforeStackBack);
+    await page.goBack();
+    await page.locator('#ledgerSettingsDialog').waitFor({state:'hidden'});
+    assert.equal(page.url(),urlBeforeStackBack);
+    await focused(page.locator('#editBtn'));
+    await page.locator('#editBtn').press('Enter');
+    await page.locator('#ledgerSettingsDialog').waitFor({state:'visible'});
+    await open(page.locator('#settingsAddCategory'),'#categoryDialog','#categoryName');
     await page.evaluate(()=>window.__inputsTest.handleExternalSignOut());
     assert.equal(await page.locator('#categoryDialog').isHidden(),true);
     assert.equal(await page.locator('#ledgerSettingsDialog').isHidden(),true);
+    await page.waitForFunction(()=>!history.state?.__tripDialog);
     assert.equal(await main.evaluate(el=>el.inert),false);
     await focused(page.locator('#editBtn'));
     await diagnostics.close(context);console.log(`Keyboard interaction (${mobile?'mobile':'desktop'}): dialog isolation, nested close/sign-out, focus return, expense moves and deletion passed.`);
@@ -581,7 +607,8 @@ try {
         await artifact.route('**/*',route=>{if(/^(file:|data:)/.test(route.request().url()))return route.continue();outbound.push(route.request().url());return route.abort();});
         await artifact.reload();
         const photo=artifact.locator('.schedule-photo:not(.map-capture) img').first(),close=artifact.locator('#photoViewerClose');
-        for(const [open,exit] of [['Enter','Escape'],['Space','Close'],['Enter','Backdrop']]){
+        for(const [open,exit] of [['Enter','Escape'],['Space','Close'],['Enter','Backdrop'],['Enter','Back']]){
+          const artifactUrlBefore=artifact.url();
           await photo.focus();await photo.press(open);
           assert.equal(await artifact.locator('#photoViewer').isVisible(),true);
           const readonlyCloseBox=await close.boundingBox();
@@ -591,15 +618,18 @@ try {
           assert.equal(await artifact.locator('body').evaluate(el=>getComputedStyle(el).overflow),'hidden');
           for(const key of ['Tab','Shift+Tab','Tab']){await artifact.keyboard.press(key);assert.equal(await close.evaluate(el=>document.activeElement===el),true);}
           await photo.evaluate(el=>el.focus());assert.equal(await close.evaluate(el=>document.activeElement===el),true,'Background cannot take focus');
-          if(exit!=='Backdrop')await capture(artifact,{path:path.join(output,`${mobile?'mobile':'desktop'}-readonly-viewer.png`)});
+          if(exit!=='Backdrop'&&exit!=='Back')await capture(artifact,{path:path.join(output,`${mobile?'mobile':'desktop'}-readonly-viewer.png`)});
           if(exit==='Escape')await artifact.keyboard.press(exit);
           else if(exit==='Backdrop')await artifact.locator('#photoViewer').click({position:{x:4,y:4}});
+          else if(exit==='Back')await artifact.goBack();
           else await close.click();
-          assert.equal(await artifact.locator('#photoViewer').isHidden(),true);
+          await artifact.locator('#photoViewer').waitFor({state:'hidden'});
+          assert.equal(artifact.url(),artifactUrlBefore,'Read-only photo viewer exit stays on exported file');
           assert.equal(await photo.evaluate(el=>document.activeElement===el),true);
           assert.equal(await artifact.locator('main').evaluate(el=>el.inert),false);
           assert.equal(await artifact.locator('main').getAttribute('aria-hidden'),null);
           assert.equal(await artifact.locator('body').evaluate(el=>el.classList.contains('modal-open')),false);
+          await artifact.waitForFunction(()=>!history.state?.__tripReadonlyPhotoViewer);
         }
         assert.deepEqual(outbound,[],'Read-only photo viewer works with every network request blocked');
       }

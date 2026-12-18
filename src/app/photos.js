@@ -1,4 +1,4 @@
-function createPhotosController({isValidHttpsUrl,$,OFFLINE_MODE,blobToDataUrl,body,checkpointPendingHistory,compressImage,dataUrlToBlob,decorateMapLink,decoratePhotoFigure,escapeHtml,finishMutation,isOperationBusy,isOperationCancelled,mapPlaceName,normalizeState,recordHistory,setFieldError,setOperationBusy,setStatus,showChoice,showDialog,uid,updatePhotoMoveButtons,uploadPhotoBlobs}) {
+function createPhotosController({isValidHttpsUrl,$,OFFLINE_MODE,blobToDataUrl,body,checkpointPendingHistory,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},compressImage,dataUrlToBlob,decorateMapLink,decoratePhotoFigure,escapeHtml,finishMutation,isOperationBusy,isOperationCancelled,mapPlaceName,normalizeState,recordHistory,setFieldError,setOperationBusy,setStatus,showChoice,showDialog,uid,updatePhotoMoveButtons,uploadPhotoBlobs}) {
 let activeScheduleRow = null;
 let activePhotoFigure = null;
 
@@ -79,8 +79,8 @@ $('#mapDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!even
 $('#photoEditCancel').onclick=()=>{$('#photoEditDialog').hidden=true;activePhotoFigure=null;};
 $('#photoEditSave').onclick=savePhotoMetadata;
 $('#photoEditDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input')){event.preventDefault();savePhotoMetadata();}});
-$('#photoViewerClose').onclick=()=>$('#photoViewer').hidden=true;
-$('#photoViewer').addEventListener('click',event=>{if(event.target===event.currentTarget)$('#photoViewer').hidden=true;});
+$('#photoViewerClose').onclick=()=>closeDialog($('#photoViewer'));
+$('#photoViewer').addEventListener('click',event=>{if(event.target===event.currentTarget)closeDialog($('#photoViewer'));});
 $('#photoInput').onchange=e=>{void attachPhotos(Array.from(e.target.files||[]));e.target.value='';};
 document.addEventListener('click',event=>{if(isOperationBusy())return;
 const photoMove=event.target.closest('[data-move-photo]');if(photoMove&&!photoMove.disabled){movePhoto(photoMove.closest('.schedule-photo'),Number(photoMove.dataset.movePhoto));return;}

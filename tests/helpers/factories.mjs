@@ -15,7 +15,8 @@ const modules = {
   ledger: ['ledger-domain.js', 'createLedgerDomain'],
   ledgerController: ['ledger.js', 'createLedgerController'],
   clocks: ['trip-clock.js', 'createClocksController'],
-  checklist: ['checklist.js', 'createChecklistController']
+  checklist: ['checklist.js', 'createChecklistController'],
+  dialogs: ['dialogs.js', 'createDialogs']
 };
 
 // Evaluate the whole source without app HTML, DOM, storage or authentication.
