@@ -1,4 +1,4 @@
-function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
+function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},configDateParts,escapeHtml,layoutTimetableEvents,normalizeScheduleZone,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
 const narrowTimetableQuery = window.matchMedia('(max-width:620px)');
 let timetableActive = false;
 let timetableStart = 0;
@@ -32,7 +32,7 @@ let syncingDayRadio = false;
     const timeNode=row?.querySelector('.time')?.cloneNode(true),smallZone=timeNode?.querySelector('small')?.textContent.trim()||'';
     timeNode?.querySelectorAll('small').forEach(node=>node.remove());
     let time=timeNode?.textContent.replace(/\s+/g,' ').trim()||'미정',zone=smallZone;
-    const suffix=time.match(/\s*(KST|PST|PDT|MST|MDT|EST|EDT|UTC|GMT(?:[+-]\d{1,2}(?::\d{2})?)?)$/i);
+    const suffix=time.match(/\s*(KST|JST|WITA|WIB|WIT|PST|PDT|MST|MDT|EST|EDT|UTC|GMT(?:[+-]\d{1,2}(?::\d{2})?)?)$/i);
     if(suffix){zone=zone||suffix[1].toUpperCase();time=time.slice(0,suffix.index).trim();}
     return {time,zone};
   }
@@ -41,7 +41,7 @@ let syncingDayRadio = false;
       const panel=$('main .day'+(dayIndex+1)),zoneName=timetableZoneName(day.date);
       const events=Array.from(panel?.querySelectorAll('.timeline-row')||[]).map((row,rowIndex)=>{
         const {time,zone}=readScheduleTime(row);
-        const title=row.querySelector('h3')?.textContent.trim()||'제목 없음',parsed=parseTimetableTime(time),foreign=Boolean(zone&&zone!==zoneName&&zone!==DESTINATION_TIME_ZONE);
+        const title=row.querySelector('h3')?.textContent.trim()||'제목 없음',parsed=parseTimetableTime(time),foreign=Boolean(normalizeScheduleZone(zone,[DESTINATION_TIME_ZONE,zoneName]));
         return {key:dayIndex+':'+rowIndex,sourceDay:dayIndex,row,title,time,zone,foreign,kind:timetableKind(title,row.querySelector('.chip')?.textContent||'',row.dataset.scheduleKind),start:parsed?.start??null,end:parsed?.end??null,loose:!parsed||foreign,continuation:false};
       });
       return {index:dayIndex,date:day.date,subtitle:panel?.querySelector('.day-head p')?.textContent.trim()||'',events,timed:[],loose:events.filter(event=>event.loose)};

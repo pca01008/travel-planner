@@ -21,6 +21,7 @@ let browser;
 try {
   browser=await chromium.launch({headless:true,...(process.env.PWA_BROWSER_CHANNEL?{channel:process.env.PWA_BROWSER_CHANNEL}:{})});
   for(const [base,quote,rate,amount,expected,baseTotal,quoteTotal] of [
+    ['KRW','IDR',0.09,'100000',9000,'₩9,000','IDR100,000'],
     ['KRW','JPY',10,'123',1230,'₩1,230','¥123'],
     ['EUR','USD',0.925,'10',9.25,'€9.25','$10.00']
   ]) {
@@ -29,6 +30,13 @@ try {
     Object.assign(config,{schemaVersion:7,tripId:'currency-'+quote.toLowerCase(),cacheNamespace:'currency_'+base+'_'+quote});
     Object.assign(config.ledger,{currencies:{base,quote},defaultExchangeRate:rate});
     config.clocks.destination={label:'TOKYO',timeZone:'Asia/Tokyo'};
+    if(quote==='IDR'){
+      config.clocks.destination={label:'BALI',timeZone:'Asia/Makassar'};
+      config.days=config.days.slice(0,6).map((day,i)=>({...day,events:[
+        {title:'Arrival',time:'09:00',zone:i===0?'KST':'WITA'},
+        {title:'Visit',time:i===1?'15:00 WITA':'15:00',zone:i===5?'KST':i===1?'':'WITA'}
+      ]}));
+    }
     config.days.forEach(day=>day.events.forEach(event=>delete event.photos));
     const context=await diagnostics.context(browser,{viewport:{width:390,height:844},locale:'ko-KR',acceptDownloads:true,serviceWorkers:'block',reducedMotion:'reduce'});
     await context.route('**/*',async route=>{
@@ -44,6 +52,21 @@ try {
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(origin+'/index.html');
     await page.waitForFunction(()=>!document.body.classList.contains('hydrating'));
+    if(quote==='IDR'){
+      await selectTripTab(page,'d1');
+      await page.locator('#timetableViewBtn').click();
+      assert.equal(await page.locator('.tt-day-column .tt-event').count(),1);
+      assert.match(await page.locator('.tt-loose .tt-event').innerText(),/KST/);
+      await page.locator('[data-tt-range="all"]').click();
+      assert.equal(await page.locator('.tt-overview-column .tt-event').count(),10);
+      assert.equal(await page.locator('.tt-overview-loose-item').count(),2);
+      await page.locator('.tt-overview-day').nth(1).click();
+      assert.equal(await page.locator('.tt-day-column .tt-event').count(),2);
+      await page.locator('.tt-day-column .tt-event').last().click();
+      assert.match(await page.locator('#timetableDetailTiming').innerText(),/15:00 · WITA/);
+      await page.locator('#timetableDetailClose').click();
+      await page.locator('#listViewBtn').click();
+    }
     await selectTripTab(page,'money');
     await ensureExpenseEntryOpen(page);
     assert.match(await page.locator('label[for="expenseUsd"]>span').innerText(),new RegExp(quote));
@@ -58,7 +81,7 @@ try {
     await page.waitForFunction(()=>window.__currencyTest.captureState().expenses.length===1);
     assert.equal(await page.locator('.money-total-title').innerText(),base==='EUR'?'총 지출 (유로 기준)':'총 지출 (원화 기준)');
     assert.equal(await page.locator('.money-total-base-label').innerText(),base==='EUR'?'유로 결제':'원화 결제');
-    assert.equal(await page.locator('.money-total-quote-label').innerText(),quote==='JPY'?'엔화 결제':'달러 결제');
+    assert.equal(await page.locator('.money-total-quote-label').innerText(),quote==='JPY'?'엔화 결제':quote==='IDR'?'루피아 결제':'달러 결제');
     assert.equal(await page.locator('#totalKrw').innerText(),baseTotal);
     assert.equal(await page.locator('#totalBaseOnly').innerText(),base==='EUR'?'€0.00':'₩0');
     assert.equal(await page.locator('#totalUsd').innerText(),quoteTotal);
@@ -103,6 +126,9 @@ try {
         assert.equal(await copy.locator('#checklistEditorRows textarea').count(),config.prep.items.length);
         await copy.locator('#checklistCancel').click();
         const restored=await copy.evaluate(()=>window.__currencyTest.captureState());
+        const imported=await page.evaluate(payload=>window.__currencyTest.normalizeState(payload,true),restored);
+        assert.deepEqual(imported.expenses,state.expenses);
+        assert.deepEqual(imported.currencyCodes,{base,quote});
         assert.deepEqual(restored.currencyCodes,{base,quote});assert.deepEqual(restored.expenses,state.expenses);
       }else{
         assert.equal(await copy.locator('#exchangeRate').inputValue(),String(rate),'Read-only currency export preserves displayed rate');
@@ -122,7 +148,7 @@ try {
     await diagnostics.close(context);
   }
   assert.deepEqual(errors,[]);
-  console.log('Currency browser checks passed: KRW/JPY and EUR/USD, entry, draft reload, CSV, both HTML exports, currency mismatch write block.');
+  console.log('Currency browser checks passed: KRW/IDR, KRW/JPY and EUR/USD, entry, draft reload, CSV, both HTML exports, currency mismatch write block.');
   console.log('Synthetic output: '+output);
 } catch(error) {await diagnostics.fail(error);throw error;}
 finally {await browser?.close();}
