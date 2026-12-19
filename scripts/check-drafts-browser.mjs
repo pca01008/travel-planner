@@ -474,7 +474,17 @@ try {
     }
     for(const exit of ['save','discard','external','timeout','reset']) {
       reset();const ctx=await context(`preview exit ${exit} / ${mobile ? "mobile" : "desktop"}`, options),page=await ctx.newPage();await page.goto(origin);await ready(page);await seed(page);
-      await enterExpense(page,'Original before preview exit');await preview(page);
+      await enterExpense(page,'Original before preview exit');
+      await ensureExpenseEntryOpen(page);
+      await page.locator('#expenseName').fill('Unadded before logout');
+      await page.locator('#expenseUsd').fill('19');
+      if(exit==='save'){
+        await clickToolAction(page,'#logoutBtn');
+        await page.getByRole('button',{name:'계속 사용',exact:true}).click();
+        assert.equal(await page.locator('#expenseName').inputValue(),'Unadded before logout');
+        assert.equal(await page.locator('#expenseUsd').inputValue(),'19');
+      }
+      await preview(page);
       if(exit==='external')await page.evaluate(()=>window.__draftTest.handleExternalSignOut());
       else if(exit==='timeout')await page.evaluate(()=>window.__draftTest.logoutPreservingDraft('자동 로그아웃되었습니다.'));
       else if(exit==='reset')await page.evaluate(()=>window.__draftTest.discardDraft());
@@ -487,6 +497,7 @@ try {
       assert.equal(await page.evaluate(()=>window.__draftTest.isDirty()),false);
       assert.equal(row.content.budgetKrw,987654);
       assert.equal(row.content.expenses.length,exit==='save'?1:0);
+      for(const id of ['expenseName','expenseUsd','expenseKrw'])assert.equal(await page.locator('#'+id).inputValue(),'');
       if(exit==='external'||exit==='timeout')assert.equal((await stored(page)).state.expenses[0].name,'Original before preview exit');
       else await page.waitForFunction(async()=>await window.__draftTest.readDraftRecord()===null);
       await diagnostics.close(ctx);
@@ -687,6 +698,15 @@ try {
       assert.equal(await page.locator('#expenseKrw').inputValue(),'','preview clears unsubmitted KRW');
       await page.locator('#closePreviewBtn').click();
       for(const [id,value] of Object.entries({...pending,expenseKrw:'21750'}))assert.equal(await page.locator('#'+id).inputValue(),value,`closePreview restores ${id}`);
+      await selectTripTab(page,'money');
+      await page.locator('[data-toggle-expense-repeat]').click();
+      await clickToolAction(page,'#logoutBtn');
+      await page.waitForFunction(()=>!window.__signedIn&&!document.body.classList.contains('authenticated'));
+      assert.equal(await page.locator('[data-toggle-expense-repeat]').getAttribute('aria-checked'),'false');
+      await ensureExpenseEntryOpen(page);
+      for(const id of ['expenseName','expenseUsd','expenseKrw'])assert.equal(await page.locator('#'+id).inputValue(),'');
+      await page.locator('#expenseUsd').fill('2');
+      assert.equal(await page.locator('#expenseKrw').inputValue(),'2900');
       await diagnostics.close(ctx);console.log(`Pending entry lifecycle (${mobile?'mobile':'desktop'}): undo/redo, discard clear, and preview round-trip passed.`);
     }
   }

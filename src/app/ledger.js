@@ -33,6 +33,13 @@ let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expens
     if(toggle)toggle.setAttribute('aria-expanded',String(expenseEntryExpanded));
     if(focus&&expenseEntryExpanded)$('#expenseName')?.focus();
   }
+  function clearExpenseEntry(){
+    expenseInput=emptyExpenseInput();
+    expenseRepeatEntry=false;expenseEntryExpanded=false;
+    $('#expenseName').value='';$('#expenseDate').value=todayLocal();
+    setExpenseCategoryOptions($('#expenseCategory'));
+    drawExpenseInput();syncExpenseEntryState();
+  }
   function syncExpenseEntryState(){
     if(hasExpenseDraft()||expenseRepeatEntry)expenseEntryExpanded=true;
     setExpenseEntryOpen(expenseEntryExpanded);
@@ -346,5 +353,5 @@ document.addEventListener('compositionend',handleExpenseInput);
 document.addEventListener('change',event=>{if(event.target.id==='settingsExchangeRate')validateExchangeRate(event.target);});
 }
 
-return Object.freeze({drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls});
+return Object.freeze({clearExpenseEntry,drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls});
 }
