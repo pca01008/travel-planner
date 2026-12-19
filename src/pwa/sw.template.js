@@ -29,8 +29,14 @@ self.addEventListener('activate', event => {
   })());
 });
 
-async function networkFirst(request, key, canStore = true) {
-  const cache = await caches.open(CACHE_NAME);
+async function readCache(key) {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    return await cache.match(key);
+  } catch (error) { console.warn(error); return undefined; }
+}
+
+async function networkFirst(request, key, canStore = true, fallBackToCache = true) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 4000);
   try {
@@ -44,17 +50,16 @@ async function networkFirst(request, key, canStore = true) {
     });
     // Never let storage quota failures discard a successful online response.
     if (canStore && !response.redirected) {
-      try { await cache.put(key, complete.clone()); } catch (error) { console.warn(error); }
+      try { const cache = await caches.open(CACHE_NAME); await cache.put(key, complete.clone()); } catch (error) { console.warn(error); }
     }
     return complete;
   } catch (error) {
-    return await cache.match(key) || Response.error();
+    return (fallBackToCache && await readCache(key)) || Response.error();
   } finally { clearTimeout(timeout); }
 }
 
 async function staticAsset(request) {
-  const cache = await caches.open(CACHE_NAME);
-  return await cache.match(request) || networkFirst(request, request);
+  return await readCache(request) || networkFirst(request, request, true, false);
 }
 
 self.addEventListener('fetch', event => {
