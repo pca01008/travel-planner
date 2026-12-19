@@ -223,6 +223,11 @@ try {
   await page.setViewportSize({width:1280,height:900});
   await page.locator('#nav-schedule').focus();await page.keyboard.press('Enter');
   assert.equal(await page.locator('#nav-schedule').getAttribute('aria-current'),'page');
+  const centerHits=selector=>page.locator(selector).evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  });
+  for(const selector of ['#editBtn','#saveBtn','#toolsToggle'])assert.ok(await centerHits(selector),selector+' after section switch');
   await selectTripTab(page,'d2');await page.locator('#listViewBtn').click();
   const stickyTabs=await page.evaluate(()=>{
     const header=document.querySelector('header').getBoundingClientRect();
@@ -233,6 +238,8 @@ try {
   });
   assert.ok(Math.abs(stickyTabs.top)<=1&&stickyTabs.left===stickyTabs.navRight&&stickyTabs.right===stickyTabs.width&&stickyTabs.radius==='0px','Desktop sticky tabs span the full content width cleanly');
   assert.equal(stickyTabs.barCrosses,true);assert.equal(stickyTabs.hits,true,'Sticky tabs stay above scrolling editor bar on desktop');
+  await page.locator('#editBtn').focus();
+  assert.ok(await centerHits('#editBtn'),'focus reveals the editor bar under pinned tabs');
   await page.setViewportSize({width:1080,height:900});
   const scrollEdges=await page.evaluate(()=>{
     const tabs=document.querySelector('.tabs'),prev=document.querySelector('#tabsPrev'),next=document.querySelector('#tabsNext');

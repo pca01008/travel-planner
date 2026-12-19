@@ -6132,7 +6132,13 @@ $('#tabsNext').onclick=()=>scrollTabs(1);
 $('#toolsToggle')?.addEventListener('click',event=>{event.stopPropagation();toggleToolsMenu();});
 $('#toolsMenu')?.addEventListener('click',event=>{if(event.target.closest('button'))closeToolsMenu();});
 document.addEventListener('click',event=>{if(!event.target.closest('.tools-choice'))closeToolsMenu();});
-document.addEventListener('focusin',event=>{const choice=$('.tools-choice');if(choice&&!choice.contains(event.target))closeToolsMenu();});
+document.addEventListener('focusin',event=>{
+  const choice=$('.tools-choice');if(choice&&!choice.contains(event.target))closeToolsMenu();
+  const bar=event.target.closest('.editor-bar');
+  if(!bar||getComputedStyle(bar).position==='sticky')return;
+  const top=event.target.getBoundingClientRect().top,edge=$('.tabs').getBoundingClientRect().bottom;
+  if(top<edge)window.scrollBy({top:top-edge-8,behavior:'instant'});
+});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#toolsMenu')&&!$('#toolsMenu').hidden){event.preventDefault();closeToolsMenu({restoreFocus:true});}});
 document.addEventListener('change',async event=>{if(event.target.matches('.day-radio')){const tabs=$('.tabs'),keepTabsPinned=Boolean(tabs&&tabsArePinned(tabs));cancelTabScrollRelease();if(keepTabsPinned)holdMainHeight();else releaseMainHeight();updateContextControls();revealSelectedTab();if(keepTabsPinned)requestAnimationFrame(()=>alignPageToTabs(tabs));}});
 $('.bottom-nav').addEventListener('click',event=>{
@@ -6141,8 +6147,9 @@ $('.bottom-nav').addEventListener('click',event=>{
     const id=button.dataset.section==='schedule'?lastScheduleDay:button.dataset.section,radio=document.getElementById(id);
     if(!radio||radio.checked)return;
     cancelTabScrollRelease();releaseMainHeight();radio.checked=true;updateContextControls();revealSelectedTab('auto');
-    const stickyOffset=syncStickyOffsets();
-    const content=$('#scheduleViewSwitch').hidden?$('main'):$('#scheduleViewSwitch');
+    const stickyOffset=syncStickyOffsets(),bar=$('.editor-bar');
+    const content=getComputedStyle(bar).position!=='sticky'&&measureVisibleHeight(bar)?bar:
+      $('#scheduleViewSwitch').hidden?$('main'):$('#scheduleViewSwitch');
     const target=Math.max(0,Math.round(content.getBoundingClientRect().top+window.scrollY-stickyOffset-8));
     window.scrollTo({top:target,behavior:'instant'});
   });
