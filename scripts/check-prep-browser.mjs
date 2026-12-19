@@ -91,6 +91,20 @@ try {
     assert.equal(storedCheck(0),true);
     if(await page.evaluate(()=>window.__prepTest.isDirty()))console.log(await page.evaluate(()=>{const api=window.__prepTest,a=JSON.stringify(api.normalizeState(api.captureState())),b=JSON.stringify(api.normalizeState(api.base()));let i=0;while(a[i]===b[i]&&i<a.length)i++;return {i,a:a.slice(i-120,i+300),b:b.slice(i-120,i+300),checks:api.captureState().checks,base:api.base().checks};}));
     assert.equal(await page.evaluate(()=>window.__prepTest.isDirty()),false,'Auto-save leaves no manual-save draft');
+    for(const exit of ['#checklistCancel','#checklistSave']){
+      const before=writes.length;
+      await page.locator('#editBtn').click();
+      await page.locator('#checklistDialog').waitFor({state:'visible'});
+      for(let i=0;i<2;i++){
+        row.revision++;row.content.budgetKrw=900000+row.revision;
+        await page.evaluate(()=>window.__prepTest.refreshPublishedState());
+      }
+      assert.ok(await page.evaluate(()=>window.__prepTest.revision())<row.revision);
+      await page.locator(exit).click();
+      assert.equal(await page.evaluate(()=>window.__prepTest.revision()),row.revision);
+      assert.equal(await page.evaluate(()=>window.__prepTest.isDirty()),false);
+      assert.equal(writes.length,before);
+    }
     await page.reload();await ready();assert.equal(await check(0).isChecked(),true,'Check survives reload');
     await check(0).focus();await page.keyboard.press('Space');await idle();assert.equal(storedCheck(0),false);
     assert.equal(await check(0).evaluate(el=>document.activeElement===el),true,'Keyboard focus survives auto-save');

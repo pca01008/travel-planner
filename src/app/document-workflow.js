@@ -1,4 +1,4 @@
-function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,bundledSnapshot=null,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isSaveInFlight,localPreviewMs=()=>0,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
+function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,bundledSnapshot=null,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isOperationBusy=()=>false,isRecoveryDeferred=()=>false,isSaveInFlight,localPreviewMs=()=>0,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
 let refreshGeneration=0,previewExpenseEntry=null;
 const canAdoptStartup=row=>typeof documentSession.canAdoptRemote==='function'?documentSession.canAdoptRemote(row,{initial:true}):true;
 const hasPublished=()=>Boolean(documentSession.snapshot?.().hasPublishedSnapshot);
@@ -30,14 +30,32 @@ function setPublishedBaseline(row,state,cacheMetadata={}) {
     void writePublicCache(documentSession.snapshot().lastSavedState,cacheMetadata);
   }
 
+function remoteBlocked(){
+    const {pendingDraft,documentWriteBlock}=documentSession.flags();
+    return pendingDraft||documentWriteBlock||body.classList.contains('editing')||body.classList.contains('previewing')||
+      isChecklistSaving()||isChecklistEditorSaving()||pendingCheckCount()||!$('#checklistDialog').hidden||
+      isSaveInFlight()||isOperationBusy()||isRecoveryDeferred();
+  }
+
+function drainPendingRemote(){
+    if(!documentSession.flags().hasPendingRemote||remoteBlocked()||isDirty())return false;
+    const {row,state}=documentSession.snapshot().pendingRemoteState;
+    if(!documentSession.canAdoptRemote(row))return false;
+    return applyPublishedState(row,state);
+  }
+
 function receivePublishedState(row,reason){
     if(!row?.content?.html||!documentSession.canAdoptRemote(row))return false;
     onRemoteRevision?.(Number(row.revision)||0);
     const state=normalizeState(migratePublishedState(row.content));
-    if(body.classList.contains('editing')||documentSession.snapshot().pendingDraft||body.classList.contains('previewing')||isChecklistSaving()||pendingCheckCount()||!$('#checklistDialog').hidden){
+    if(remoteBlocked()){
       if(!documentSession.rememberRemote(row,state))return false;
       setStatus('새 공유 저장본이 있습니다 · 저장 시 비교합니다.');return true;
     }
+    return applyPublishedState(row,state,reason);
+  }
+
+function applyPublishedState(row,state,reason){
     applyStatePreservingInputs(state);setPublishedBaseline(row,state);initializeHistory();
     setStatus(reason==='reconnect'?'연결 복구 · 최신 저장본 반영':reason==='realtime'?'새 저장본을 반영했습니다.':'최신 저장본을 반영했습니다.');return true;
   }
@@ -165,5 +183,5 @@ function closePreview(){const previous=documentSession.snapshot().previewReturnS
 function completePreviewRestore(){const savedEntry=previewExpenseEntry;previewExpenseEntry=null;documentSession.leavePreview();body.classList.remove('previewing');onPreviewChange(null);syncStickyOffsets();return savedEntry;}
 function enterHistoricalPreview(state,versionId=null){if(!documentSession.snapshot().previewReturnState)previewExpenseEntry=capturePendingEntry();documentSession.enterPreview(captureState(),versionId);body.classList.add('previewing');setEditingUI(false);applyState(state);onPreviewChange(versionId);syncStickyOffsets();}
 function applyImportSnapshot(incoming,baseline,revision,updatedAt){applyState(incoming);documentSession.adoptImportBaseline(baseline,revision,updatedAt);initializeHistory();updateDirtyState();}
-return Object.freeze({closePreview,completePreviewRestore,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
+return Object.freeze({drainPendingRemote,closePreview,completePreviewRestore,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
 }

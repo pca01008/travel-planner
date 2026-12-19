@@ -103,6 +103,7 @@ updateDirtyState:(...args)=>updateDirtyState(...args)});
 let {drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls}=ledgerController;
 
 const checklistController=createChecklistController({$:$,
+drainPendingRemote:()=>documentController.drainPendingRemote(),
 $$:$$,
 HOME_TIME_ZONE:HOME_TIME_ZONE,
 OFFLINE_MODE:OFFLINE_MODE,
@@ -186,6 +187,7 @@ uid:(...args)=>uid(...args)});
 let {addTimeRow,closeScheduleTimeDialog,openScheduleTimeDialog,closeReferenceDialog,openReferenceDialog,saveReference,scheduleTimeFormValue,renderScheduleClock,setScheduleClock,changeScheduleClock,undoScheduleClock,initializeScheduleClocks,updateScheduleTimePreview,saveScheduleTime,addScheduleWarning,addScheduleNote,convertTourCostsToNote,moveScheduleRow,decorateDates,decorateMapLink,updatePhotoMoveButtons,decoratePhotoFigure,updateScheduleMoveButtons,updateScheduleKindControl,changeScheduleKind,updateEditableEmpty,decorateEditablePlaceholders,decorateScheduleRows,bindScheduleControls}=scheduleController;
 
 const editingController=createEditingController({$:$,
+drainPendingRemote:()=>documentController.drainPendingRemote(),
 $$:$$,
 EDITOR_EMAIL:EDITOR_EMAIL,
 OFFLINE_MODE:OFFLINE_MODE,
@@ -309,6 +311,8 @@ rememberScheduleDay:(...args)=>rememberScheduleDay(...args)});
 let {dateKeyNumber,zonedDateNumber,updateTripProgress,zonedParts,zonedDateKey,timeZoneOffsetMinutes,updateWorldClocks,selectInitialTab,startTripClocks,disposeTripClocks}=clocksController;
 
 const documentController=createDocumentController({$:$,
+isOperationBusy,
+isRecoveryDeferred,
 OFFLINE_MODE:OFFLINE_MODE,
 applyState:(...args)=>applyState(...args),
 applyStatePreservingInputs:(...args)=>applyStatePreservingInputs(...args),

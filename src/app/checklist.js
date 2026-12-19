@@ -1,4 +1,4 @@
-function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
+function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,drainPendingRemote=()=>{},escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
 const CHECKLIST_SOON_DAYS = 7;
 const pendingChecks = new Map();
 const checkFeedback = new Map();
@@ -326,7 +326,7 @@ let dropPosition = 'before';
     invalidChecklistItemIds.clear();
     clearChecklistDragState();
     $('#checklistDialog').hidden=true;
-    syncChecklistControls();
+    syncChecklistControls();drainPendingRemote();
   }
   async function openChecklistEditor(isCurrent) {
     if(pendingChecks.size||checklistSaving)return false;
@@ -399,7 +399,7 @@ let dropPosition = 'before';
       return;
     }
     invalidChecklistItemIds.clear();
-    if(checklistShape(items)===checklistShape(checklistEditorBase)){$('#checklistDialog').hidden=true;syncChecklistControls();return;}
+    if(checklistShape(items)===checklistShape(checklistEditorBase)){closeChecklistEditor();return;}
     checklistEditorSaving=true;$('#checklistSave').textContent='저장 중…';clearChecklistDragState();
     $$('#checklistDialog button,#checklistDialog .checklist-text,#checklistDialog .checklist-due-input').forEach(el=>el.disabled=true);
     try{
@@ -421,7 +421,7 @@ let dropPosition = 'before';
       if(error.uncertain)newChecklistItemIds.clear();
       $('#checklistEditorError').textContent=error.uncertain||/다른 곳|브라우저/.test(error.message||'')?error.message:'저장 실패 · 다시 시도해 주세요.';
     }
-    finally{checklistEditorSaving=false;$('#checklistSave').textContent='저장';$('#checklistSave').disabled=false;$('#checklistCancel').disabled=false;$('#checklistAdd').disabled=false;if($('#checklistClose'))$('#checklistClose').disabled=false;renderChecklistEditor();syncChecklistControls();resetInactivityTimer();}
+    finally{checklistEditorSaving=false;$('#checklistSave').textContent='저장';$('#checklistSave').disabled=false;$('#checklistCancel').disabled=false;$('#checklistAdd').disabled=false;if($('#checklistClose'))$('#checklistClose').disabled=false;renderChecklistEditor();syncChecklistControls();resetInactivityTimer();drainPendingRemote();}
   }
 
   function decorateChecklist() {

@@ -2716,7 +2716,7 @@ function cancelPendingWrites(){clearTimeout(draftWriteTimer);draftWriteTimer=nul
 
 return Object.freeze({writeDraftRecord,clearDraftRecord,currentDraftRecord,flushDraftPersistence,queueDraftPersistence,clearCleanDraft,recoverOnlineDraft,deferRecovery,isRecoveryDeferred,cancelPendingWrites});
 }
-function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,bundledSnapshot=null,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isSaveInFlight,localPreviewMs=()=>0,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
+function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,bundledSnapshot=null,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isOperationBusy=()=>false,isRecoveryDeferred=()=>false,isSaveInFlight,localPreviewMs=()=>0,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
 let refreshGeneration=0,previewExpenseEntry=null;
 const canAdoptStartup=row=>typeof documentSession.canAdoptRemote==='function'?documentSession.canAdoptRemote(row,{initial:true}):true;
 const hasPublished=()=>Boolean(documentSession.snapshot?.().hasPublishedSnapshot);
@@ -2748,14 +2748,32 @@ function setPublishedBaseline(row,state,cacheMetadata={}) {
     void writePublicCache(documentSession.snapshot().lastSavedState,cacheMetadata);
   }
 
+function remoteBlocked(){
+    const {pendingDraft,documentWriteBlock}=documentSession.flags();
+    return pendingDraft||documentWriteBlock||body.classList.contains('editing')||body.classList.contains('previewing')||
+      isChecklistSaving()||isChecklistEditorSaving()||pendingCheckCount()||!$('#checklistDialog').hidden||
+      isSaveInFlight()||isOperationBusy()||isRecoveryDeferred();
+  }
+
+function drainPendingRemote(){
+    if(!documentSession.flags().hasPendingRemote||remoteBlocked()||isDirty())return false;
+    const {row,state}=documentSession.snapshot().pendingRemoteState;
+    if(!documentSession.canAdoptRemote(row))return false;
+    return applyPublishedState(row,state);
+  }
+
 function receivePublishedState(row,reason){
     if(!row?.content?.html||!documentSession.canAdoptRemote(row))return false;
     onRemoteRevision?.(Number(row.revision)||0);
     const state=normalizeState(migratePublishedState(row.content));
-    if(body.classList.contains('editing')||documentSession.snapshot().pendingDraft||body.classList.contains('previewing')||isChecklistSaving()||pendingCheckCount()||!$('#checklistDialog').hidden){
+    if(remoteBlocked()){
       if(!documentSession.rememberRemote(row,state))return false;
       setStatus('새 공유 저장본이 있습니다 · 저장 시 비교합니다.');return true;
     }
+    return applyPublishedState(row,state,reason);
+  }
+
+function applyPublishedState(row,state,reason){
     applyStatePreservingInputs(state);setPublishedBaseline(row,state);initializeHistory();
     setStatus(reason==='reconnect'?'연결 복구 · 최신 저장본 반영':reason==='realtime'?'새 저장본을 반영했습니다.':'최신 저장본을 반영했습니다.');return true;
   }
@@ -2883,7 +2901,7 @@ function closePreview(){const previous=documentSession.snapshot().previewReturnS
 function completePreviewRestore(){const savedEntry=previewExpenseEntry;previewExpenseEntry=null;documentSession.leavePreview();body.classList.remove('previewing');onPreviewChange(null);syncStickyOffsets();return savedEntry;}
 function enterHistoricalPreview(state,versionId=null){if(!documentSession.snapshot().previewReturnState)previewExpenseEntry=capturePendingEntry();documentSession.enterPreview(captureState(),versionId);body.classList.add('previewing');setEditingUI(false);applyState(state);onPreviewChange(versionId);syncStickyOffsets();}
 function applyImportSnapshot(incoming,baseline,revision,updatedAt){applyState(incoming);documentSession.adoptImportBaseline(baseline,revision,updatedAt);initializeHistory();updateDirtyState();}
-return Object.freeze({closePreview,completePreviewRestore,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
+return Object.freeze({drainPendingRemote,closePreview,completePreviewRestore,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
 }
 
 function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,HOME_REFERENCE_LABEL,HOME_TIME_ZONE,PREVIEW_NOW,TRIP_DAYS,TRIP_END,TRIP_FIRST_DATE,TRIP_LAST_DATE,TRIP_START,VISITOR_TIME_ZONE,configEscape,onProgressTick,rememberScheduleDay}) {
@@ -3500,7 +3518,7 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   let baselineFingerprint,historyFingerprint;
 
   function flags(){
-    return {hasBaseline:Boolean(lastSavedState),hasPublishedSnapshot,pendingDraft,documentWriteBlock,historyIndex,historyLength:history.length};
+    return {hasPendingRemote:Boolean(pendingRemoteState),hasBaseline:Boolean(lastSavedState),hasPublishedSnapshot,pendingDraft,documentWriteBlock,historyIndex,historyLength:history.length};
   }
   function snapshot() {
     return Object.freeze({lastSavedState:clone(lastSavedState),publishedRevision,publishedUpdatedAt,
@@ -3508,18 +3526,22 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
       previewVersionId,...flags()});
   }
   function establishBaseline(state){lastSavedState=clone(state);baselineFingerprint=undefined;}
+  function clearSupersededRemote(){
+    if(Number(pendingRemoteState?.row?.revision)<=publishedRevision)pendingRemoteState=null;
+  }
   function acceptPublished(row,state){
     establishBaseline(state);publishedRevision=Math.max(0,Number(row?.revision)||0);
     publishedUpdatedAt=String(row?.updated_at||row?.updatedAt||'');
-    hasPublishedSnapshot=true;pendingRemoteState=null;draftBaselineUnknown=false;
+    hasPublishedSnapshot=true;clearSupersededRemote();draftBaselineUnknown=false;
   }
   function prepareOverwrite(row,state){acceptPublished(row,state);}
   function adoptImportBaseline(state,revision,updatedAt){
-    establishBaseline(state);draftBaselineUnknown=false;hasPublishedSnapshot=true;publishedRevision=revision;publishedUpdatedAt=updatedAt;
+    establishBaseline(state);draftBaselineUnknown=false;hasPublishedSnapshot=true;publishedRevision=revision;publishedUpdatedAt=updatedAt;clearSupersededRemote();
   }
   function restoreDraftBaseline({baseline,revision,updatedAt,unknown,remote}){
     establishBaseline(baseline);publishedRevision=Math.max(0,Number(revision)||0);
-    publishedUpdatedAt=String(updatedAt||'');hasPublishedSnapshot=true;draftBaselineUnknown=unknown;pendingRemoteState=clone(remote);
+    publishedUpdatedAt=String(updatedAt||'');hasPublishedSnapshot=true;draftBaselineUnknown=unknown;clearSupersededRemote();
+    if(remote&&canAdoptRemote(remote.row))pendingRemoteState=clone(remote);
   }
   function canAdoptRemote(row,{initial=false}={}){
     const revision=Number(row?.revision);
@@ -3549,12 +3571,12 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   function acceptPrepResult({nextBase,saved,result,noOtherDraft,offline,localBaseline}){
     if(noOtherDraft&&!offline){
       establishBaseline(normalize(localBaseline));publishedRevision=Number(result.revision);
-      publishedUpdatedAt=result.updated_at;hasPublishedSnapshot=true;pendingRemoteState=null;draftBaselineUnknown=false;
+      publishedUpdatedAt=result.updated_at;hasPublishedSnapshot=true;clearSupersededRemote();draftBaselineUnknown=false;
     }else{
       establishBaseline(nextBase);
       if(offline||(!draftBaselineUnknown&&fingerprint(nextBase)===fingerprint(saved))){
-        publishedRevision=Number(result.revision);publishedUpdatedAt=result.updated_at;if(!offline)hasPublishedSnapshot=true;pendingRemoteState=null;
-      }else pendingRemoteState={row:{...result,content:clone(saved)},state:clone(saved)};
+        publishedRevision=Number(result.revision);publishedUpdatedAt=result.updated_at;if(!offline)hasPublishedSnapshot=true;clearSupersededRemote();
+      }else if(canAdoptRemote(result))pendingRemoteState={row:{...result,content:clone(saved)},state:clone(saved)};
     }
   }
   function initializeHistory(current){history=[clone(current)];historyIndex=0;historyFingerprint=undefined;}
@@ -4313,7 +4335,7 @@ function createSession({client,offline,editorEmail,activityKey,channelName,sessi
   return Object.freeze({editorEmailMatches,clearSessionTimers,scheduleSessionTimers,setEditorSession,acceptSharedActivity,resetInactivityTimer,getEditorSession,signOutEditor,initialize,dispose,current:()=>editorSession,isSigningOut:()=>signingOut});
 }
 
-function createEditingController({$,$$,EDITOR_EMAIL,OFFLINE_MODE,SCHEMA_VERSION,TRIP_ID,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,buildDiff,captureState,clearCleanDraft,clearDraftRecord,clearSessionTimers,client,closeNotice,closePreview,completePreviewRestore=()=>{return null;},closeChecklistEditor,closeReferenceDialog,closeScheduleTimeDialog,closeToolsMenu,currentDraftRecord,dialogs,documentAdapter,documentSession,draftStorage,draftWorkflow,exportOfflineHtml,fetchPublishedState,fingerprint,flushDraftPersistence,formatAreaSummary=null,getEditorSession,insertPlainText,invalidateVersionRequest,isChecklistSaving,materializeStagedPhotos,migratePublishedState,normalizeState,openChecklistEditor,openLedgerSettings,openVersions,pendingCheckCount,queueDraftPersistence,receivePublishedState,recoverOnlineDraft,resetImportSelection,resetInactivityTimer,resetLedgerSelection,resetPhotoSelection,resetVersionSelection,restorePendingEntry=()=>{},runtimeOptions,sessionService,setEditorSession,setPublishedBaseline,setStatus,showChoice,showDialog,signOutEditor,summarizeDiffAreas=null,syncChecklistControls,syncScheduleFieldEditing,syncStickyOffsets=()=>{},tripRepository,updateContextControls,updateEditableEmpty,writeDraftRecord}) {
+function createEditingController({$,$$,EDITOR_EMAIL,OFFLINE_MODE,SCHEMA_VERSION,TRIP_ID,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,buildDiff,captureState,clearCleanDraft,clearDraftRecord,clearSessionTimers,client,closeNotice,closePreview,completePreviewRestore=()=>{return null;},closeChecklistEditor,closeReferenceDialog,closeScheduleTimeDialog,closeToolsMenu,currentDraftRecord,dialogs,documentAdapter,documentSession,draftStorage,draftWorkflow,drainPendingRemote=()=>{},exportOfflineHtml,fetchPublishedState,fingerprint,flushDraftPersistence,formatAreaSummary=null,getEditorSession,insertPlainText,invalidateVersionRequest,isChecklistSaving,materializeStagedPhotos,migratePublishedState,normalizeState,openChecklistEditor,openLedgerSettings,openVersions,pendingCheckCount,queueDraftPersistence,receivePublishedState,recoverOnlineDraft,resetImportSelection,resetInactivityTimer,resetLedgerSelection,resetPhotoSelection,resetVersionSelection,restorePendingEntry=()=>{},runtimeOptions,sessionService,setEditorSession,setPublishedBaseline,setStatus,showChoice,showDialog,signOutEditor,summarizeDiffAreas=null,syncChecklistControls,syncScheduleFieldEditing,syncStickyOffsets=()=>{},tripRepository,updateContextControls,updateEditableEmpty,writeDraftRecord}) {
 let authPurpose = 'edit';
 let pendingAuthAction = null;
 let pendingAuthCancel = null;
@@ -4564,7 +4586,7 @@ function bindAuthentication(){
     }else compute();
   }
   function isDirty(){return documentSession.dirty(captureState());}
-  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
+  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();if(!pendingDraft)drainPendingRemote();return pendingDraft;}
   function setEditable(on){
     $$('main [contenteditable],.checklist label>span:not(.check-actions)').forEach(el=>el.contentEditable=on?'true':'false');
     syncScheduleFieldEditing(on);
@@ -6097,7 +6119,7 @@ function rememberScheduleDay(id){lastScheduleDay=id;}
 return Object.freeze({rememberScheduleDay,prefersReducedMotion,syncStickyOffsets,scheduleStickySync,observeStickyBars,disposeNavigation,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls});
 }
 
-function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
+function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,drainPendingRemote=()=>{},escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
 const CHECKLIST_SOON_DAYS = 7;
 const pendingChecks = new Map();
 const checkFeedback = new Map();
@@ -6425,7 +6447,7 @@ let dropPosition = 'before';
     invalidChecklistItemIds.clear();
     clearChecklistDragState();
     $('#checklistDialog').hidden=true;
-    syncChecklistControls();
+    syncChecklistControls();drainPendingRemote();
   }
   async function openChecklistEditor(isCurrent) {
     if(pendingChecks.size||checklistSaving)return false;
@@ -6498,7 +6520,7 @@ let dropPosition = 'before';
       return;
     }
     invalidChecklistItemIds.clear();
-    if(checklistShape(items)===checklistShape(checklistEditorBase)){$('#checklistDialog').hidden=true;syncChecklistControls();return;}
+    if(checklistShape(items)===checklistShape(checklistEditorBase)){closeChecklistEditor();return;}
     checklistEditorSaving=true;$('#checklistSave').textContent='저장 중…';clearChecklistDragState();
     $$('#checklistDialog button,#checklistDialog .checklist-text,#checklistDialog .checklist-due-input').forEach(el=>el.disabled=true);
     try{
@@ -6520,7 +6542,7 @@ let dropPosition = 'before';
       if(error.uncertain)newChecklistItemIds.clear();
       $('#checklistEditorError').textContent=error.uncertain||/다른 곳|브라우저/.test(error.message||'')?error.message:'저장 실패 · 다시 시도해 주세요.';
     }
-    finally{checklistEditorSaving=false;$('#checklistSave').textContent='저장';$('#checklistSave').disabled=false;$('#checklistCancel').disabled=false;$('#checklistAdd').disabled=false;if($('#checklistClose'))$('#checklistClose').disabled=false;renderChecklistEditor();syncChecklistControls();resetInactivityTimer();}
+    finally{checklistEditorSaving=false;$('#checklistSave').textContent='저장';$('#checklistSave').disabled=false;$('#checklistCancel').disabled=false;$('#checklistAdd').disabled=false;if($('#checklistClose'))$('#checklistClose').disabled=false;renderChecklistEditor();syncChecklistControls();resetInactivityTimer();drainPendingRemote();}
   }
 
   function decorateChecklist() {
@@ -6783,6 +6805,7 @@ updateDirtyState:(...args)=>updateDirtyState(...args)});
 let {drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls}=ledgerController;
 
 const checklistController=createChecklistController({$:$,
+drainPendingRemote:()=>documentController.drainPendingRemote(),
 $$:$$,
 HOME_TIME_ZONE:HOME_TIME_ZONE,
 OFFLINE_MODE:OFFLINE_MODE,
@@ -6866,6 +6889,7 @@ uid:(...args)=>uid(...args)});
 let {addTimeRow,closeScheduleTimeDialog,openScheduleTimeDialog,closeReferenceDialog,openReferenceDialog,saveReference,scheduleTimeFormValue,renderScheduleClock,setScheduleClock,changeScheduleClock,undoScheduleClock,initializeScheduleClocks,updateScheduleTimePreview,saveScheduleTime,addScheduleWarning,addScheduleNote,convertTourCostsToNote,moveScheduleRow,decorateDates,decorateMapLink,updatePhotoMoveButtons,decoratePhotoFigure,updateScheduleMoveButtons,updateScheduleKindControl,changeScheduleKind,updateEditableEmpty,decorateEditablePlaceholders,decorateScheduleRows,bindScheduleControls}=scheduleController;
 
 const editingController=createEditingController({$:$,
+drainPendingRemote:()=>documentController.drainPendingRemote(),
 $$:$$,
 EDITOR_EMAIL:EDITOR_EMAIL,
 OFFLINE_MODE:OFFLINE_MODE,
@@ -6989,6 +7013,8 @@ rememberScheduleDay:(...args)=>rememberScheduleDay(...args)});
 let {dateKeyNumber,zonedDateNumber,updateTripProgress,zonedParts,zonedDateKey,timeZoneOffsetMinutes,updateWorldClocks,selectInitialTab,startTripClocks,disposeTripClocks}=clocksController;
 
 const documentController=createDocumentController({$:$,
+isOperationBusy,
+isRecoveryDeferred,
 OFFLINE_MODE:OFFLINE_MODE,
 applyState:(...args)=>applyState(...args),
 applyStatePreservingInputs:(...args)=>applyStatePreservingInputs(...args),
