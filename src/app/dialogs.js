@@ -3,6 +3,8 @@ function createDialogs({$, $$, body, win = window}) {
   let noticeResolver=null, noticeInputValue='', countdownTimer=null, observer=null;
   const dialogFocusOrigins=new WeakMap(), openDialogStack=[];
   const backgroundInert=new Map();
+  // Keep only initial markup. Closed dialogs may still hold private text or image bytes.
+  const exportDialogs=$$('body > [role="dialog"]').map(dialog=>dialog.cloneNode(true));
   const HISTORY_KEY='__tripDialog';
   const historySessionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   let historyActive=false, trackedDepth=0, pendingGoTarget=null;
@@ -226,7 +228,10 @@ function initializeDialogAccessibility(){
     Array.from(body.children).forEach((element,index)=>{
       if(backgroundInert.has(element))setInertAttribute(clonedChildren[index],backgroundInert.get(element));
     });
-    page.querySelectorAll('[role="dialog"]').forEach(dialog=>dialog.hidden=true);
+    for(const template of exportDialogs){
+      page.querySelector('body > #'+template.id).replaceWith(template.cloneNode(true));
+    }
+    page.querySelector('.editor-bar')?.removeAttribute('aria-busy');
     return page;
   }
   function startNoticeCountdown() {

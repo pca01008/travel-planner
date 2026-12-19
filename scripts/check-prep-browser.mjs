@@ -54,7 +54,7 @@ const server = createServer(async (req, res) => {
     let content = await readBrowserFixture(new URL(relative, root));
     if (relative === 'index.html') content = injectBrowserFixture(original
       .replace(/<script id="pwaRegistration"[^>]*><\/script>/, '')
-      .replace(/<script src="[^\"]*supabase[^\"]*"[^>]*><\/script>/, stub), `runtimeOptions.saveMs=${url.searchParams.has('uncertain')?120:12000};window.__prepTest={captureState,applyState,normalizeState,checklistItems,patchChecklist,patchCheck,isDirty,finishMutation,recordHistory,refreshPublishedState,
+      .replace(/<script src="[^\"]*supabase[^\"]*"[^>]*><\/script>/, stub), `runtimeOptions.saveMs=${url.searchParams.has('uncertain')?120:12000};window.__prepTest={updateTripProgress,captureState,applyState,normalizeState,checklistItems,patchChecklist,patchCheck,isDirty,finishMutation,recordHistory,refreshPublishedState,
         pending:()=>pendingCheckCount(),base:()=>documentSession.snapshot().lastSavedState,revision:()=>documentSession.snapshot().publishedRevision,editorItems:()=>checklistEditorSnapshot(),
         draft:()=>{restoreLedgerState({...readLedgerState(),expenses:[...readLedgerState().expenses,{id:'unsaved-expense',name:'Unsaved meal',amountKrw:36250,amountUsd:25,amountSource:'usd',appliedExchangeRate:1450,date:'2027-05-01',categoryId:'misc'}]});renderLedger();finishMutation();},
         storageFailure:()=>{writeDraftRecord=async()=>false;}};`)
@@ -91,6 +91,20 @@ try {
     assert.equal(storedCheck(0),true);
     if(await page.evaluate(()=>window.__prepTest.isDirty()))console.log(await page.evaluate(()=>{const api=window.__prepTest,a=JSON.stringify(api.normalizeState(api.captureState())),b=JSON.stringify(api.normalizeState(api.base()));let i=0;while(a[i]===b[i]&&i<a.length)i++;return {i,a:a.slice(i-120,i+300),b:b.slice(i-120,i+300),checks:api.captureState().checks,base:api.base().checks};}));
     assert.equal(await page.evaluate(()=>window.__prepTest.isDirty()),false,'Auto-save leaves no manual-save draft');
+    for(const exit of ['#checklistCancel','#checklistSave']){
+      const before=writes.length;
+      await page.locator('#editBtn').click();
+      await page.locator('#checklistDialog').waitFor({state:'visible'});
+      for(let i=0;i<2;i++){
+        row.revision++;row.content.budgetKrw=900000+row.revision;
+        await page.evaluate(()=>window.__prepTest.refreshPublishedState());
+      }
+      assert.ok(await page.evaluate(()=>window.__prepTest.revision())<row.revision);
+      await page.locator(exit).click();
+      assert.equal(await page.evaluate(()=>window.__prepTest.revision()),row.revision);
+      assert.equal(await page.evaluate(()=>window.__prepTest.isDirty()),false);
+      assert.equal(writes.length,before);
+    }
     await page.reload();await ready();assert.equal(await check(0).isChecked(),true,'Check survives reload');
     await check(0).focus();await page.keyboard.press('Space');await idle();assert.equal(storedCheck(0),false);
     assert.equal(await check(0).evaluate(el=>document.activeElement===el),true,'Keyboard focus survives auto-save');
@@ -400,6 +414,19 @@ try {
     const visualOrders=await duePage.locator('.prepday .checklist label').evaluateAll(labels=>labels.slice(0,4).map(l=>Number(l.style.order)));
     assert.ok(visualOrders[2]<visualOrders[1]&&visualOrders[1]<visualOrders[0]&&visualOrders[0]<visualOrders[3],'Overdue < soon < ok < tbd in temporary due sort');
     assert.deepEqual(await duePage.evaluate(()=>window.__prepTest.checklistItems(window.__prepTest.captureState()).map(item=>item.id)),beforeSortOrder,'Saved order remains intact while temporarily sorted');
+    const focusedId=()=>duePage.evaluate(()=>document.activeElement.closest('label')?.dataset.checkId);
+    for(const fallback of [false,true]){
+      if(fallback)await duePage.addStyleTag({content:'.prepday .checklist { reading-flow:normal !important }'});
+      await duePage.locator('.checklist-sort-btn').focus();
+      await duePage.keyboard.press('Tab');assert.equal(await focusedId(),beforeSortOrder[2]);
+      await duePage.keyboard.press('Tab');assert.equal(await focusedId(),beforeSortOrder[1]);
+      await duePage.keyboard.press('Shift+Tab');assert.equal(await focusedId(),beforeSortOrder[2]);
+      await duePage.keyboard.press('Shift+Tab');assert.equal(await duePage.locator('.checklist-sort-btn:focus').count(),1);
+    }
+    await duePage.locator('[data-check-filter="all"]').focus();
+    await duePage.evaluate(()=>window.__prepTest.updateTripProgress());
+    assert.equal(await duePage.locator('[data-check-filter="all"]:focus').count(),1);
+    assert.equal(await duePage.evaluate(()=>window.__prepTest.isDirty()),false);
     await duePage.screenshot({path:path.join(output,'desktop-deadlines-sorted.png'),fullPage:true});
     await duePage.setViewportSize({width:390,height:844});
     await duePage.screenshot({path:path.join(output,'mobile-deadlines-sorted.png'),fullPage:true});

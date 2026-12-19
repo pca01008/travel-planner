@@ -10,6 +10,7 @@ let editingCategoryId = null;
 let categoryEditSnapshot = null;
 let editingExpenseId = null;
 let selectedCategoryIcon = '📦';
+let initializedExpenseDate=null;
 let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expenseEditSnapshot=null,expenseAddPending=false,expenseEntryExpanded=false,expenseRepeatEntry=false;
   function hasExpenseDraft(){return Boolean($('#expenseName')?.value.trim()||expenseInput.krw||expenseInput.usd);}
   function ensureRepeatSwitch(){
@@ -32,6 +33,13 @@ let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expens
     const toggle=entry.querySelector('.expense-entry-toggle');
     if(toggle)toggle.setAttribute('aria-expanded',String(expenseEntryExpanded));
     if(focus&&expenseEntryExpanded)$('#expenseName')?.focus();
+  }
+  function clearExpenseEntry(){
+    expenseInput=emptyExpenseInput();
+    expenseRepeatEntry=false;expenseEntryExpanded=false;
+    $('#expenseName').value='';$('#expenseDate').value=todayLocal();
+    setExpenseCategoryOptions($('#expenseCategory'));
+    drawExpenseInput();syncExpenseEntryState();
   }
   function syncExpenseEntryState(){
     if(hasExpenseDraft()||expenseRepeatEntry)expenseEntryExpanded=true;
@@ -142,7 +150,12 @@ function configureCurrencyLabels(){
     if(documentAdapter.migrationNotice()){let notice=$('#ledgerMigrationNotice');if(!notice){notice=document.createElement('p');notice.id='ledgerMigrationNotice';notice.className='remark';$('.expense-entry').before(notice);}notice.textContent=documentAdapter.migrationNotice();}
     const moneyBadge=$('#tab-money .nav-badge');if(moneyBadge)moneyBadge.textContent=expenses.length?expenses.length+'건':'';
     drawExpenseInput();
-    decorateButtonIcons($('.moneyday')||document);syncExpenseEntryState();if(!$('#expenseDate').value)$('#expenseDate').value=todayLocal();
+    decorateButtonIcons($('.moneyday')||document);syncExpenseEntryState();
+    const dateField=$('#expenseDate');
+    if(dateField!==initializedExpenseDate){
+      initializedExpenseDate=dateField;
+      if(!dateField.value)dateField.value=todayLocal();
+    }
   }
 
   async function addExpense(){
@@ -154,7 +167,7 @@ function configureCurrencyLabels(){
     try{await requireEditor('ledger',()=>{
       try{
         const money=drawExpenseInput(false,true),name=$('#expenseName').value.trim();if(!money||!name)return;
-        expenses.push({id:uid('expense'),name,date:$('#expenseDate').value||todayLocal(),categoryId:$('#expenseCategory').value||'misc',...money});
+        expenses.push({id:uid('expense'),name,date:$('#expenseDate').value,categoryId:$('#expenseCategory').value||'misc',...money});
         $('#expenseName').value='';expenseInput=emptyExpenseInput();
         const narrow=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia('(max-width:767px)').matches;
         const keepOpen=!narrow||expenseRepeatEntry;
@@ -287,7 +300,17 @@ function configureCurrencyLabels(){
         message:'열었을 때: 1 '+CURRENCY_CODES.quote+' = '+settingsOpenedRate+' '+CURRENCY_CODES.base+'\n최신 공유 환율: 1 '+CURRENCY_CODES.quote+' = '+latestSharedRate+' '+CURRENCY_CODES.base+'\n입력한 환율: 1 '+CURRENCY_CODES.quote+' = '+value+' '+CURRENCY_CODES.base,
         choices:[{label:'취소',value:'cancel'},{label:'최신 환율 사용',value:'remote'},{label:'입력값으로 덮어쓰기',value:'overwrite',className:'action-primary'}]
       });
-      if(choice==='remote'){revertSettingsRate();return true;}
+      if(choice==='remote'){
+        // Clean tabs already adopted the shared document. Dirty tabs keep its revision pending.
+        const remote=documentSession.snapshot().pendingRemoteState?.state;
+        if(remote&&Number.isFinite(remote.exchangeRate)&&remote.exchangeRate!==exchangeRate){
+          exchangeRate=remote.exchangeRate;
+          exchangeRateUpdated=remote.exchangeRateUpdated||'';
+          renderLedger();finishMutation();
+        }
+        revertSettingsRate();
+        return true;
+      }
       if(choice!=='overwrite')return false;
     }
     if(value!==exchangeRate){exchangeRate=value;exchangeRateUpdated=new Date().toISOString();settingsOpenedRate=value;renderLedger();finishMutation();setStatus('환율 변경됨 · 저장되지 않음');}
@@ -336,5 +359,5 @@ document.addEventListener('compositionend',handleExpenseInput);
 document.addEventListener('change',event=>{if(event.target.id==='settingsExchangeRate')validateExchangeRate(event.target);});
 }
 
-return Object.freeze({drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls});
+return Object.freeze({clearExpenseEntry,drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls});
 }

@@ -973,6 +973,7 @@ input:disabled,select:disabled{opacity:.7}
 }
 /* PREP: completion is independent of list editing. */
 .prepday .checklist{display:flex;flex-direction:column;gap:8px}
+.prepday .checklist[data-checklist-sorted="due"]{reading-flow:flex-visual}
 .prepday .checklist h3{order:-3;margin-bottom:2px}
 .prepday .checklist .prep-progress{order:-2;margin:0}
 .checklist-summary-bar{order:-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface-alt)}
@@ -1408,6 +1409,8 @@ input:disabled,select:disabled{opacity:.7}
   .version-card{display:flex;flex-direction:column;width:min(100%,600px);max-height:calc(100dvh - 36px);padding:0;overflow:hidden}
   .version-head{flex:none;align-items:center;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
   .version-head h2{margin:0}
+  .version-head-copy,.version-compare-head>div{min-width:0;overflow-wrap:anywhere}
+  #closeVersionsBtn,#versionCompareClose{flex:none;white-space:nowrap}
   .version-baseline-note{margin-top:4px;font-size:12px;color:var(--muted)}
   .version-filters{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--surface-alt)}
   .version-filter-btn{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
@@ -1886,9 +1889,11 @@ const {createLedgerCurrencies,currencyMetadata,assertCurrencyPair,currencyLabel,
   const SCHEMA_VERSION = Number(CONFIG.schemaVersion)||4;
   const CACHE_NAMESPACE = String(CONFIG.cacheNamespace||TRIP_ID).replace(/[^a-zA-Z0-9_-]/g,'_');
   const LEGACY_CACHE_KEY = CACHE_NAMESPACE+'_public_cache_v'+SCHEMA_VERSION;
-  const SESSION_ACTIVITY_KEY = CACHE_NAMESPACE+'_editor_activity_v1';
-  const SESSION_CHANNEL_NAME = CACHE_NAMESPACE+'_editor_session_v1';
   const OFFLINE_MODE = document.documentElement.dataset.offline === 'true';
+  const authUrl=SUPABASE_URL.trim().replace(/\/+$/,'').toLowerCase(),authEmail=EDITOR_EMAIL.trim().toLowerCase();
+  const SESSION_NAMESPACE = !OFFLINE_MODE&&authUrl&&authEmail?'auth_'+hashText(authUrl+'\n'+authEmail):CACHE_NAMESPACE;
+  const SESSION_ACTIVITY_KEY = SESSION_NAMESPACE+'_editor_activity_v1';
+  const SESSION_CHANNEL_NAME = SESSION_NAMESPACE+'_editor_session_v1';
   const OFFLINE_ID = document.documentElement.dataset.offlineId || 'live';
   const DRAFT_DB_NAME = CACHE_NAMESPACE+'_trip_drafts';
   const LEGACY_DRAFT_RECORD_KEY = OFFLINE_MODE ? 'offline:'+OFFLINE_ID : 'online:'+TRIP_ID;
@@ -2127,13 +2132,13 @@ function timetableWindow(total,start,range) {
 return Object.freeze({parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,normalizeScheduleZone,scheduleInsertIndex,timetableWindow});
 }
 
-function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},configDateParts,escapeHtml,layoutTimetableEvents,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
+function createTimetableController({$,$$,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,PREVIEW_NOW,TIMETABLE_KINDS,TRIP_DAYS,body,closeDialog=dialog=>{if(dialog)dialog.hidden=true;},configDateParts,escapeHtml,layoutTimetableEvents,normalizeScheduleZone,parseTimetableTime,showDialog,stripTransient,syncDaySelection=()=>{},timetableKind,timetableWindow,zonedDateKey,zonedParts}) {
 const narrowTimetableQuery = window.matchMedia('(max-width:620px)');
 let timetableActive = false;
 let timetableStart = 0;
 let explicitTimetableRange = null;
 let timetableRange = narrowTimetableQuery.matches ? '1' : 'all';
-let timetableDays = [];
+let timetableDays = [],clockLayout=null;
 let timetableOverviewResizeFrame = 0;
 let timetableDayScrollTop = 0;
 let syncingDayRadio = false;
@@ -2161,7 +2166,7 @@ let syncingDayRadio = false;
     const timeNode=row?.querySelector('.time')?.cloneNode(true),smallZone=timeNode?.querySelector('small')?.textContent.trim()||'';
     timeNode?.querySelectorAll('small').forEach(node=>node.remove());
     let time=timeNode?.textContent.replace(/\s+/g,' ').trim()||'미정',zone=smallZone;
-    const suffix=time.match(/\s*(KST|PST|PDT|MST|MDT|EST|EDT|UTC|GMT(?:[+-]\d{1,2}(?::\d{2})?)?)$/i);
+    const suffix=time.match(/\s*(KST|JST|WITA|WIB|WIT|PST|PDT|MST|MDT|EST|EDT|UTC|GMT(?:[+-]\d{1,2}(?::\d{2})?)?)$/i);
     if(suffix){zone=zone||suffix[1].toUpperCase();time=time.slice(0,suffix.index).trim();}
     return {time,zone};
   }
@@ -2170,7 +2175,7 @@ let syncingDayRadio = false;
       const panel=$('main .day'+(dayIndex+1)),zoneName=timetableZoneName(day.date);
       const events=Array.from(panel?.querySelectorAll('.timeline-row')||[]).map((row,rowIndex)=>{
         const {time,zone}=readScheduleTime(row);
-        const title=row.querySelector('h3')?.textContent.trim()||'제목 없음',parsed=parseTimetableTime(time),foreign=Boolean(zone&&zone!==zoneName&&zone!==DESTINATION_TIME_ZONE);
+        const title=row.querySelector('h3')?.textContent.trim()||'제목 없음',parsed=parseTimetableTime(time),foreign=Boolean(normalizeScheduleZone(zone,[DESTINATION_TIME_ZONE,zoneName]));
         return {key:dayIndex+':'+rowIndex,sourceDay:dayIndex,row,title,time,zone,foreign,kind:timetableKind(title,row.querySelector('.chip')?.textContent||'',row.dataset.scheduleKind),start:parsed?.start??null,end:parsed?.end??null,loose:!parsed||foreign,continuation:false};
       });
       return {index:dayIndex,date:day.date,subtitle:panel?.querySelector('.day-head p')?.textContent.trim()||'',events,timed:[],loose:events.filter(event=>event.loose)};
@@ -2186,13 +2191,41 @@ let syncingDayRadio = false;
     const label=timetableDate(event.sourceDay)+' · '+timing+' · '+event.title+' · '+kind+(note?' · '+note:'');
     return '<button type="button" class="tt-event tt-kind-'+event.kind+(event.end===null&&!event.loose?' tt-point':'')+(compact?' tt-short':'')+(overview?' tt-overview-event':'')+'" data-tt-event="'+event.key+'" aria-haspopup="dialog" aria-label="'+escapeHtml(label)+'" title="'+escapeHtml(label)+'"'+(position?' style="'+position+'"':'')+'><small>'+escapeHtml(timing)+'</small><strong>'+escapeHtml(event.title)+'</strong>'+(!compact&&note?'<span class="tt-event-note">'+escapeHtml(note)+'</span>':'')+'</button>';
   }
+  function refreshTimetableClock(){
+    if(!timetableActive||!clockLayout)return;
+    const {grid,overview,days,startHour,pixelsPerHour}=clockLayout,now=destinationNowInfo();
+    const headers=grid.querySelectorAll(overview?'.tt-overview-day':'.tt-day-header');
+    const columns=grid.querySelectorAll(overview?'.tt-overview-column':'.tt-day-column');
+    const today=days.findIndex(day=>day.date===now.dateKey);
+    columns.forEach((column,i)=>{
+      headers[i].classList.toggle('is-today',i===today);
+      column.classList.toggle('is-today',i===today);
+    });
+    let line=grid.querySelector('.tt-now-line');
+    if(today<0||now.minutes<startHour*60||now.minutes>=1440){line?.remove();return;}
+    if(!line){
+      line=document.createElement('div');
+      line.className=overview?'tt-now-line tt-now-overview':'tt-now-line';
+      if(overview)line.setAttribute('aria-hidden','true');
+      else line.append(document.createElement('span'));
+    }
+    if(line.parentElement!==columns[today])columns[today].prepend(line);
+    line.style.top=(now.minutes-startHour*60)/60*pixelsPerHour+'px';
+    if(!overview){
+      line.setAttribute('aria-label','현지 현재 시각 '+now.clock);
+      line.firstElementChild.textContent='현재 '+now.clock;
+    }
+  }
+  function dayCount(day){
+    const carry=day.timed.filter(event=>event.continuation).length;
+    return [day.events.length||!carry?day.events.length+'개 일정':'',carry?'전날부터 '+carry+'개':''].filter(Boolean).join(' · ');
+  }
   function renderTimetableOverview(days,startHour,fittedHeight=null) {
     const narrow=window.matchMedia('(max-width:800px)').matches,height=narrow?(24-startHour)*48:fittedHeight??Math.round(Math.max(180,Math.min(420,window.innerHeight*.45))),minutes=(24-startHour)*60,pixelsPerHour=height/(24-startHour),minHeight=narrow?44:20;
-    const nowInfo=destinationNowInfo();
-    const dayLabel=day=>timetableDate(day.index)+' · DAY '+(day.index+1)+' · '+day.events.length+'개 일정 · 1일 보기 열기';
+    const dayLabel=day=>timetableDate(day.index)+' · DAY '+(day.index+1)+' · '+dayCount(day)+' · 1일 보기 열기';
     let content='<div class="tt-overview-corner">날짜</div>'+days.map(day=>{
-      const parts=configDateParts(day.date),isToday=Boolean(nowInfo.dateKey&&day.date===nowInfo.dateKey);
-      return '<button type="button" class="tt-overview-day'+(isToday?' is-today':'')+'" data-tt-open-day="'+day.index+'" aria-label="'+escapeHtml(dayLabel(day))+'" title="'+escapeHtml(day.subtitle+' · '+dayLabel(day))+'"><strong>'+escapeHtml(timetableDate(day.index))+'</strong><small>'+escapeHtml(parts.weekday.slice(0,1))+' · D'+(day.index+1)+'</small><p>'+escapeHtml(day.subtitle)+'</p></button>';
+      const parts=configDateParts(day.date);
+      return '<button type="button" class="tt-overview-day" data-tt-open-day="'+day.index+'" aria-label="'+escapeHtml(dayLabel(day))+'" title="'+escapeHtml(day.subtitle+' · '+dayLabel(day))+'"><strong>'+escapeHtml(timetableDate(day.index))+'</strong><small>'+escapeHtml(parts.weekday.slice(0,1))+' · D'+(day.index+1)+'</small><p>'+escapeHtml(day.subtitle)+'</p></button>';
     }).join('');
     content+='<div class="tt-overview-corner">별도</div>'+days.map(day=>{
       if(!day.loose.length)return '<div class="tt-overview-loose-empty" aria-label="'+escapeHtml(timetableDate(day.index)+' 별도 일정 없음')+'"></div>';
@@ -2210,12 +2243,11 @@ let syncingDayRadio = false;
         return timetableEventButton(event,{position,compact:true,overview:true});
       }).join('');
       const empty=events?'':'<span class="tt-overview-empty">'+(day.loose.length?'상단 일정<br>확인':'일정 없음')+'</span>';
-      const isToday=Boolean(nowInfo.dateKey&&day.date===nowInfo.dateKey);
-      const nowLine=isToday&&nowInfo.minutes>=startHour*60&&nowInfo.minutes<=24*60?'<div class="tt-now-line tt-now-overview" aria-hidden="true" style="top:'+((nowInfo.minutes-startHour*60)/minutes*height)+'px"></div>':'';
-      return '<div class="tt-overview-column'+(isToday?' is-today':'')+'" role="group" aria-label="'+escapeHtml(timetableDate(day.index)+' 시간 일정 요약')+'">'+lines+nowLine+events+empty+'</div>';
+      return '<div class="tt-overview-column" role="group" aria-label="'+escapeHtml(timetableDate(day.index)+' 시간 일정 요약')+'">'+lines+events+empty+'</div>';
     }).join('');
-    content+='<div class="tt-overview-corner">일정</div>'+days.map(day=>'<div class="tt-overview-count"><b>'+day.events.length+'개</b><span>시간 '+day.timed.length+' · 별도 '+day.loose.length+'</span></div>').join('');
+    content+='<div class="tt-overview-corner">일정</div>'+days.map(day=>'<div class="tt-overview-count"><b>'+dayCount(day)+'</b><span>시간 '+day.timed.length+' · 별도 '+day.loose.length+'</span></div>').join('');
     const grid=$('#timetableOverviewGrid');grid.style.setProperty('--tt-days',String(days.length));grid.style.setProperty('--tt-overview-height',height+'px');grid.innerHTML=content;
+    clockLayout={grid,overview:true,days,startHour,pixelsPerHour};refreshTimetableClock();
     $('#timetableOverviewHelp').textContent='점선: 종료 시간 미정';
     if(!narrow&&fittedHeight===null){const fixedHeight=$('#timetableView').getBoundingClientRect().height-height,available=window.innerHeight-$('.tabs').getBoundingClientRect().height-24,target=Math.floor(Math.max(180,Math.min(420,available-fixedHeight)));if(target!==height)renderTimetableOverview(days,startHour,target);}
   }
@@ -2230,12 +2262,11 @@ let syncingDayRadio = false;
     $('#timetableView .tt-nav').hidden=timetableRange==='all';$('#timetableStart').disabled=timetableRange==='all';$('#timetablePrev').disabled=range.start===0;$('#timetableNext').disabled=range.end>=timetableDays.length;
     $$('#timetableView [data-tt-range]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.ttRange===timetableRange)));
     const eventCount=days.reduce((sum,day)=>sum+day.events.length,0),looseCount=days.reduce((sum,day)=>sum+day.loose.length,0);
-    $('#timetableSummary').textContent=timetableDate(range.start)+' ~ '+timetableDate(range.end-1)+' · '+eventCount+'개 일정'+(looseCount?' · 상단 별도 표시 '+looseCount+'개':'');
+    $('#timetableSummary').textContent=timetableDate(range.start)+' ~ '+timetableDate(range.end-1)+' · '+(timetableRange==='all'?eventCount+'개 일정':dayCount(days[0]))+(looseCount?' · 상단 별도 표시 '+looseCount+'개':'');
     const overview=timetableRange==='all';
     $('#timetableOverview').hidden=!overview;scroller.hidden=overview;$('#timetableHelp').hidden=overview;
     if(overview){renderTimetableOverview(days,startHour);return;}
-    const nowInfo=destinationNowInfo();
-    let content='<div class="tt-corner">시간</div>'+days.map(day=>{const isToday=Boolean(nowInfo.dateKey&&day.date===nowInfo.dateKey);return '<div class="tt-day-header'+(isToday?' is-today':'')+'"><strong>'+escapeHtml(timetableDate(day.index))+' <small>'+escapeHtml(configDateParts(day.date).weekday.slice(0,1))+' · D'+(day.index+1)+'</small></strong><p>'+escapeHtml(day.subtitle)+'</p></div>';}).join('');
+    let content='<div class="tt-corner">시간</div>'+days.map(day=>{return '<div class="tt-day-header"><strong>'+escapeHtml(timetableDate(day.index))+' <small>'+escapeHtml(configDateParts(day.date).weekday.slice(0,1))+' · D'+(day.index+1)+'</small></strong><p>'+escapeHtml(day.subtitle)+'</p></div>';}).join('');
     content+='<div class="tt-loose-label">시간<br>미정<br>·<br>별도</div>'+days.map(day=>'<div class="tt-loose">'+(day.loose.length?'<details open><summary>미정·종일·다른 시간대 '+day.loose.length+'개</summary><div class="tt-loose-list">'+day.loose.map(event=>timetableEventButton(event)).join('')+'</div></details>':'<p>별도 일정 없음</p>')+'</div>').join('');
     let axis='';for(let hour=startHour;hour<=endHour;hour++)axis+='<span style="top:'+((hour-startHour)*hourHeight)+'px">'+timetableClock(hour*60)+'</span>';
     content+='<div class="tt-axis" style="height:'+(height+58)+'px" aria-hidden="true">'+axis+'</div>'+days.map(day=>{
@@ -2244,16 +2275,15 @@ let syncingDayRadio = false;
         const position='top:'+top+'px;height:'+blockHeight+'px;left:calc('+event.lane/event.lanes*100+'% + 4px);width:calc('+100/event.lanes+'% - 8px)';
         return timetableEventButton(event,{position,compact:blockHeight<82});
       }).join('');
-      const isToday=Boolean(nowInfo.dateKey&&day.date===nowInfo.dateKey);
-      const nowLine=isToday&&nowInfo.minutes>=startHour*60&&nowInfo.minutes<=endHour*60?'<div class="tt-now-line" aria-label="현지 현재 시각 '+escapeHtml(nowInfo.clock)+'" style="top:'+((nowInfo.minutes-startHour*60)/60*hourHeight)+'px"><span>현재 '+escapeHtml(nowInfo.clock)+'</span></div>':'';
-      return '<div class="tt-day-column'+(isToday?' is-today':'')+'" role="group" aria-label="'+escapeHtml(timetableDate(day.index)+' 시간 일정')+'" style="height:'+(height+58)+'px">'+nowLine+(events||'<span class="tt-empty-day">'+(day.loose.length?'시간 지정 일정 없음<br>상단 일정을 확인하세요.':'등록된 일정 없음')+'</span>')+'</div>';
+      return '<div class="tt-day-column" role="group" aria-label="'+escapeHtml(timetableDate(day.index)+' 시간 일정')+'" style="height:'+(height+58)+'px">'+(events||'<span class="tt-empty-day">'+(day.loose.length?'시간 지정 일정 없음<br>상단 일정을 확인하세요.':'등록된 일정 없음')+'</span>')+'</div>';
     }).join('');
     content+='<div class="tt-footer-label">하루<br>요약</div>'+days.map(day=>{
-      const stays=day.events.filter(event=>/체크인|숙박/.test(event.title)),moves=day.events.filter(event=>event.kind==='transit'),known=moves.filter(event=>event.start!==null&&event.end!==null),minutes=known.reduce((sum,event)=>sum+event.end-event.start,0),hours=Math.floor(minutes/60),remainder=minutes%60;
+      const stays=day.events.filter(event=>/체크인|숙박/.test(event.title)),moves=[...day.timed,...day.loose].filter(event=>event.kind==='transit'),known=moves.filter(event=>event.start!==null&&event.end!==null),minutes=known.reduce((sum,event)=>sum+event.end-event.start,0),hours=Math.floor(minutes/60),remainder=minutes%60;
       const movement=moves.length?'이동 '+moves.length+'건 · '+(known.length===moves.length?(hours?hours+'시간 ':'')+(remainder?remainder+'분':''):known.length?'입력된 구간 '+minutes+'분 · 나머지 미정':'소요시간 미정'):'등록된 이동 없음';
       return '<div class="tt-day-footer">'+(stays.length?'체크인·숙박<b>'+stays.map(event=>escapeHtml(event.title)).join('<br>')+'</b>':'체크인·숙박 기록 없음')+'<span>'+escapeHtml(movement)+'</span></div>';
     }).join('');
     $('#timetableGrid').style.setProperty('--tt-days',String(days.length));$('#timetableGrid').innerHTML=content;
+    clockLayout={grid:$('#timetableGrid'),overview:false,days,startHour,pixelsPerHour:hourHeight};refreshTimetableClock();
     scroller.scrollTop=resetScroll?0:timetableDayScrollTop;
   }
   function setScheduleView(mode) {
@@ -2323,7 +2353,7 @@ let syncingDayRadio = false;
 function isTimetableActive(){return timetableActive;}
 
 function disposeTimetable(){listenerController?.abort();cancelAnimationFrame(timetableOverviewResizeFrame);}
-return Object.freeze({disposeTimetable,timetableClock,timetableDate,timetableZoneName,readScheduleTime,readTimetableDays,timetableEventButton,renderTimetableOverview,renderTimetable,setScheduleView,syncScheduleView,openTimetableDetail,initializeTimetable,isTimetableActive});
+return Object.freeze({refreshTimetableClock,disposeTimetable,timetableClock,timetableDate,timetableZoneName,readScheduleTime,readTimetableDays,timetableEventButton,renderTimetableOverview,renderTimetable,setScheduleView,syncScheduleView,openTimetableDetail,initializeTimetable,isTimetableActive});
 }
   function todayLocal() { const now=new Date(); return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10); }
   function formatKrw(value) { return formatCurrencyAmount(value,'krw'); }
@@ -2716,7 +2746,7 @@ function cancelPendingWrites(){clearTimeout(draftWriteTimer);draftWriteTimer=nul
 
 return Object.freeze({writeDraftRecord,clearDraftRecord,currentDraftRecord,flushDraftPersistence,queueDraftPersistence,clearCleanDraft,recoverOnlineDraft,deferRecovery,isRecoveryDeferred,cancelPendingWrites});
 }
-function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,bundledSnapshot=null,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isSaveInFlight,localPreviewMs=()=>0,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
+function createDocumentController({$,OFFLINE_MODE,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,bundledSnapshot=null,cancelTabScrollRelease,capturePendingEntry=()=>null,captureState,disposeNavigation=()=>{},disposeTimetable,disposeTripClocks,checklistEditorDirty,client,clone,dialogs,documentSession,draftStorage,fetchPublishedState,fingerprint,finishHydration,flushDraftPersistence,getEditorSession,initializeHistory,isChecklistEditorSaving,isChecklistSaving,isDirty,isOperationBusy=()=>false,isRecoveryDeferred=()=>false,isSaveInFlight,localPreviewMs=()=>0,migratePublishedState,normalizeState,onPreviewChange=()=>{},onRemoteRevision=()=>{},pendingCheckCount,readDraftRecord,readPublicCache,recoverOnlineDraft,restorePendingEntry=()=>{},sessionService,setStatus,resetInactivityTimer,setEditingUI,syncStickyOffsets=()=>{},tripRepository,updateDirtyState,updateTripProgress=()=>{},updateWorldClocks=()=>{}}) {
 let refreshGeneration=0,previewExpenseEntry=null;
 const canAdoptStartup=row=>typeof documentSession.canAdoptRemote==='function'?documentSession.canAdoptRemote(row,{initial:true}):true;
 const hasPublished=()=>Boolean(documentSession.snapshot?.().hasPublishedSnapshot);
@@ -2748,14 +2778,32 @@ function setPublishedBaseline(row,state,cacheMetadata={}) {
     void writePublicCache(documentSession.snapshot().lastSavedState,cacheMetadata);
   }
 
+function remoteBlocked(){
+    const {pendingDraft,documentWriteBlock}=documentSession.flags();
+    return pendingDraft||documentWriteBlock||body.classList.contains('editing')||body.classList.contains('previewing')||
+      isChecklistSaving()||isChecklistEditorSaving()||pendingCheckCount()||!$('#checklistDialog').hidden||
+      isSaveInFlight()||isOperationBusy()||isRecoveryDeferred();
+  }
+
+function drainPendingRemote(){
+    if(!documentSession.flags().hasPendingRemote||remoteBlocked()||isDirty())return false;
+    const {row,state}=documentSession.snapshot().pendingRemoteState;
+    if(!documentSession.canAdoptRemote(row))return false;
+    return applyPublishedState(row,state);
+  }
+
 function receivePublishedState(row,reason){
     if(!row?.content?.html||!documentSession.canAdoptRemote(row))return false;
     onRemoteRevision?.(Number(row.revision)||0);
     const state=normalizeState(migratePublishedState(row.content));
-    if(body.classList.contains('editing')||documentSession.snapshot().pendingDraft||body.classList.contains('previewing')||isChecklistSaving()||pendingCheckCount()||!$('#checklistDialog').hidden){
+    if(remoteBlocked()){
       if(!documentSession.rememberRemote(row,state))return false;
       setStatus('새 공유 저장본이 있습니다 · 저장 시 비교합니다.');return true;
     }
+    return applyPublishedState(row,state,reason);
+  }
+
+function applyPublishedState(row,state,reason){
     applyStatePreservingInputs(state);setPublishedBaseline(row,state);initializeHistory();
     setStatus(reason==='reconnect'?'연결 복구 · 최신 저장본 반영':reason==='realtime'?'새 저장본을 반영했습니다.':'최신 저장본을 반영했습니다.');return true;
   }
@@ -2883,7 +2931,7 @@ function closePreview(){const previous=documentSession.snapshot().previewReturnS
 function completePreviewRestore(){const savedEntry=previewExpenseEntry;previewExpenseEntry=null;documentSession.leavePreview();body.classList.remove('previewing');onPreviewChange(null);syncStickyOffsets();return savedEntry;}
 function enterHistoricalPreview(state,versionId=null){if(!documentSession.snapshot().previewReturnState)previewExpenseEntry=capturePendingEntry();documentSession.enterPreview(captureState(),versionId);body.classList.add('previewing');setEditingUI(false);applyState(state);onPreviewChange(versionId);syncStickyOffsets();}
 function applyImportSnapshot(incoming,baseline,revision,updatedAt){applyState(incoming);documentSession.adoptImportBaseline(baseline,revision,updatedAt);initializeHistory();updateDirtyState();}
-return Object.freeze({closePreview,completePreviewRestore,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
+return Object.freeze({drainPendingRemote,closePreview,completePreviewRestore,enterHistoricalPreview,applyImportSnapshot,writePublicCache,setPublishedBaseline,receivePublishedState,refreshPublishedState,hydrate,bindDocumentControls});
 }
 
 function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATION_TIME_ZONE,HOME_REFERENCE_LABEL,HOME_TIME_ZONE,PREVIEW_NOW,TRIP_DAYS,TRIP_END,TRIP_FIRST_DATE,TRIP_LAST_DATE,TRIP_START,VISITOR_TIME_ZONE,configEscape,onProgressTick,rememberScheduleDay}) {
@@ -3153,6 +3201,7 @@ let editingCategoryId = null;
 let categoryEditSnapshot = null;
 let editingExpenseId = null;
 let selectedCategoryIcon = '📦';
+let initializedExpenseDate=null;
 let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expenseEditSnapshot=null,expenseAddPending=false,expenseEntryExpanded=false,expenseRepeatEntry=false;
   function hasExpenseDraft(){return Boolean($('#expenseName')?.value.trim()||expenseInput.krw||expenseInput.usd);}
   function ensureRepeatSwitch(){
@@ -3175,6 +3224,13 @@ let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expens
     const toggle=entry.querySelector('.expense-entry-toggle');
     if(toggle)toggle.setAttribute('aria-expanded',String(expenseEntryExpanded));
     if(focus&&expenseEntryExpanded)$('#expenseName')?.focus();
+  }
+  function clearExpenseEntry(){
+    expenseInput=emptyExpenseInput();
+    expenseRepeatEntry=false;expenseEntryExpanded=false;
+    $('#expenseName').value='';$('#expenseDate').value=todayLocal();
+    setExpenseCategoryOptions($('#expenseCategory'));
+    drawExpenseInput();syncExpenseEntryState();
   }
   function syncExpenseEntryState(){
     if(hasExpenseDraft()||expenseRepeatEntry)expenseEntryExpanded=true;
@@ -3285,7 +3341,12 @@ function configureCurrencyLabels(){
     if(documentAdapter.migrationNotice()){let notice=$('#ledgerMigrationNotice');if(!notice){notice=document.createElement('p');notice.id='ledgerMigrationNotice';notice.className='remark';$('.expense-entry').before(notice);}notice.textContent=documentAdapter.migrationNotice();}
     const moneyBadge=$('#tab-money .nav-badge');if(moneyBadge)moneyBadge.textContent=expenses.length?expenses.length+'건':'';
     drawExpenseInput();
-    decorateButtonIcons($('.moneyday')||document);syncExpenseEntryState();if(!$('#expenseDate').value)$('#expenseDate').value=todayLocal();
+    decorateButtonIcons($('.moneyday')||document);syncExpenseEntryState();
+    const dateField=$('#expenseDate');
+    if(dateField!==initializedExpenseDate){
+      initializedExpenseDate=dateField;
+      if(!dateField.value)dateField.value=todayLocal();
+    }
   }
 
   async function addExpense(){
@@ -3297,7 +3358,7 @@ function configureCurrencyLabels(){
     try{await requireEditor('ledger',()=>{
       try{
         const money=drawExpenseInput(false,true),name=$('#expenseName').value.trim();if(!money||!name)return;
-        expenses.push({id:uid('expense'),name,date:$('#expenseDate').value||todayLocal(),categoryId:$('#expenseCategory').value||'misc',...money});
+        expenses.push({id:uid('expense'),name,date:$('#expenseDate').value,categoryId:$('#expenseCategory').value||'misc',...money});
         $('#expenseName').value='';expenseInput=emptyExpenseInput();
         const narrow=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia('(max-width:767px)').matches;
         const keepOpen=!narrow||expenseRepeatEntry;
@@ -3430,7 +3491,17 @@ function configureCurrencyLabels(){
         message:'열었을 때: 1 '+CURRENCY_CODES.quote+' = '+settingsOpenedRate+' '+CURRENCY_CODES.base+'\n최신 공유 환율: 1 '+CURRENCY_CODES.quote+' = '+latestSharedRate+' '+CURRENCY_CODES.base+'\n입력한 환율: 1 '+CURRENCY_CODES.quote+' = '+value+' '+CURRENCY_CODES.base,
         choices:[{label:'취소',value:'cancel'},{label:'최신 환율 사용',value:'remote'},{label:'입력값으로 덮어쓰기',value:'overwrite',className:'action-primary'}]
       });
-      if(choice==='remote'){revertSettingsRate();return true;}
+      if(choice==='remote'){
+        // Clean tabs already adopted the shared document. Dirty tabs keep its revision pending.
+        const remote=documentSession.snapshot().pendingRemoteState?.state;
+        if(remote&&Number.isFinite(remote.exchangeRate)&&remote.exchangeRate!==exchangeRate){
+          exchangeRate=remote.exchangeRate;
+          exchangeRateUpdated=remote.exchangeRateUpdated||'';
+          renderLedger();finishMutation();
+        }
+        revertSettingsRate();
+        return true;
+      }
       if(choice!=='overwrite')return false;
     }
     if(value!==exchangeRate){exchangeRate=value;exchangeRateUpdated=new Date().toISOString();settingsOpenedRate=value;renderLedger();finishMutation();setStatus('환율 변경됨 · 저장되지 않음');}
@@ -3479,7 +3550,7 @@ document.addEventListener('compositionend',handleExpenseInput);
 document.addEventListener('change',event=>{if(event.target.id==='settingsExchangeRate')validateExchangeRate(event.target);});
 }
 
-return Object.freeze({drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls});
+return Object.freeze({clearExpenseEntry,drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls});
 }
 /** Single owner of publication, preview, dirty and undo transitions. */
 function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>400}) {
@@ -3490,7 +3561,7 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   let baselineFingerprint,historyFingerprint;
 
   function flags(){
-    return {hasBaseline:Boolean(lastSavedState),hasPublishedSnapshot,pendingDraft,documentWriteBlock,historyIndex,historyLength:history.length};
+    return {hasPendingRemote:Boolean(pendingRemoteState),hasBaseline:Boolean(lastSavedState),hasPublishedSnapshot,pendingDraft,documentWriteBlock,historyIndex,historyLength:history.length};
   }
   function snapshot() {
     return Object.freeze({lastSavedState:clone(lastSavedState),publishedRevision,publishedUpdatedAt,
@@ -3498,18 +3569,22 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
       previewVersionId,...flags()});
   }
   function establishBaseline(state){lastSavedState=clone(state);baselineFingerprint=undefined;}
+  function clearSupersededRemote(){
+    if(Number(pendingRemoteState?.row?.revision)<=publishedRevision)pendingRemoteState=null;
+  }
   function acceptPublished(row,state){
     establishBaseline(state);publishedRevision=Math.max(0,Number(row?.revision)||0);
     publishedUpdatedAt=String(row?.updated_at||row?.updatedAt||'');
-    hasPublishedSnapshot=true;pendingRemoteState=null;draftBaselineUnknown=false;
+    hasPublishedSnapshot=true;clearSupersededRemote();draftBaselineUnknown=false;
   }
   function prepareOverwrite(row,state){acceptPublished(row,state);}
   function adoptImportBaseline(state,revision,updatedAt){
-    establishBaseline(state);draftBaselineUnknown=false;hasPublishedSnapshot=true;publishedRevision=revision;publishedUpdatedAt=updatedAt;
+    establishBaseline(state);draftBaselineUnknown=false;hasPublishedSnapshot=true;publishedRevision=revision;publishedUpdatedAt=updatedAt;clearSupersededRemote();
   }
   function restoreDraftBaseline({baseline,revision,updatedAt,unknown,remote}){
     establishBaseline(baseline);publishedRevision=Math.max(0,Number(revision)||0);
-    publishedUpdatedAt=String(updatedAt||'');hasPublishedSnapshot=true;draftBaselineUnknown=unknown;pendingRemoteState=clone(remote);
+    publishedUpdatedAt=String(updatedAt||'');hasPublishedSnapshot=true;draftBaselineUnknown=unknown;clearSupersededRemote();
+    if(remote&&canAdoptRemote(remote.row))pendingRemoteState=clone(remote);
   }
   function canAdoptRemote(row,{initial=false}={}){
     const revision=Number(row?.revision);
@@ -3539,12 +3614,12 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   function acceptPrepResult({nextBase,saved,result,noOtherDraft,offline,localBaseline}){
     if(noOtherDraft&&!offline){
       establishBaseline(normalize(localBaseline));publishedRevision=Number(result.revision);
-      publishedUpdatedAt=result.updated_at;hasPublishedSnapshot=true;pendingRemoteState=null;draftBaselineUnknown=false;
+      publishedUpdatedAt=result.updated_at;hasPublishedSnapshot=true;clearSupersededRemote();draftBaselineUnknown=false;
     }else{
       establishBaseline(nextBase);
       if(offline||(!draftBaselineUnknown&&fingerprint(nextBase)===fingerprint(saved))){
-        publishedRevision=Number(result.revision);publishedUpdatedAt=result.updated_at;if(!offline)hasPublishedSnapshot=true;pendingRemoteState=null;
-      }else pendingRemoteState={row:{...result,content:clone(saved)},state:clone(saved)};
+        publishedRevision=Number(result.revision);publishedUpdatedAt=result.updated_at;if(!offline)hasPublishedSnapshot=true;clearSupersededRemote();
+      }else if(canAdoptRemote(result))pendingRemoteState={row:{...result,content:clone(saved)},state:clone(saved)};
     }
   }
   function initializeHistory(current){history=[clone(current)];historyIndex=0;historyFingerprint=undefined;}
@@ -3981,6 +4056,8 @@ function createDialogs({$, $$, body, win = window}) {
   let noticeResolver=null, noticeInputValue='', countdownTimer=null, observer=null;
   const dialogFocusOrigins=new WeakMap(), openDialogStack=[];
   const backgroundInert=new Map();
+  // Keep only initial markup. Closed dialogs may still hold private text or image bytes.
+  const exportDialogs=$$('body > [role="dialog"]').map(dialog=>dialog.cloneNode(true));
   const HISTORY_KEY='__tripDialog';
   const historySessionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   let historyActive=false, trackedDepth=0, pendingGoTarget=null;
@@ -4204,7 +4281,10 @@ function initializeDialogAccessibility(){
     Array.from(body.children).forEach((element,index)=>{
       if(backgroundInert.has(element))setInertAttribute(clonedChildren[index],backgroundInert.get(element));
     });
-    page.querySelectorAll('[role="dialog"]').forEach(dialog=>dialog.hidden=true);
+    for(const template of exportDialogs){
+      page.querySelector('body > #'+template.id).replaceWith(template.cloneNode(true));
+    }
+    page.querySelector('.editor-bar')?.removeAttribute('aria-busy');
     return page;
   }
   function startNoticeCountdown() {
@@ -4298,7 +4378,7 @@ function createSession({client,offline,editorEmail,activityKey,channelName,sessi
   return Object.freeze({editorEmailMatches,clearSessionTimers,scheduleSessionTimers,setEditorSession,acceptSharedActivity,resetInactivityTimer,getEditorSession,signOutEditor,initialize,dispose,current:()=>editorSession,isSigningOut:()=>signingOut});
 }
 
-function createEditingController({$,$$,EDITOR_EMAIL,OFFLINE_MODE,SCHEMA_VERSION,TRIP_ID,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,buildDiff,captureState,clearCleanDraft,clearDraftRecord,clearSessionTimers,client,closeNotice,closePreview,completePreviewRestore=()=>{return null;},closeChecklistEditor,closeReferenceDialog,closeScheduleTimeDialog,closeToolsMenu,currentDraftRecord,dialogs,documentAdapter,documentSession,draftStorage,draftWorkflow,exportOfflineHtml,fetchPublishedState,fingerprint,flushDraftPersistence,formatAreaSummary=null,getEditorSession,insertPlainText,invalidateVersionRequest,isChecklistSaving,materializeStagedPhotos,migratePublishedState,normalizeState,openChecklistEditor,openLedgerSettings,openVersions,pendingCheckCount,queueDraftPersistence,receivePublishedState,recoverOnlineDraft,resetImportSelection,resetInactivityTimer,resetLedgerSelection,resetPhotoSelection,resetVersionSelection,restorePendingEntry=()=>{},runtimeOptions,sessionService,setEditorSession,setPublishedBaseline,setStatus,showChoice,showDialog,signOutEditor,summarizeDiffAreas=null,syncChecklistControls,syncScheduleFieldEditing,syncStickyOffsets=()=>{},tripRepository,updateContextControls,updateEditableEmpty,writeDraftRecord}) {
+function createEditingController({$,$$,EDITOR_EMAIL,OFFLINE_MODE,SCHEMA_VERSION,TRIP_ID,applyState,applyStatePreservingInputs,blockUnsupportedDocument,body,buildDiff,captureState,clearCleanDraft,clearDraftRecord,clearExpenseEntry=()=>{},clearSessionTimers,client,closeNotice,closePreview,completePreviewRestore=()=>{return null;},closeChecklistEditor,closeReferenceDialog,closeScheduleTimeDialog,closeToolsMenu,currentDraftRecord,dialogs,documentAdapter,documentSession,draftStorage,draftWorkflow,drainPendingRemote=()=>{},exportOfflineHtml,fetchPublishedState,fingerprint,flushDraftPersistence,formatAreaSummary=null,getEditorSession,insertPlainText,invalidateVersionRequest,isChecklistSaving,materializeStagedPhotos,migratePublishedState,normalizeState,openChecklistEditor,openLedgerSettings,openVersions,pendingCheckCount,queueDraftPersistence,receivePublishedState,recoverOnlineDraft,resetImportSelection,resetInactivityTimer,resetLedgerSelection,resetPhotoSelection,resetVersionSelection,restorePendingEntry=()=>{},runtimeOptions,sessionService,setEditorSession,setPublishedBaseline,setStatus,showChoice,showDialog,signOutEditor,summarizeDiffAreas=null,syncChecklistControls,syncScheduleFieldEditing,syncStickyOffsets=()=>{},tripRepository,updateContextControls,updateEditableEmpty,writeDraftRecord}) {
 let authPurpose = 'edit';
 let pendingAuthAction = null;
 let pendingAuthCancel = null;
@@ -4322,7 +4402,7 @@ async function showInactivityWarning(){dialogs.startNoticeCountdown();const dirt
     }
     if(documentSession.snapshot().previewReturnState)closePreview();
     if(documentSession.snapshot().lastSavedState)applyState(documentSession.snapshot().lastSavedState);
-    initializeHistory();setEditingUI(false,{preserveDraft:true});closeEditorDialogs();closeNotice('signed-out');setEditorSession(null);
+    initializeHistory();setEditingUI(false,{preserveDraft:true});closeEditorDialogs();closeNotice('signed-out');setEditorSession(null);clearExpenseEntry();
     setStatus(hadDraft?message+($('#draftStorageWarning')&&!$('#draftStorageWarning').hidden?' 초안 보관에 실패했습니다. 새로고침 전에 로그인해 저장하거나 내보내세요.':' 초안은 이 브라우저에 보관했습니다.'):message);
   }
   async function logoutPreservingDraft(message){
@@ -4549,7 +4629,7 @@ function bindAuthentication(){
     }else compute();
   }
   function isDirty(){return documentSession.dirty(captureState());}
-  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();return pendingDraft;}
+  function updateDirtyState({preserveDraft=false,state=captureState(),stateFingerprint,deferSummary=false}={}){const {wasDirty,pendingDraft}=documentSession.updateDirty(state,stateFingerprint);$('#saveBtn').disabled=!pendingDraft;setStatus(body.classList.contains('editing')?(pendingDraft?'일정 편집 중 · 저장되지 않음':'일정 편집 중'):(pendingDraft?'저장 대기 중':(OFFLINE_MODE?'오프라인 작업본':'보기 모드')));updatePendingSummary({pendingDraft,state,stateFingerprint,defer:deferSummary});if(pendingDraft)queueDraftPersistence();else if(wasDirty&&!preserveDraft&&!body.classList.contains('hydrating'))clearCleanDraft();syncChecklistControls();if(!pendingDraft)drainPendingRemote();return pendingDraft;}
   function setEditable(on){
     $$('main [contenteditable],.checklist label>span:not(.check-actions)').forEach(el=>el.contentEditable=on?'true':'false');
     syncScheduleFieldEditing(on);
@@ -5241,7 +5321,7 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
       cloneDoc.dataset.offline='true';cloneDoc.dataset.offlineId=Date.now().toString(36);
       const cloneBody=cloneDoc.querySelector('body'),cloneMain=cloneDoc.querySelector('main'),cloneLoading=cloneDoc.querySelector('#appLoading');
       cloneBody.className='viewing offline-mode hydrating';cloneMain.innerHTML=state.html;cloneMain.setAttribute('aria-busy','true');
-      cloneMain.hidden=false;cloneDoc.querySelector('#timetableView').hidden=true;cloneDoc.querySelector('#timetableGrid').innerHTML='';cloneDoc.querySelector('#timetableOverviewGrid').innerHTML='';cloneDoc.querySelector('#timetableDetail').hidden=true;cloneDoc.querySelector('#timetableDetailContent').innerHTML='';
+      cloneMain.hidden=false;cloneDoc.querySelector('#timetableView').hidden=true;cloneDoc.querySelector('#timetableGrid').innerHTML='';cloneDoc.querySelector('#timetableOverviewGrid').innerHTML='';
       if(cloneLoading){cloneLoading.hidden=false;cloneLoading.removeAttribute('aria-hidden');}
       cloneDoc.querySelector('#offlineEmbeddedState').textContent=JSON.stringify(state).replace(/</g,'\\u003c');
       cloneDoc.querySelector('script[src*="supabase"]')?.remove();embedTripConfig(cloneDoc);stripTransient(cloneDoc);setArtifactBanner(cloneDoc,'editable');
@@ -5537,19 +5617,20 @@ const VERSION_FILTERS = [['all','전체'],['schedule','일정'],['prep','준비'
     if(!Number.isFinite(date.getTime()))return '--:--';
     return new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);
   }
+  function clockPart(value){return String(value).padStart(2,'0');}
   function formatExactTime(value){
     const date=new Date(value);
     if(!Number.isFinite(date.getTime()))return '';
     const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'short'}).formatToParts(date);
     const map=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
-    return map.year+'. '+map.month+'. '+map.day+'. '+map.hour+':'+map.minute+':'+map.second+(map.timeZoneName?' '+map.timeZoneName:'');
+    return map.year+'. '+map.month+'. '+map.day+'. '+clockPart(map.hour)+':'+clockPart(map.minute)+':'+clockPart(map.second)+(map.timeZoneName?' '+map.timeZoneName:'');
   }
   function formatHeadlineTime(value){
     const date=new Date(value);
     if(!Number.isFinite(date.getTime()))return '';
     const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);
     const map=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
-    return map.month+'/'+map.day+' '+map.hour+':'+map.minute;
+    return map.month+'/'+map.day+' '+clockPart(map.hour)+':'+clockPart(map.minute);
   }
   function verifiedLatestId(){
     if(!publicBaseline||!Number.isSafeInteger(publicBaseline.revision)||publicBaseline.revision<=0)return null;
@@ -5944,7 +6025,7 @@ const VERSION_FILTERS = [['all','전체'],['schedule','일정'],['prep','준비'
   }
   function bindVersionsControls(){
     $('#versionsBtn').onclick=()=>requireEditor('versions');
-    $('#closePreviewBtn').onclick=closePreview;
+    $('#closePreviewBtn').onclick=()=>{closePreview();$('#versionsBtn').focus();};
     if($('#previewCompareBtn'))$('#previewCompareBtn').onclick=()=>{
       if(!activePreviewVersion)return;
       const version=activePreviewVersion;
@@ -6053,7 +6134,13 @@ $('#tabsNext').onclick=()=>scrollTabs(1);
 $('#toolsToggle')?.addEventListener('click',event=>{event.stopPropagation();toggleToolsMenu();});
 $('#toolsMenu')?.addEventListener('click',event=>{if(event.target.closest('button'))closeToolsMenu();});
 document.addEventListener('click',event=>{if(!event.target.closest('.tools-choice'))closeToolsMenu();});
-document.addEventListener('focusin',event=>{const choice=$('.tools-choice');if(choice&&!choice.contains(event.target))closeToolsMenu();});
+document.addEventListener('focusin',event=>{
+  const choice=$('.tools-choice');if(choice&&!choice.contains(event.target))closeToolsMenu();
+  const bar=event.target.closest('.editor-bar');
+  if(!bar||getComputedStyle(bar).position==='sticky')return;
+  const top=event.target.getBoundingClientRect().top,edge=$('.tabs').getBoundingClientRect().bottom;
+  if(top<edge)window.scrollBy({top:top-edge-8,behavior:'instant'});
+});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#toolsMenu')&&!$('#toolsMenu').hidden){event.preventDefault();closeToolsMenu({restoreFocus:true});}});
 document.addEventListener('change',async event=>{if(event.target.matches('.day-radio')){const tabs=$('.tabs'),keepTabsPinned=Boolean(tabs&&tabsArePinned(tabs));cancelTabScrollRelease();if(keepTabsPinned)holdMainHeight();else releaseMainHeight();updateContextControls();revealSelectedTab();if(keepTabsPinned)requestAnimationFrame(()=>alignPageToTabs(tabs));}});
 $('.bottom-nav').addEventListener('click',event=>{
@@ -6062,8 +6149,9 @@ $('.bottom-nav').addEventListener('click',event=>{
     const id=button.dataset.section==='schedule'?lastScheduleDay:button.dataset.section,radio=document.getElementById(id);
     if(!radio||radio.checked)return;
     cancelTabScrollRelease();releaseMainHeight();radio.checked=true;updateContextControls();revealSelectedTab('auto');
-    const stickyOffset=syncStickyOffsets();
-    const content=$('#scheduleViewSwitch').hidden?$('main'):$('#scheduleViewSwitch');
+    const stickyOffset=syncStickyOffsets(),bar=$('.editor-bar');
+    const content=getComputedStyle(bar).position!=='sticky'&&measureVisibleHeight(bar)?bar:
+      $('#scheduleViewSwitch').hidden?$('main'):$('#scheduleViewSwitch');
     const target=Math.max(0,Math.round(content.getBoundingClientRect().top+window.scrollY-stickyOffset-8));
     window.scrollTo({top:target,behavior:'instant'});
   });
@@ -6082,7 +6170,7 @@ function rememberScheduleDay(id){lastScheduleDay=id;}
 return Object.freeze({rememberScheduleDay,prefersReducedMotion,syncStickyOffsets,scheduleStickySync,observeStickyBars,disposeNavigation,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls});
 }
 
-function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
+function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,drainPendingRemote=()=>{},escapeHtml,fetchPublishedState,fingerprint,focusableIn,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
 const CHECKLIST_SOON_DAYS = 7;
 const pendingChecks = new Map();
 const checkFeedback = new Map();
@@ -6237,7 +6325,17 @@ let dropPosition = 'before';
     }
     const countsEl=bar.querySelector('.checklist-summary-counts');
     const summarySpecs=[['all','전체',labels.length],['overdue','지남',counts.overdue],['soon','임박',counts.soon],['ok','여유',counts.ok],['tbd','미정',counts.tbd],['done','완료',counts.done]];
-    countsEl.innerHTML=summarySpecs.map(([key,label,n])=>'<button type="button" class="check-summary-chip check-filter-btn" data-check-filter="'+key+'" data-summary-status="'+key+'" data-zero="'+String(n===0)+'" aria-pressed="'+String(checklistFilter===key)+'"><span>'+label+'</span><b>'+n+'</b></button>').join('');
+    summarySpecs.forEach(([key,label,n])=>{
+      let chip=countsEl.querySelector('[data-check-filter="'+key+'"]');
+      if(!chip){
+        chip=document.createElement('button');chip.type='button';
+        chip.className='check-summary-chip check-filter-btn';
+        chip.dataset.checkFilter=key;chip.dataset.summaryStatus=key;
+        chip.innerHTML='<span>'+label+'</span><b></b>';countsEl.append(chip);
+      }
+      chip.dataset.zero=String(n===0);chip.setAttribute('aria-pressed',String(checklistFilter===key));
+      chip.querySelector('b').textContent=String(n);
+    });
     const sortBtn=bar.querySelector('.checklist-sort-btn');
     if(sortBtn){
       sortBtn.setAttribute('aria-pressed',String(checklistSortByDue));
@@ -6410,7 +6508,7 @@ let dropPosition = 'before';
     invalidChecklistItemIds.clear();
     clearChecklistDragState();
     $('#checklistDialog').hidden=true;
-    syncChecklistControls();
+    syncChecklistControls();drainPendingRemote();
   }
   async function openChecklistEditor(isCurrent) {
     if(pendingChecks.size||checklistSaving)return false;
@@ -6483,7 +6581,7 @@ let dropPosition = 'before';
       return;
     }
     invalidChecklistItemIds.clear();
-    if(checklistShape(items)===checklistShape(checklistEditorBase)){$('#checklistDialog').hidden=true;syncChecklistControls();return;}
+    if(checklistShape(items)===checklistShape(checklistEditorBase)){closeChecklistEditor();return;}
     checklistEditorSaving=true;$('#checklistSave').textContent='저장 중…';clearChecklistDragState();
     $$('#checklistDialog button,#checklistDialog .checklist-text,#checklistDialog .checklist-due-input').forEach(el=>el.disabled=true);
     try{
@@ -6505,7 +6603,7 @@ let dropPosition = 'before';
       if(error.uncertain)newChecklistItemIds.clear();
       $('#checklistEditorError').textContent=error.uncertain||/다른 곳|브라우저/.test(error.message||'')?error.message:'저장 실패 · 다시 시도해 주세요.';
     }
-    finally{checklistEditorSaving=false;$('#checklistSave').textContent='저장';$('#checklistSave').disabled=false;$('#checklistCancel').disabled=false;$('#checklistAdd').disabled=false;if($('#checklistClose'))$('#checklistClose').disabled=false;renderChecklistEditor();syncChecklistControls();resetInactivityTimer();}
+    finally{checklistEditorSaving=false;$('#checklistSave').textContent='저장';$('#checklistSave').disabled=false;$('#checklistCancel').disabled=false;$('#checklistAdd').disabled=false;if($('#checklistClose'))$('#checklistClose').disabled=false;renderChecklistEditor();syncChecklistControls();resetInactivityTimer();drainPendingRemote();}
   }
 
   function decorateChecklist() {
@@ -6527,7 +6625,23 @@ function checklistEditorSnapshot(){return clone(checklistEditorItems);}
 function isChecklistSortedByDue(){return checklistSortByDue;}
 function activeChecklistFilter(){return checklistFilter;}
 
+// Keep labels in document order because saved checks are positional.
+function tabThroughDeadlines(event){
+  if(!checklistSortByDue||event.key!=='Tab'||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;
+  const list=$('.prepday .checklist[data-checklist-sorted]');
+  if(!list||!list.getClientRects().length||getComputedStyle(list).readingFlow==='flex-visual')return;
+  const controls=focusableIn(body),items=controls.filter(el=>list.contains(el)&&el.closest('label,.check-feedback'));
+  if(!items.length)return;
+  const start=controls.indexOf(items[0]),last=items.at(-1);
+  const rank=el=>Number(el.closest('label,.check-feedback').style.order);
+  controls.splice(start,items.length,...items.sort((a,b)=>rank(a)-rank(b)));
+  const index=controls.indexOf(event.target),next=controls[index+(event.shiftKey?-1:1)];
+  if(index<0||(!items.includes(event.target)&&!items.includes(next)))return;
+  if(next){event.preventDefault();next.focus();}
+  else if(!event.shiftKey)last.focus({preventScroll:true});
+}
 function bindChecklistControls(){
+document.addEventListener('keydown',tabThroughDeadlines);
 document.addEventListener('change',async event=>{if(event.target.matches('.prepday .checklist input[type="checkbox"]')){await requestCheckToggle(event.target);return;}});
 document.addEventListener('click',event=>{if((pendingChecks.size||checklistSaving)&&event.target.closest('.editor-bar')){event.preventDefault();event.stopImmediatePropagation();}},true);
 document.addEventListener('click',event=>{
@@ -6768,6 +6882,8 @@ updateDirtyState:(...args)=>updateDirtyState(...args)});
 let {drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls}=ledgerController;
 
 const checklistController=createChecklistController({$:$,
+focusableIn:dialogs.focusableIn,
+drainPendingRemote:()=>documentController.drainPendingRemote(),
 $$:$$,
 HOME_TIME_ZONE:HOME_TIME_ZONE,
 OFFLINE_MODE:OFFLINE_MODE,
@@ -6851,6 +6967,7 @@ uid:(...args)=>uid(...args)});
 let {addTimeRow,closeScheduleTimeDialog,openScheduleTimeDialog,closeReferenceDialog,openReferenceDialog,saveReference,scheduleTimeFormValue,renderScheduleClock,setScheduleClock,changeScheduleClock,undoScheduleClock,initializeScheduleClocks,updateScheduleTimePreview,saveScheduleTime,addScheduleWarning,addScheduleNote,convertTourCostsToNote,moveScheduleRow,decorateDates,decorateMapLink,updatePhotoMoveButtons,decoratePhotoFigure,updateScheduleMoveButtons,updateScheduleKindControl,changeScheduleKind,updateEditableEmpty,decorateEditablePlaceholders,decorateScheduleRows,bindScheduleControls}=scheduleController;
 
 const editingController=createEditingController({$:$,
+drainPendingRemote:()=>documentController.drainPendingRemote(),
 $$:$$,
 EDITOR_EMAIL:EDITOR_EMAIL,
 OFFLINE_MODE:OFFLINE_MODE,
@@ -6911,7 +7028,8 @@ setPublishedBaseline:(...args)=>setPublishedBaseline(...args),
 setStatus:(...args)=>setStatus(...args),
 showChoice:(...args)=>showChoice(...args),
 showDialog:(...args)=>showDialog(...args),
-signOutEditor:(...args)=>signOutEditor(...args),
+signOutEditor:async(...args)=>{await signOutEditor(...args);ledgerController.clearExpenseEntry();},
+clearExpenseEntry:ledgerController.clearExpenseEntry,
 summarizeDiffAreas:(...args)=>comparison.summarizeDiffAreas(...args),
 syncChecklistControls:(...args)=>syncChecklistControls(...args),
 syncScheduleFieldEditing:on=>$$(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,on)),
@@ -6944,6 +7062,7 @@ closeDialog:dialogs.closeDialog,
 configDateParts:(...args)=>configDateParts(...args),
 escapeHtml:(...args)=>escapeHtml(...args),
 layoutTimetableEvents:(...args)=>layoutTimetableEvents(...args),
+normalizeScheduleZone,
 parseTimetableTime:(...args)=>parseTimetableTime(...args),
 showDialog:(...args)=>showDialog(...args),
 stripTransient:(...args)=>stripTransient(...args),
@@ -6968,11 +7087,13 @@ TRIP_LAST_DATE:TRIP_LAST_DATE,
 TRIP_START:TRIP_START,
 VISITOR_TIME_ZONE:VISITOR_TIME_ZONE,
 configEscape:(...args)=>configEscape(...args),
-onProgressTick:()=>refreshChecklistDeadlines(),
+onProgressTick:()=>{refreshChecklistDeadlines();timetableController.refreshTimetableClock();},
 rememberScheduleDay:(...args)=>rememberScheduleDay(...args)});
 let {dateKeyNumber,zonedDateNumber,updateTripProgress,zonedParts,zonedDateKey,timeZoneOffsetMinutes,updateWorldClocks,selectInitialTab,startTripClocks,disposeTripClocks}=clocksController;
 
 const documentController=createDocumentController({$:$,
+isOperationBusy,
+isRecoveryDeferred,
 OFFLINE_MODE:OFFLINE_MODE,
 applyState:(...args)=>applyState(...args),
 applyStatePreservingInputs:(...args)=>applyStatePreservingInputs(...args),

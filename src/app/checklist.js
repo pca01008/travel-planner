@@ -1,4 +1,4 @@
-function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,escapeHtml,fetchPublishedState,fingerprint,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
+function createChecklistController({$,$$,HOME_TIME_ZONE='Asia/Seoul',OFFLINE_MODE,PREVIEW_NOW=NaN,SCHEMA_VERSION,TRIP_ID,applyStatePreservingInputs,body,buildDiff=null,captureState,checkLabelText,clearDraftRecord,clone,dateKeyNumber,documentSession,draftWorkflow,drainPendingRemote=()=>{},escapeHtml,fetchPublishedState,fingerprint,focusableIn,iconSvg=()=>'',isOperationBusy,isRevisionConflict,isSaveInFlight,migratePublishedState,normalizeCheckDue,normalizeState,requireEditor,resetInactivityTimer,runtimeOptions,setStatus,showDialog,summarizeDiffAreas=null,tripRepository,uid,updateDirtyState,updateEditableEmpty,writeDraftRecord,writePublicCache,zonedDateKey}) {
 const CHECKLIST_SOON_DAYS = 7;
 const pendingChecks = new Map();
 const checkFeedback = new Map();
@@ -153,7 +153,17 @@ let dropPosition = 'before';
     }
     const countsEl=bar.querySelector('.checklist-summary-counts');
     const summarySpecs=[['all','전체',labels.length],['overdue','지남',counts.overdue],['soon','임박',counts.soon],['ok','여유',counts.ok],['tbd','미정',counts.tbd],['done','완료',counts.done]];
-    countsEl.innerHTML=summarySpecs.map(([key,label,n])=>'<button type="button" class="check-summary-chip check-filter-btn" data-check-filter="'+key+'" data-summary-status="'+key+'" data-zero="'+String(n===0)+'" aria-pressed="'+String(checklistFilter===key)+'"><span>'+label+'</span><b>'+n+'</b></button>').join('');
+    summarySpecs.forEach(([key,label,n])=>{
+      let chip=countsEl.querySelector('[data-check-filter="'+key+'"]');
+      if(!chip){
+        chip=document.createElement('button');chip.type='button';
+        chip.className='check-summary-chip check-filter-btn';
+        chip.dataset.checkFilter=key;chip.dataset.summaryStatus=key;
+        chip.innerHTML='<span>'+label+'</span><b></b>';countsEl.append(chip);
+      }
+      chip.dataset.zero=String(n===0);chip.setAttribute('aria-pressed',String(checklistFilter===key));
+      chip.querySelector('b').textContent=String(n);
+    });
     const sortBtn=bar.querySelector('.checklist-sort-btn');
     if(sortBtn){
       sortBtn.setAttribute('aria-pressed',String(checklistSortByDue));
@@ -326,7 +336,7 @@ let dropPosition = 'before';
     invalidChecklistItemIds.clear();
     clearChecklistDragState();
     $('#checklistDialog').hidden=true;
-    syncChecklistControls();
+    syncChecklistControls();drainPendingRemote();
   }
   async function openChecklistEditor(isCurrent) {
     if(pendingChecks.size||checklistSaving)return false;
@@ -399,7 +409,7 @@ let dropPosition = 'before';
       return;
     }
     invalidChecklistItemIds.clear();
-    if(checklistShape(items)===checklistShape(checklistEditorBase)){$('#checklistDialog').hidden=true;syncChecklistControls();return;}
+    if(checklistShape(items)===checklistShape(checklistEditorBase)){closeChecklistEditor();return;}
     checklistEditorSaving=true;$('#checklistSave').textContent='저장 중…';clearChecklistDragState();
     $$('#checklistDialog button,#checklistDialog .checklist-text,#checklistDialog .checklist-due-input').forEach(el=>el.disabled=true);
     try{
@@ -421,7 +431,7 @@ let dropPosition = 'before';
       if(error.uncertain)newChecklistItemIds.clear();
       $('#checklistEditorError').textContent=error.uncertain||/다른 곳|브라우저/.test(error.message||'')?error.message:'저장 실패 · 다시 시도해 주세요.';
     }
-    finally{checklistEditorSaving=false;$('#checklistSave').textContent='저장';$('#checklistSave').disabled=false;$('#checklistCancel').disabled=false;$('#checklistAdd').disabled=false;if($('#checklistClose'))$('#checklistClose').disabled=false;renderChecklistEditor();syncChecklistControls();resetInactivityTimer();}
+    finally{checklistEditorSaving=false;$('#checklistSave').textContent='저장';$('#checklistSave').disabled=false;$('#checklistCancel').disabled=false;$('#checklistAdd').disabled=false;if($('#checklistClose'))$('#checklistClose').disabled=false;renderChecklistEditor();syncChecklistControls();resetInactivityTimer();drainPendingRemote();}
   }
 
   function decorateChecklist() {
@@ -443,7 +453,23 @@ function checklistEditorSnapshot(){return clone(checklistEditorItems);}
 function isChecklistSortedByDue(){return checklistSortByDue;}
 function activeChecklistFilter(){return checklistFilter;}
 
+// Keep labels in document order because saved checks are positional.
+function tabThroughDeadlines(event){
+  if(!checklistSortByDue||event.key!=='Tab'||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;
+  const list=$('.prepday .checklist[data-checklist-sorted]');
+  if(!list||!list.getClientRects().length||getComputedStyle(list).readingFlow==='flex-visual')return;
+  const controls=focusableIn(body),items=controls.filter(el=>list.contains(el)&&el.closest('label,.check-feedback'));
+  if(!items.length)return;
+  const start=controls.indexOf(items[0]),last=items.at(-1);
+  const rank=el=>Number(el.closest('label,.check-feedback').style.order);
+  controls.splice(start,items.length,...items.sort((a,b)=>rank(a)-rank(b)));
+  const index=controls.indexOf(event.target),next=controls[index+(event.shiftKey?-1:1)];
+  if(index<0||(!items.includes(event.target)&&!items.includes(next)))return;
+  if(next){event.preventDefault();next.focus();}
+  else if(!event.shiftKey)last.focus({preventScroll:true});
+}
 function bindChecklistControls(){
+document.addEventListener('keydown',tabThroughDeadlines);
 document.addEventListener('change',async event=>{if(event.target.matches('.prepday .checklist input[type="checkbox"]')){await requestCheckToggle(event.target);return;}});
 document.addEventListener('click',event=>{if((pendingChecks.size||checklistSaving)&&event.target.closest('.editor-bar')){event.preventDefault();event.stopImmediatePropagation();}},true);
 document.addEventListener('click',event=>{

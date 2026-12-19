@@ -177,7 +177,7 @@ For a component edit, inspect its feature layer, then matching `theme`/`refineme
 
 `selectInitialTab()` uses the device's `VISITOR_TIME_ZONE` date and stops overriding navigation after user selection. Both world clocks and trip progress refresh every minute and on return to the foreground (`visibilitychange`).
 
-IndexedDB holds public state, per-tab drafts, staged photos, baseline state/revision. localStorage holds small preferences such as last activity and deployment-specific theme. Theme is excluded from trip documents/versions. Browser storage is neither shared between devices nor permanent backup.
+IndexedDB holds public state, per-tab drafts, staged photos, baseline state/revision. localStorage holds the last activity time and deployment-specific theme. Online activity and sign-out use the same storage key and BroadcastChannel for a normalized Supabase URL and editor email on this origin. Offline or unconfigured copies fall back to the trip namespace. Drafts, public caches and themes remain trip-specific. Theme is excluded from trip documents/versions. Browser storage is neither shared between devices nor permanent backup.
 
 The PWA fetches static UI/configuration network-first with cache fallback on failure or after four seconds. Shared reads have an independent eight-second timeout. The service worker excludes Supabase Auth, database, and photo Storage traffic. Installation does not cache all photos.
 
@@ -290,6 +290,10 @@ Dismissed recovery sets a deferred draft. New editing requires recovery or expli
 Text input updates dirty state and starts draft persistence immediately; only undo snapshots wait for the 400ms debounce. Undo/redo first cancels that timer and records any unrecorded current state, preserving the latest text for Redo without duplicate snapshots. A new edit after Undo replaces the redo branch. Lifecycle/sign-out boundaries compare current content with the saved baseline. Once storage ownership/recovery is initialized, `writeDraftRecord()` synchronously checkpoints the record in localStorage before awaiting IndexedDB. Matching checkpoints are removed after commit; recovery claims abandoned checkpoints with the same Web Locks as IndexedDB drafts, preferring the newer record. The page retains its ownership lock through storage failures/retries. Active or duplicated tabs cannot claim another live page's draft. Failed initialization or storage quota/denial can still prevent persistence; navigation protection and the storage warning remain necessary.
 
 `openDraftDatabase()` does not cache failures, allowing retry. `writeDraftRecord()` waits for transaction completion and retains the newest in-memory draft on failure. Same-tab recovery prefers memory; reload can recover a checkpoint even when the IndexedDB write was interrupted. `clearDraftRecord()` clears memory/deferred flags only after verified IndexedDB deletion and checkpoint removal; generation checks protect newer writes. Explicit discard/latest-state switching first requires successful deletion. Storage warnings are excluded from exports. Shared saving can succeed independently; failed IndexedDB writes cannot complete offline saving. See [validation](OPERATIONS.md#validation).
+
+The document controller retains the highest waiting revision during edits, preview, recovery, checklist changes and saves. On a clean exit it applies that revision with pending entry fields preserved, resets history and updates the public cache. A slower save response cannot clear a newer candidate.
+
+Both HTML exports start with pristine dialog templates captured before interaction. Keep runtime dialog content out of serialized copies, including hidden nodes and attributes.
 
 Deferred drafts may have `pendingDraft=false` because they are not applied. Checklist workflows query `draftWorkflow.isRecoveryDeferred()` before cleanup to retain the record/baseline.
 

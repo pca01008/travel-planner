@@ -22,7 +22,7 @@ function fixture({seedPublished=true,cached=null,bundledSnapshot=null,localPrevi
     readPublicCache:async()=>cached?clone(cached):null,
     draftStorage:{writePublicCache:(state,metadata)=>{cache.push({state:clone(state),...metadata});return Promise.resolve(true);}},
     initializeHistory:()=>session.initializeHistory(current),setStatus:message=>statuses.push(message),blockUnsupportedDocument:error=>{if(error?.message==='Unsupported'){errors.push(error.message);return true;}return false;},
-    isChecklistSaving:()=>checklist.saving,isChecklistEditorSaving:()=>false,checklistEditorDirty:()=>false,isDirty:()=>false,isSaveInFlight:()=>false,pendingCheckCount:()=>0,updateDirtyState:()=>session.updateDirty(current),
+    isOperationBusy:()=>checklist.busy,isRecoveryDeferred:()=>checklist.deferred,isChecklistSaving:()=>checklist.saving,isChecklistEditorSaving:()=>false,checklistEditorDirty:()=>false,isDirty:()=>false,isSaveInFlight:()=>false,pendingCheckCount:()=>0,updateDirtyState:()=>session.updateDirty(current),
     recoverOnlineDraft:async()=>{},finishHydration:()=>{hydrationFinished++;},flushDraftPersistence:async()=>{},getEditorSession:async()=>{},setEditingUI:()=>{},resetInactivityTimer:()=>{},
     updateTripProgress:()=>{progressTicks++;},updateWorldClocks:()=>{clockTicks++;},
     tripRepository:{subscribe:(callback,statusCallback)=>{remote=callback;onStatus=statusCallback;},dispose:()=>{}},
@@ -38,7 +38,7 @@ function fixture({seedPublished=true,cached=null,bundledSnapshot=null,localPrevi
     $$:()=>[],body:{classList:{contains:key=>classes.has(key),toggle:(key,on)=>on?classes.add(key):classes.delete(key)}},
     documentSession:session,sessionService:{current:()=>({})},
     fetchPublishedState:()=>{const read=deferred();reads.push(read);return read.promise;},
-    receivePublishedState:controller.receivePublishedState,captureState:()=>clone(current),
+    drainPendingRemote:controller.drainPendingRemote,receivePublishedState:controller.receivePublishedState,captureState:()=>clone(current),
     setStatus:()=>{},resetInactivityTimer:()=>{},syncChecklistControls:()=>{},syncScheduleFieldEditing:()=>{},updateContextControls:()=>{}
   });
   return {controller,editor,session,classes,reads,cache,statuses,errors,checklist,current:()=>clone(current),
@@ -55,6 +55,24 @@ function assertPublished(f,revision){
   assert.equal(f.cache.at(-1).revision,revision);
   assert.deepEqual(f.cache.at(-1).state,row(revision).content);
 }
+
+test('only a clean unguarded exit drains the newest queued revision, once',()=>{
+  const f=fixture();
+  f.classes.add('editing');
+  for(const revision of [12,15,13])f.controller.receivePublishedState(row(revision));
+  f.checklist.busy=true;
+  f.classes.delete('editing');f.editor.updateDirtyState();
+  f.checklist.busy=false;f.checklist.deferred=true;
+  assert.equal(f.controller.drainPendingRemote(),false);
+  f.checklist.deferred=false;f.session.updateDirty({html:'local'});
+  assert.equal(f.controller.drainPendingRemote(),false);
+  f.session.acceptPublished(row(14),row(14).content);
+  f.session.markClean();
+  assert.equal(f.controller.drainPendingRemote(),true);
+  assertPublished(f,15);
+  assert.equal(f.controller.drainPendingRemote(),false);
+  assert.equal(f.cache.length,1);
+});
 
 test('reversed refresh completions retain the newer display, baseline and cache',async()=>{
   const f=fixture(),first=f.controller.refreshPublishedState(),second=f.controller.refreshPublishedState();

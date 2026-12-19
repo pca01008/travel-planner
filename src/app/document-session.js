@@ -7,7 +7,7 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   let baselineFingerprint,historyFingerprint;
 
   function flags(){
-    return {hasBaseline:Boolean(lastSavedState),hasPublishedSnapshot,pendingDraft,documentWriteBlock,historyIndex,historyLength:history.length};
+    return {hasPendingRemote:Boolean(pendingRemoteState),hasBaseline:Boolean(lastSavedState),hasPublishedSnapshot,pendingDraft,documentWriteBlock,historyIndex,historyLength:history.length};
   }
   function snapshot() {
     return Object.freeze({lastSavedState:clone(lastSavedState),publishedRevision,publishedUpdatedAt,
@@ -15,18 +15,22 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
       previewVersionId,...flags()});
   }
   function establishBaseline(state){lastSavedState=clone(state);baselineFingerprint=undefined;}
+  function clearSupersededRemote(){
+    if(Number(pendingRemoteState?.row?.revision)<=publishedRevision)pendingRemoteState=null;
+  }
   function acceptPublished(row,state){
     establishBaseline(state);publishedRevision=Math.max(0,Number(row?.revision)||0);
     publishedUpdatedAt=String(row?.updated_at||row?.updatedAt||'');
-    hasPublishedSnapshot=true;pendingRemoteState=null;draftBaselineUnknown=false;
+    hasPublishedSnapshot=true;clearSupersededRemote();draftBaselineUnknown=false;
   }
   function prepareOverwrite(row,state){acceptPublished(row,state);}
   function adoptImportBaseline(state,revision,updatedAt){
-    establishBaseline(state);draftBaselineUnknown=false;hasPublishedSnapshot=true;publishedRevision=revision;publishedUpdatedAt=updatedAt;
+    establishBaseline(state);draftBaselineUnknown=false;hasPublishedSnapshot=true;publishedRevision=revision;publishedUpdatedAt=updatedAt;clearSupersededRemote();
   }
   function restoreDraftBaseline({baseline,revision,updatedAt,unknown,remote}){
     establishBaseline(baseline);publishedRevision=Math.max(0,Number(revision)||0);
-    publishedUpdatedAt=String(updatedAt||'');hasPublishedSnapshot=true;draftBaselineUnknown=unknown;pendingRemoteState=clone(remote);
+    publishedUpdatedAt=String(updatedAt||'');hasPublishedSnapshot=true;draftBaselineUnknown=unknown;clearSupersededRemote();
+    if(remote&&canAdoptRemote(remote.row))pendingRemoteState=clone(remote);
   }
   function canAdoptRemote(row,{initial=false}={}){
     const revision=Number(row?.revision);
@@ -56,12 +60,12 @@ function createDocumentSession({clone, normalize, fingerprint, historyDelay=()=>
   function acceptPrepResult({nextBase,saved,result,noOtherDraft,offline,localBaseline}){
     if(noOtherDraft&&!offline){
       establishBaseline(normalize(localBaseline));publishedRevision=Number(result.revision);
-      publishedUpdatedAt=result.updated_at;hasPublishedSnapshot=true;pendingRemoteState=null;draftBaselineUnknown=false;
+      publishedUpdatedAt=result.updated_at;hasPublishedSnapshot=true;clearSupersededRemote();draftBaselineUnknown=false;
     }else{
       establishBaseline(nextBase);
       if(offline||(!draftBaselineUnknown&&fingerprint(nextBase)===fingerprint(saved))){
-        publishedRevision=Number(result.revision);publishedUpdatedAt=result.updated_at;if(!offline)hasPublishedSnapshot=true;pendingRemoteState=null;
-      }else pendingRemoteState={row:{...result,content:clone(saved)},state:clone(saved)};
+        publishedRevision=Number(result.revision);publishedUpdatedAt=result.updated_at;if(!offline)hasPublishedSnapshot=true;clearSupersededRemote();
+      }else if(canAdoptRemote(result))pendingRemoteState={row:{...result,content:clone(saved)},state:clone(saved)};
     }
   }
   function initializeHistory(current){history=[clone(current)];historyIndex=0;historyFingerprint=undefined;}

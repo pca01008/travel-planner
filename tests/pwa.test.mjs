@@ -130,6 +130,25 @@ test('헤더 이후 본문이 중단된 응답도 오프라인 캐시로 복구�
   }
 });
 
+for(const failure of ['open','match'])test('cache '+failure+' errors allow online shell, config, image and SDK requests',async()=>{
+  const app=worker();await app.install();
+  const urls=[...[...app.stores.values()][0].keys()];
+  const asset=urls.find(url=>/\.(webp|png|svg)$/.test(url)),sdk=urls.find(url=>url.startsWith('https://cdn.'));
+  assert.ok(asset&&sdk);
+  const original=app.caches.open;
+  app.caches.open=async name=>{
+    if(failure==='open')throw Error('storage unavailable');
+    return {...await original(name),async match(){throw Error('storage unavailable');}};
+  };
+  for(const [path,options] of [['./',{mode:'navigate'}],['./trip-config.js'],[asset],[sdk]]){
+    assert.equal(await (await app.dispatch(path,options)).text(),'fresh');
+  }
+  assert.equal(app.requests.length,4);
+  app.context.fetch=async()=>{throw Error('offline');};
+  assert.equal((await app.dispatch('./',{mode:'navigate'})).type,'error');
+  assert.equal((await app.dispatch(asset)).type,'error');
+});
+
 test('캐시 저장 공간 부족 오류가 나도 완독한 온라인 응답은 유지한다', async () => {
   const app = worker(); await app.install();
   const originalOpen = app.caches.open;

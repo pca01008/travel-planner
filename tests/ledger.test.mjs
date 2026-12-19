@@ -209,6 +209,25 @@ test('ledger settings and category dialogs detect concurrent remote changes whil
   assert.equal($('#settingsExchangeRate').value, '1500');
   assert.equal(mutations, 0);
 
+  // A private expense delays the incoming revision. Only adopt the chosen rate.
+  const fixed={id:'existing',name:'meal',date:'',categoryId:'food',amountSource:'usd',amountUsd:10,amountKrw:14500,appliedExchangeRate:1450};
+  controller.restoreLedgerState({...controller.readLedgerState(),exchangeRate:1450,expenses:[fixed]});
+  controller.openLedgerSettings();
+  $('#settingsExchangeRate').value='1600';
+  $('#settingsExchangeRate').trigger('input');
+  pendingRemoteState={row:{revision:11},state:{exchangeRate:1500,exchangeRateUpdated:'2027-01-22T00:00:00Z'}};
+  nextChoice='cancel';
+  assert.equal(await controller.updateExchangeRate(),false);
+  assert.equal(controller.readLedgerState().exchangeRate,1450);
+  nextChoice='remote';
+  assert.equal(await controller.updateExchangeRate(),true);
+  const adopted=controller.readLedgerState();
+  assert.equal(adopted.exchangeRate,1500);
+  assert.equal(adopted.exchangeRateUpdated,pendingRemoteState.state.exchangeRateUpdated);
+  assert.deepEqual(adopted.expenses,[fixed]);
+  assert.equal(api.calculateExpenseInput({...api.emptyExpenseInput(),usd:'10'},adopted.exchangeRate).money.amountKrw,15000);
+  assert.equal(mutations,1);
+
   // Dirty-tab pendingRemoteState rate conflict with overwrite choice.
   controller.openLedgerSettings();
   $('#settingsExchangeRate').value = '1420';
@@ -217,7 +236,7 @@ test('ledger settings and category dialogs detect concurrent remote changes whil
   nextChoice = 'overwrite';
   assert.equal(await controller.updateExchangeRate(), true);
   assert.equal(controller.readLedgerState().exchangeRate, 1420);
-  assert.equal(mutations, 1);
+  assert.equal(mutations, 2);
   pendingRemoteState = null;
 
   // Unrelated remote edit (rate stays 1420) proceeds without prompt.

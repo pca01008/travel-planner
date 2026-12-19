@@ -136,6 +136,7 @@ input:disabled,select:disabled{opacity:.7}
 }
 /* PREP: completion is independent of list editing. */
 .prepday .checklist{display:flex;flex-direction:column;gap:8px}
+.prepday .checklist[data-checklist-sorted="due"]{reading-flow:flex-visual}
 .prepday .checklist h3{order:-3;margin-bottom:2px}
 .prepday .checklist .prep-progress{order:-2;margin:0}
 .checklist-summary-bar{order:-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface-alt)}

@@ -21,7 +21,7 @@ export const TRIPS = [
     schemaVersion: 6,
     configEntry: 'trips/us-west-2027/config.js',
     palette: 'styles/palettes/us-west.css',
-    swVersion: 'v5',
+    swVersion: 'v6',
     iconVersion: 'canyon',
     headerArt: 'canyon',
     chrome: {
@@ -49,7 +49,7 @@ export const TRIPS = [
     schemaVersion: 7,
     configEntry: 'trips/bali-2027/config.js',
     palette: 'styles/palettes/bali.css',
-    swVersion: 'v2',
+    swVersion: 'v3',
     iconVersion: 'ubud',
     headerArt: 'ubud',
     chrome: {
