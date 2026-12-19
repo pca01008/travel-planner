@@ -1886,9 +1886,11 @@ const {createLedgerCurrencies,currencyMetadata,assertCurrencyPair,currencyLabel,
   const SCHEMA_VERSION = Number(CONFIG.schemaVersion)||4;
   const CACHE_NAMESPACE = String(CONFIG.cacheNamespace||TRIP_ID).replace(/[^a-zA-Z0-9_-]/g,'_');
   const LEGACY_CACHE_KEY = CACHE_NAMESPACE+'_public_cache_v'+SCHEMA_VERSION;
-  const SESSION_ACTIVITY_KEY = CACHE_NAMESPACE+'_editor_activity_v1';
-  const SESSION_CHANNEL_NAME = CACHE_NAMESPACE+'_editor_session_v1';
   const OFFLINE_MODE = document.documentElement.dataset.offline === 'true';
+  const authUrl=SUPABASE_URL.trim().replace(/\/+$/,'').toLowerCase(),authEmail=EDITOR_EMAIL.trim().toLowerCase();
+  const SESSION_NAMESPACE = !OFFLINE_MODE&&authUrl&&authEmail?'auth_'+hashText(authUrl+'\n'+authEmail):CACHE_NAMESPACE;
+  const SESSION_ACTIVITY_KEY = SESSION_NAMESPACE+'_editor_activity_v1';
+  const SESSION_CHANNEL_NAME = SESSION_NAMESPACE+'_editor_session_v1';
   const OFFLINE_ID = document.documentElement.dataset.offlineId || 'live';
   const DRAFT_DB_NAME = CACHE_NAMESPACE+'_trip_drafts';
   const LEGACY_DRAFT_RECORD_KEY = OFFLINE_MODE ? 'offline:'+OFFLINE_ID : 'online:'+TRIP_ID;

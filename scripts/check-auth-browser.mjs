@@ -74,10 +74,10 @@ const server = createServer(async (req, res) => {
     const file = url.pathname.slice(1) || 'index.html';
     if (!/^(index\.html|trip-config\.js|(?:icons|assets)\/[\w.-]+)$/.test(file)) { res.writeHead(404).end(); return; }
     let content = await readBrowserFixture(new URL(file, tripRoot));
-    if (file === 'trip-config.js') content += `\nObject.assign(window.TRIP_CONFIG,{editorEmail:'${email}',cacheNamespace:'auth_fixture',supabase:{url:location.origin,publishableKey:'sb_publishable_test'}});`;
+    if (file === 'trip-config.js') content += `\nObject.assign(window.TRIP_CONFIG,{editorEmail:'${email}',cacheNamespace:location.search==='?second'?'auth_second':'auth_fixture',supabase:{url:location.origin,publishableKey:'sb_publishable_test'}});`;
     if (file === 'index.html') content = injectBrowserFixture(source
       .replace(/<script id="pwaRegistration"[^>]*><\/script>/, '')
-      .replace(sdkURL, '/fixture-supabase.js').replace(/integrity="sha384-[^"]+"/, `integrity="${integrity}"`), `window.__authTest={captureState,readDraftRecord,flushDraftPersistence,session:()=>sessionService.current()};window.__authEvents=[];client.auth.onAuthStateChange(event=>window.__authEvents.push(event));`);
+      .replace(sdkURL, '/fixture-supabase.js').replace(/integrity="sha384-[^"]+"/, `integrity="${integrity}"`), `window.__authTest={db:DRAFT_DB_NAME,activity:SESSION_ACTIVITY_KEY,channel:SESSION_CHANNEL_NAME,captureState,readDraftRecord,flushDraftPersistence,session:()=>sessionService.current()};window.__authEvents=[];client.auth.onAuthStateChange(event=>window.__authEvents.push(event));`);
     res.writeHead(200, { 'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }).end(content);
   } catch (error) { fixtureErrors.push(error.message); json(res, 500, { message: error.message }); }
 });
@@ -143,6 +143,28 @@ async function recoverAndSave(page, expectedText) {
 }
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.PWA_BROWSER_CHANNEL ? { channel: process.env.PWA_BROWSER_CHANNEL } : {}) });
+  {
+    const {context,page}=await setup('shared activity across trip namespaces');
+    await page.clock.install();ttl=7200;await login(page);
+    const peer=await context.newPage();peer.setDefaultTimeout(10000);
+    await peer.goto(origin+'/?second');await ready(peer);
+    const scope=tab=>tab.evaluate(()=>{const {db,activity,channel}=window.__authTest;return {db,activity,channel};});
+    const a=await scope(page),b=await scope(peer);
+    assert.notEqual(a.db,b.db);assert.equal(a.activity,b.activity);assert.equal(a.channel,b.channel);
+    const warning=tab=>tab.locator('#noticeDialog');
+    await page.clock.fastForward(29*60000+1000);
+    await warning(page).waitFor({state:'visible'});await warning(peer).waitFor({state:'visible'});
+    await warning(page).getByRole('button',{name:'계속 사용',exact:true}).click();
+    await warning(peer).waitFor({state:'hidden'});
+    await page.clock.fastForward(2*60000);
+    await peer.reload();await ready(peer);
+    for(const tab of [page,peer])assert.ok(await tab.evaluate(()=>Boolean(window.__authTest.session())));
+    await page.clock.fastForward(27*60000+1000);
+    await warning(peer).waitFor({state:'visible'});
+    await page.clock.fastForward(60000);
+    for(const tab of [page,peer])await tab.waitForFunction(()=>!window.__authTest.session());
+    await diagnostics.close(context);
+  }
   for (const cancellation of ['button', 'Escape', 'new-purpose']) {
     const { context, page } = await setup(`pending login canceled / ${cancellation}`);
     let release, started;

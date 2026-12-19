@@ -177,7 +177,7 @@ For a component edit, inspect its feature layer, then matching `theme`/`refineme
 
 `selectInitialTab()` uses the device's `VISITOR_TIME_ZONE` date and stops overriding navigation after user selection. Both world clocks and trip progress refresh every minute and on return to the foreground (`visibilitychange`).
 
-IndexedDB holds public state, per-tab drafts, staged photos, baseline state/revision. localStorage holds small preferences such as last activity and deployment-specific theme. Theme is excluded from trip documents/versions. Browser storage is neither shared between devices nor permanent backup.
+IndexedDB holds public state, per-tab drafts, staged photos, baseline state/revision. localStorage holds the last activity time and deployment-specific theme. Online activity and sign-out use the same storage key and BroadcastChannel for a normalized Supabase URL and editor email on this origin. Offline or unconfigured copies fall back to the trip namespace. Drafts, public caches and themes remain trip-specific. Theme is excluded from trip documents/versions. Browser storage is neither shared between devices nor permanent backup.
 
 The PWA fetches static UI/configuration network-first with cache fallback on failure or after four seconds. Shared reads have an independent eight-second timeout. The service worker excludes Supabase Auth, database, and photo Storage traffic. Installation does not cache all photos.
 
