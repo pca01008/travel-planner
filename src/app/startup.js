@@ -307,7 +307,7 @@ TRIP_LAST_DATE:TRIP_LAST_DATE,
 TRIP_START:TRIP_START,
 VISITOR_TIME_ZONE:VISITOR_TIME_ZONE,
 configEscape:(...args)=>configEscape(...args),
-onProgressTick:()=>refreshChecklistDeadlines(),
+onProgressTick:()=>{refreshChecklistDeadlines();timetableController.refreshTimetableClock();},
 rememberScheduleDay:(...args)=>rememberScheduleDay(...args)});
 let {dateKeyNumber,zonedDateNumber,updateTripProgress,zonedParts,zonedDateKey,timeZoneOffsetMinutes,updateWorldClocks,selectInitialTab,startTripClocks,disposeTripClocks}=clocksController;
 

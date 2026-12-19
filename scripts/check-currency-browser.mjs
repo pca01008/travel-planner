@@ -36,6 +36,8 @@ try {
         {title:'Arrival',time:'09:00',zone:i===0?'KST':'WITA'},
         {title:'Visit',time:i===1?'15:00 WITA':'15:00',zone:i===5?'KST':i===1?'':'WITA'}
       ]}));
+      config.days[2].events=[{title:'야간 이동',time:'23:20~01:30',zone:'WITA'}];
+      config.days[3].events=[];
     }
     config.days.forEach(day=>day.events.forEach(event=>delete event.photos));
     const context=await diagnostics.context(browser,{viewport:{width:390,height:844},locale:'ko-KR',acceptDownloads:true,serviceWorkers:'block',reducedMotion:'reduce'});
@@ -50,6 +52,7 @@ try {
     });
     const page=await context.newPage();page.setDefaultTimeout(10000);
     page.on('pageerror',error=>errors.push(error.message));
+    if(quote==='IDR')await page.clock.install({time:new Date(config.days[0].date+'T15:05:00+08:00')});
     await page.goto(origin+'/index.html');
     await page.waitForFunction(()=>!document.body.classList.contains('hydrating'));
     if(quote==='IDR'){
@@ -57,8 +60,30 @@ try {
       await page.locator('#timetableViewBtn').click();
       assert.equal(await page.locator('.tt-day-column .tt-event').count(),1);
       assert.match(await page.locator('.tt-loose .tt-event').innerText(),/KST/);
+      const marker=page.locator('#timetableGrid .tt-now-line');
+      assert.match(await marker.innerText(),/15:05/);
+      const top=await marker.evaluate(el=>el.style.top);
+      await page.locator('.tt-loose summary').click();
+      await page.locator('.tt-day-column .tt-event').focus();
+      await page.clock.fastForward(300000);
+      assert.match(await marker.innerText(),/15:10/);
+      assert.notEqual(await marker.evaluate(el=>el.style.top),top);
+      assert.equal(await page.locator('.tt-loose details').evaluate(el=>el.open),false);
+      assert.equal(await page.locator('.tt-day-column .tt-event:focus').count(),1);
       await page.locator('[data-tt-range="all"]').click();
-      assert.equal(await page.locator('.tt-overview-column .tt-event').count(),10);
+      assert.equal(await page.locator('.tt-overview-column .tt-event').count(),8);
+      assert.match(await page.locator('#timetableSummary').innerText(),/9개 일정/);
+      assert.match(await page.locator('.tt-overview-count').nth(3).innerText(),/전날부터 1개/);
+      await page.clock.setSystemTime(new Date(config.days[3].date+'T00:10:00+08:00'));
+      await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+      assert.equal(await page.locator('.tt-overview-day.is-today').getAttribute('data-tt-open-day'),'3');
+      assert.equal(await page.locator('.tt-overview-column').nth(3).locator('.tt-now-line').count(),1);
+      await page.locator('.tt-overview-day').nth(2).click();
+      assert.match(await page.locator('.tt-day-footer').innerText(),/이동 1건 · 40분/);
+      await page.locator('#timetableNext').click();
+      assert.match(await page.locator('#timetableSummary').innerText(),/전날부터 1개/);
+      assert.match(await page.locator('.tt-day-footer').innerText(),/이동 1건 · 1시간 30분/);
+      await page.locator('[data-tt-range="all"]').click();
       assert.equal(await page.locator('.tt-overview-loose-item').count(),2);
       await page.locator('.tt-overview-day').nth(1).click();
       assert.equal(await page.locator('.tt-day-column .tt-event').count(),2);
