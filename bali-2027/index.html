@@ -1411,6 +1411,8 @@ input:disabled,select:disabled{opacity:.7}
   .version-card{display:flex;flex-direction:column;width:min(100%,600px);max-height:calc(100dvh - 36px);padding:0;overflow:hidden}
   .version-head{flex:none;align-items:center;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
   .version-head h2{margin:0}
+  .version-head-copy,.version-compare-head>div{min-width:0;overflow-wrap:anywhere}
+  #closeVersionsBtn,#versionCompareClose{flex:none;white-space:nowrap}
   .version-baseline-note{margin-top:4px;font-size:12px;color:var(--muted)}
   .version-filters{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--surface-alt)}
   .version-filter-btn{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
@@ -5617,19 +5619,20 @@ const VERSION_FILTERS = [['all','전체'],['schedule','일정'],['prep','준비'
     if(!Number.isFinite(date.getTime()))return '--:--';
     return new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);
   }
+  function clockPart(value){return String(value).padStart(2,'0');}
   function formatExactTime(value){
     const date=new Date(value);
     if(!Number.isFinite(date.getTime()))return '';
     const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'short'}).formatToParts(date);
     const map=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
-    return map.year+'. '+map.month+'. '+map.day+'. '+map.hour+':'+map.minute+':'+map.second+(map.timeZoneName?' '+map.timeZoneName:'');
+    return map.year+'. '+map.month+'. '+map.day+'. '+clockPart(map.hour)+':'+clockPart(map.minute)+':'+clockPart(map.second)+(map.timeZoneName?' '+map.timeZoneName:'');
   }
   function formatHeadlineTime(value){
     const date=new Date(value);
     if(!Number.isFinite(date.getTime()))return '';
     const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);
     const map=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
-    return map.month+'/'+map.day+' '+map.hour+':'+map.minute;
+    return map.month+'/'+map.day+' '+clockPart(map.hour)+':'+clockPart(map.minute);
   }
   function verifiedLatestId(){
     if(!publicBaseline||!Number.isSafeInteger(publicBaseline.revision)||publicBaseline.revision<=0)return null;
@@ -6024,7 +6027,7 @@ const VERSION_FILTERS = [['all','전체'],['schedule','일정'],['prep','준비'
   }
   function bindVersionsControls(){
     $('#versionsBtn').onclick=()=>requireEditor('versions');
-    $('#closePreviewBtn').onclick=closePreview;
+    $('#closePreviewBtn').onclick=()=>{closePreview();$('#versionsBtn').focus();};
     if($('#previewCompareBtn'))$('#previewCompareBtn').onclick=()=>{
       if(!activePreviewVersion)return;
       const version=activePreviewVersion;

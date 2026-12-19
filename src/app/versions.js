@@ -37,19 +37,20 @@ const VERSION_FILTERS = [['all','전체'],['schedule','일정'],['prep','준비'
     if(!Number.isFinite(date.getTime()))return '--:--';
     return new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);
   }
+  function clockPart(value){return String(value).padStart(2,'0');}
   function formatExactTime(value){
     const date=new Date(value);
     if(!Number.isFinite(date.getTime()))return '';
     const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'short'}).formatToParts(date);
     const map=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
-    return map.year+'. '+map.month+'. '+map.day+'. '+map.hour+':'+map.minute+':'+map.second+(map.timeZoneName?' '+map.timeZoneName:'');
+    return map.year+'. '+map.month+'. '+map.day+'. '+clockPart(map.hour)+':'+clockPart(map.minute)+':'+clockPart(map.second)+(map.timeZoneName?' '+map.timeZoneName:'');
   }
   function formatHeadlineTime(value){
     const date=new Date(value);
     if(!Number.isFinite(date.getTime()))return '';
     const parts=new Intl.DateTimeFormat('ko-KR',{timeZone:VISITOR_TIME_ZONE,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);
     const map=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
-    return map.month+'/'+map.day+' '+map.hour+':'+map.minute;
+    return map.month+'/'+map.day+' '+clockPart(map.hour)+':'+clockPart(map.minute);
   }
   function verifiedLatestId(){
     if(!publicBaseline||!Number.isSafeInteger(publicBaseline.revision)||publicBaseline.revision<=0)return null;
@@ -444,7 +445,7 @@ const VERSION_FILTERS = [['all','전체'],['schedule','일정'],['prep','준비'
   }
   function bindVersionsControls(){
     $('#versionsBtn').onclick=()=>requireEditor('versions');
-    $('#closePreviewBtn').onclick=closePreview;
+    $('#closePreviewBtn').onclick=()=>{closePreview();$('#versionsBtn').focus();};
     if($('#previewCompareBtn'))$('#previewCompareBtn').onclick=()=>{
       if(!activePreviewVersion)return;
       const version=activePreviewVersion;

@@ -139,6 +139,38 @@ async function inactive(page, state) {
 }
 try {
   browser = await chromium.launch({headless:true,...(process.env.PWA_BROWSER_CHANNEL?{channel:process.env.PWA_BROWSER_CHANNEL}:{})});
+  diagnostics.scenario('narrow fallback timestamps, close buttons and preview focus');
+  {
+    const {page,context,state}=await fixture(false);
+    try{
+      aiFixture={document:{revision:7,updated_at:'2026-10-25T23:04:02Z',content:state}};
+      await page.reload();await page.waitForFunction(()=>!document.body.classList.contains('hydrating'));
+      await selectTripTab(page,'money');await page.locator('#nav-schedule').click();
+      for(const id of ['editBtn','versionsBtn','toolsToggle']){
+        assert.ok(await page.locator('#'+id).evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        }),id+' visible after desktop section switch');
+      }
+      await page.setViewportSize({width:320,height:568});
+      await page.addStyleTag({content:'.version-head *, .version-compare-head * { font-size: 18px !important }'});
+      const fits=id=>page.locator('#'+id).evaluate(el=>{
+        const range=document.createRange();range.selectNodeContents(el);
+        return range.getClientRects().length===1&&el.getBoundingClientRect().right<=innerWidth&&el.parentElement.scrollWidth<=el.parentElement.clientWidth+1;
+      });
+      await open(page);
+      assert.match(await page.locator('#versionBaselineNote').innerText(),/\d{2}:04:02/);
+      assert.ok(await fits('closeVersionsBtn'));
+      await choose(page,1,'비교');
+      await page.locator('#versionCompareDialog').waitFor();
+      assert.match(await page.locator('#versionCompareHeadline').innerText(),/\d{2}:04/);
+      assert.ok(await fits('versionCompareClose'));
+      await page.locator('#versionCompareClose').click();
+      await choose(page,1,'미리보기');
+      await page.locator('#closePreviewBtn').click();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'versionsBtn');
+    }finally{aiFixture=null;await diagnostics.close(context);}
+  }
   for (const mobile of [false,true]) {
     for (const change of ['boundary move','reordered move','within-day reorder','move with title edit','unchanged']) {
       diagnostics.scenario(`comparison: ${change} / ${mobile?'mobile':'desktop'}`);
