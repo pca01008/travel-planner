@@ -1,5 +1,22 @@
 # Travel Planner review · 2026-12-19
 
+## Implementation follow-up · 2026-12-19
+
+All 13 findings have fixes. The original observations below describe `5c577a8`. The links with line numbers refer to that revision.
+
+| Items | Commits | Regression checks |
+|---|---|---|
+| F1–F3 | `8b07acb`, `5d544e2`, `6dbd269` | Full export bytes and editable reopen, pending and live rate choices, Bali local and foreign times |
+| F4 | `5d26ec1`, `69be26e` | Newest revision after cancel, unchanged save and preview exit, dirty or busy guards |
+| F5–F6 | `e6f40c1`, `3725235` | Cancel, logout, repeat entry, default and undated entries, CSV |
+| F7, U3 | `f3f2574` | Minute and foreground updates, focus, collapsed details, midnight split and trip count |
+| F8–F9 | `2f6a318`, `4ebc4d4`, `9d17ac6` | Worker cache failures, shared SDK activity, independent drafts, idle expiry |
+| U1–U2, U4 | `3fa4866`, `8f58b0a`, `4c3d5f1` | Toolbar hit tests, keyboard ordering and stable filters, 320 px dialogs and preview exit |
+
+Local checks passed on Windows with 265 automated tests and targeted Chromium runs for currency, PREP, ledger, drafts, auth, navigation and versions. The SQL regression in `9d17ac6` requires PostgreSQL 17. Use the PR validation run for SQL and Linux browser results. See [validation](../OPERATIONS.md#validation).
+
+## Original review
+
 > **Cross-check (2026-12-19, `5c577a8`):** All 13 findings (F1–F9, U1–U4), links, counts, and `Intl` / test observations verified against the codebase. See [Cross-check notes](#cross-check-notes-2026-12-19) below for implementation traps and sibling paths to cover before fixing.
 
 **Start with the files travelers share, the rate used for the next expense, and the Bali timetable.** All three failed with ordinary app controls and local test data. The existing 262 automated tests passed. The findings below are open at the reviewed revision.

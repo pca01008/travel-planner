@@ -154,6 +154,8 @@ bash scripts/check-linux.sh
 
 Install browser system libraries explicitly during user setup (`npx playwright install --with-deps chromium firefox webkit`). The helper rejects `/mnt/*` checkouts, installs locked packages/browser binaries, starts its own randomly named/labeled PostgreSQL container on a random loopback port, waits up to 30 seconds, runs full verification, and removes only that container on success/failure/INT/TERM. Docker/browser system prerequisites may require explicit OS setup. Missing tools stop the run. Forced kill or host shutdown can leave the printed container ID; inspect its `trip.validation` label before removing that exact container. Failure SQL logs remain in the printed temp directory. Never share Windows `node_modules`, Git writes or a personal/production database.
 
+The [currency browser suite](../scripts/check-currency-browser.mjs) covers KRW/IDR, KRW/JPY and EUR/USD. It checks full HTML exports, reopens editable files and exercises the Bali timetable with a simulated clock. The [auth suite](../scripts/check-auth-browser.mjs) uses the locked SDK with a local HTTP fixture to verify shared inactivity and isolated drafts across two trips.
+
 Ordinary Windows checks remain useful development evidence: `npm run build`, `npm test`, `npm run test:browser` (optionally `PWA_BROWSER_CHANNEL=chrome`). They do not satisfy Linux parity. This workstation currently has Ubuntu 26.04 with Node 22 and no Linux npm/PostgreSQL; the strict full command correctly rejects it. See [remaining validation work](VALIDATION_TODO.md) and [dated evidence](archive/2026-10-27-review-follow-up.md).
 
 Without local prerequisites, push the work branch and dispatch Validate there. Required `validate`, `sql`, `browser` jobs use the same declared environment and coordinator subsets. SQL and unit checks run in parallel; browser waits for validate so expensive checks cannot continue after a prerequisite failure; `required` succeeds only when all three succeed. A work-branch run builds/inspects the Pages artifact but never deploys. Use the separate **Gate probe (intentional failure)** workflow for negative checks. It deliberately fails validation, skips SQL/browser, runs the same `scripts/require-validation.mjs` gate as Validate, and must reject the result with its publication sentinel skipped. It has read-only permissions, no deployment job, and no check named `required`. Its expected red result does not indicate an app regression. Validate no longer accepts `gate_probe`; cancellation and invalid/missing/skipped results are also covered by executable gate tests.
@@ -170,7 +172,7 @@ Edit `src/` using the [source map](PROJECT_GUIDE.md#source-modules), then run `n
 
 ### Save/permission SQL execution
 
-`npm run test:sql` runs actual setup/registration through [check-trip-sql.mjs](../scripts/check-trip-sql.mjs). Requires Node 24, packages, local PostgreSQL 17 with database/role/publication admin privileges. Example:
+`npm run test:sql` runs actual setup/registration through [check-trip-sql.mjs](../scripts/check-trip-sql.mjs). It also saves a separate schema-7 KRW/IDR document and checks that a rejected schema-6 write leaves the document and versions unchanged. Requires Node 24, packages, local PostgreSQL 17 with database/role/publication admin privileges. Example:
 
 ```sh
 docker run --rm --name trip-sql-test -e POSTGRES_PASSWORD=trip-sql-local-only -p 127.0.0.1:55439:5432 -d postgres:17

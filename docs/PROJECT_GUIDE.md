@@ -291,6 +291,10 @@ Text input updates dirty state and starts draft persistence immediately; only un
 
 `openDraftDatabase()` does not cache failures, allowing retry. `writeDraftRecord()` waits for transaction completion and retains the newest in-memory draft on failure. Same-tab recovery prefers memory; reload can recover a checkpoint even when the IndexedDB write was interrupted. `clearDraftRecord()` clears memory/deferred flags only after verified IndexedDB deletion and checkpoint removal; generation checks protect newer writes. Explicit discard/latest-state switching first requires successful deletion. Storage warnings are excluded from exports. Shared saving can succeed independently; failed IndexedDB writes cannot complete offline saving. See [validation](OPERATIONS.md#validation).
 
+The document controller retains the highest waiting revision during edits, preview, recovery, checklist changes and saves. On a clean exit it applies that revision with pending entry fields preserved, resets history and updates the public cache. A slower save response cannot clear a newer candidate.
+
+Both HTML exports start with pristine dialog templates captured before interaction. Keep runtime dialog content out of serialized copies, including hidden nodes and attributes.
+
 Deferred drafts may have `pendingDraft=false` because they are not applied. Checklist workflows query `draftWorkflow.isRecoveryDeferred()` before cleanup to retain the record/baseline.
 
 `handleExternalSignOut()` saves the draft, defers recovery, and restores the last saved state, including under duplicate notifications. After reauthentication, `runPurpose()` runs recovery before itinerary/ledger/settings/import/save entry; dismissing recovery cancels that action.
