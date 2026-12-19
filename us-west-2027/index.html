@@ -3430,7 +3430,17 @@ function configureCurrencyLabels(){
         message:'열었을 때: 1 '+CURRENCY_CODES.quote+' = '+settingsOpenedRate+' '+CURRENCY_CODES.base+'\n최신 공유 환율: 1 '+CURRENCY_CODES.quote+' = '+latestSharedRate+' '+CURRENCY_CODES.base+'\n입력한 환율: 1 '+CURRENCY_CODES.quote+' = '+value+' '+CURRENCY_CODES.base,
         choices:[{label:'취소',value:'cancel'},{label:'최신 환율 사용',value:'remote'},{label:'입력값으로 덮어쓰기',value:'overwrite',className:'action-primary'}]
       });
-      if(choice==='remote'){revertSettingsRate();return true;}
+      if(choice==='remote'){
+        // Clean tabs already adopted the shared document. Dirty tabs keep its revision pending.
+        const remote=documentSession.snapshot().pendingRemoteState?.state;
+        if(remote&&Number.isFinite(remote.exchangeRate)&&remote.exchangeRate!==exchangeRate){
+          exchangeRate=remote.exchangeRate;
+          exchangeRateUpdated=remote.exchangeRateUpdated||'';
+          renderLedger();finishMutation();
+        }
+        revertSettingsRate();
+        return true;
+      }
       if(choice!=='overwrite')return false;
     }
     if(value!==exchangeRate){exchangeRate=value;exchangeRateUpdated=new Date().toISOString();settingsOpenedRate=value;renderLedger();finishMutation();setStatus('환율 변경됨 · 저장되지 않음');}
