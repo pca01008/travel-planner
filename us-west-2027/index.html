@@ -3171,6 +3171,7 @@ let editingCategoryId = null;
 let categoryEditSnapshot = null;
 let editingExpenseId = null;
 let selectedCategoryIcon = '📦';
+let initializedExpenseDate=null;
 let expenseInput=emptyExpenseInput(),expenseEditInput=emptyExpenseInput(),expenseEditSnapshot=null,expenseAddPending=false,expenseEntryExpanded=false,expenseRepeatEntry=false;
   function hasExpenseDraft(){return Boolean($('#expenseName')?.value.trim()||expenseInput.krw||expenseInput.usd);}
   function ensureRepeatSwitch(){
@@ -3310,7 +3311,12 @@ function configureCurrencyLabels(){
     if(documentAdapter.migrationNotice()){let notice=$('#ledgerMigrationNotice');if(!notice){notice=document.createElement('p');notice.id='ledgerMigrationNotice';notice.className='remark';$('.expense-entry').before(notice);}notice.textContent=documentAdapter.migrationNotice();}
     const moneyBadge=$('#tab-money .nav-badge');if(moneyBadge)moneyBadge.textContent=expenses.length?expenses.length+'건':'';
     drawExpenseInput();
-    decorateButtonIcons($('.moneyday')||document);syncExpenseEntryState();if(!$('#expenseDate').value)$('#expenseDate').value=todayLocal();
+    decorateButtonIcons($('.moneyday')||document);syncExpenseEntryState();
+    const dateField=$('#expenseDate');
+    if(dateField!==initializedExpenseDate){
+      initializedExpenseDate=dateField;
+      if(!dateField.value)dateField.value=todayLocal();
+    }
   }
 
   async function addExpense(){
@@ -3322,7 +3328,7 @@ function configureCurrencyLabels(){
     try{await requireEditor('ledger',()=>{
       try{
         const money=drawExpenseInput(false,true),name=$('#expenseName').value.trim();if(!money||!name)return;
-        expenses.push({id:uid('expense'),name,date:$('#expenseDate').value||todayLocal(),categoryId:$('#expenseCategory').value||'misc',...money});
+        expenses.push({id:uid('expense'),name,date:$('#expenseDate').value,categoryId:$('#expenseCategory').value||'misc',...money});
         $('#expenseName').value='';expenseInput=emptyExpenseInput();
         const narrow=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia('(max-width:767px)').matches;
         const keepOpen=!narrow||expenseRepeatEntry;

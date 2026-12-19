@@ -24,7 +24,7 @@ const server = createServer(async (req, res) => {
     let content = await readBrowserFixture(new URL(file, root));
     if (file === 'index.html') content = injectBrowserFixture(source.replace('data-offline="false"', 'data-offline="true"')
       .replace(/<script id="pwaRegistration"[^>]*><\/script>/, '')
-      .replace(/<script src="[^"]*supabase[^"]*"[^>]*><\/script>/, ''), 'window.__ledgerTest={captureState,applyState,applyStatePreservingInputs,normalizeState,buildDiff,migratePublishedState,exportOfflineHtml,exportStaticHtml};');
+      .replace(/<script src="[^"]*supabase[^"]*"[^>]*><\/script>/, ''), 'window.__ledgerTest={renderLedger,todayLocal,captureState,applyState,applyStatePreservingInputs,normalizeState,buildDiff,migratePublishedState,exportOfflineHtml,exportStaticHtml};');
     res.writeHead(200, { 'Content-Type': { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml' }[file.split('.').at(-1)], 'Cache-Control': 'no-store' });
     res.end(content);
   } catch (error) { res.writeHead(500).end(error.message); }
@@ -363,6 +363,11 @@ try {
         assert.equal(await repeatSwitch.getAttribute('aria-checked'),'true');
       }
       const dateBeforeRepeat=await page.locator('#expenseDate').inputValue();
+      assert.equal(dateBeforeRepeat,await page.evaluate(()=>window.__ledgerTest.todayLocal()));
+      assert.equal((await saved())[0].date,dateBeforeRepeat);
+      await page.locator('#expenseDate').fill('');
+      await page.evaluate(()=>window.__ledgerTest.renderLedger());
+      assert.equal(await page.locator('#expenseDate').inputValue(),'');
       const categoryBeforeRepeat=await page.locator('#expenseCategory').inputValue();
       // USD entry auto-calculates KRW; clearing KRW stays blank with 2-B fallback hint, and submitting auto-calculates.
       await page.locator('#expenseName').fill('달러 자동');
@@ -390,7 +395,8 @@ try {
       await activate(page.locator('#addExpense'));
       assert.deepEqual((await saved())[1] && (({amountKrw,amountUsd,amountSource,appliedExchangeRate})=>({amountKrw,amountUsd,amountSource,appliedExchangeRate}))((await saved())[1]),{amountKrw:14000,amountUsd:10,amountSource:'usd',appliedExchangeRate:1400});
       assert.equal(await page.locator('#expenseName').isVisible(),true,'U7: entry stays open when repeat switch is on or on desktop');
-      assert.equal(await page.locator('#expenseDate').inputValue(),dateBeforeRepeat);
+      assert.equal(await page.locator('#expenseDate').inputValue(),'');
+      assert.equal((await saved())[1].date,'');
       assert.equal(await page.locator('#expenseCategory').inputValue(),categoryBeforeRepeat);
       assert.equal(await page.evaluate(()=>document.activeElement.id),'expenseName');
       assert.deepEqual(await page.evaluate(()=>window.__ledgerTest.captureState().checks),prepChecksBefore,'U7: repeat switch never touches PREP checkboxes');
@@ -399,6 +405,8 @@ try {
         await activate(repeatSwitch);
         assert.equal(await repeatSwitch.getAttribute('aria-checked'),'false');
       }
+      await csv([`"${dateBeforeRepeat}","원화 단독","식비","14000","","",""`,'"","달러 자동","식비","14000","10","KRW","1400"']);
+      await page.locator('#expenseDate').fill(dateBeforeRepeat);
       // USD first, then clear KRW and manually type actual billed KRW.
       await page.locator('#expenseName').fill('실제 결제');await usd.fill('10');await krw.fill('');assert.equal(await krw.inputValue(),'');await krw.fill('14500');await activate(page.locator('#addExpense'));
       if(mobile)assert.equal(await page.locator('.expense-entry-toggle').isVisible(),true,'U7: disabling repeat resumes mobile auto-collapse');
