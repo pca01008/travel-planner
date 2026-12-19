@@ -61,7 +61,7 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
       cloneDoc.dataset.offline='true';cloneDoc.dataset.offlineId=Date.now().toString(36);
       const cloneBody=cloneDoc.querySelector('body'),cloneMain=cloneDoc.querySelector('main'),cloneLoading=cloneDoc.querySelector('#appLoading');
       cloneBody.className='viewing offline-mode hydrating';cloneMain.innerHTML=state.html;cloneMain.setAttribute('aria-busy','true');
-      cloneMain.hidden=false;cloneDoc.querySelector('#timetableView').hidden=true;cloneDoc.querySelector('#timetableGrid').innerHTML='';cloneDoc.querySelector('#timetableOverviewGrid').innerHTML='';cloneDoc.querySelector('#timetableDetail').hidden=true;cloneDoc.querySelector('#timetableDetailContent').innerHTML='';
+      cloneMain.hidden=false;cloneDoc.querySelector('#timetableView').hidden=true;cloneDoc.querySelector('#timetableGrid').innerHTML='';cloneDoc.querySelector('#timetableOverviewGrid').innerHTML='';
       if(cloneLoading){cloneLoading.hidden=false;cloneLoading.removeAttribute('aria-hidden');}
       cloneDoc.querySelector('#offlineEmbeddedState').textContent=JSON.stringify(state).replace(/</g,'\\u003c');
       cloneDoc.querySelector('script[src*="supabase"]')?.remove();embedTripConfig(cloneDoc);stripTransient(cloneDoc);setArtifactBanner(cloneDoc,'editable');

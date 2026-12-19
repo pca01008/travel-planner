@@ -3983,6 +3983,8 @@ function createDialogs({$, $$, body, win = window}) {
   let noticeResolver=null, noticeInputValue='', countdownTimer=null, observer=null;
   const dialogFocusOrigins=new WeakMap(), openDialogStack=[];
   const backgroundInert=new Map();
+  // Keep only initial markup. Closed dialogs may still hold private text or image bytes.
+  const exportDialogs=$$('body > [role="dialog"]').map(dialog=>dialog.cloneNode(true));
   const HISTORY_KEY='__tripDialog';
   const historySessionId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   let historyActive=false, trackedDepth=0, pendingGoTarget=null;
@@ -4206,7 +4208,10 @@ function initializeDialogAccessibility(){
     Array.from(body.children).forEach((element,index)=>{
       if(backgroundInert.has(element))setInertAttribute(clonedChildren[index],backgroundInert.get(element));
     });
-    page.querySelectorAll('[role="dialog"]').forEach(dialog=>dialog.hidden=true);
+    for(const template of exportDialogs){
+      page.querySelector('body > #'+template.id).replaceWith(template.cloneNode(true));
+    }
+    page.querySelector('.editor-bar')?.removeAttribute('aria-busy');
     return page;
   }
   function startNoticeCountdown() {
@@ -5243,7 +5248,7 @@ function createExportsController({$,$$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_
       cloneDoc.dataset.offline='true';cloneDoc.dataset.offlineId=Date.now().toString(36);
       const cloneBody=cloneDoc.querySelector('body'),cloneMain=cloneDoc.querySelector('main'),cloneLoading=cloneDoc.querySelector('#appLoading');
       cloneBody.className='viewing offline-mode hydrating';cloneMain.innerHTML=state.html;cloneMain.setAttribute('aria-busy','true');
-      cloneMain.hidden=false;cloneDoc.querySelector('#timetableView').hidden=true;cloneDoc.querySelector('#timetableGrid').innerHTML='';cloneDoc.querySelector('#timetableOverviewGrid').innerHTML='';cloneDoc.querySelector('#timetableDetail').hidden=true;cloneDoc.querySelector('#timetableDetailContent').innerHTML='';
+      cloneMain.hidden=false;cloneDoc.querySelector('#timetableView').hidden=true;cloneDoc.querySelector('#timetableGrid').innerHTML='';cloneDoc.querySelector('#timetableOverviewGrid').innerHTML='';
       if(cloneLoading){cloneLoading.hidden=false;cloneLoading.removeAttribute('aria-hidden');}
       cloneDoc.querySelector('#offlineEmbeddedState').textContent=JSON.stringify(state).replace(/</g,'\\u003c');
       cloneDoc.querySelector('script[src*="supabase"]')?.remove();embedTripConfig(cloneDoc);stripTransient(cloneDoc);setArtifactBanner(cloneDoc,'editable');

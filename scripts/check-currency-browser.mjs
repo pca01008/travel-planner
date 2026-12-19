@@ -78,15 +78,30 @@ try {
     const csvPending=page.waitForEvent('download');await page.locator('#expenseCsvExport').click();
     const csv=await csvPending;const csvPath=path.join(output,quote+'.csv');await csv.saveAs(csvPath);
     assert.match(await readFile(csvPath,'utf8'),new RegExp('"'+base+'","'+rate+'"'));
+    // A hidden dialog can still leak its contents into serialized HTML.
+    await page.evaluate(()=>{
+      const image=document.querySelector('#photoViewerImage');
+      image.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1sAAAAASUVORK5CYII=';
+      image.alt='removed-photo-1219';
+      for(const id of ['checklistEditorRows','versionList','versionCompareDiff','importSummary','importDiff','authError','noticeMessage','timetableDetailTitle','settingsCategoryList','categoryIconPicker']){
+        document.getElementById(id).textContent='canceled-dialog-1219';
+      }
+    });
     for(const type of ['editable','readonly']){
       const pending=page.waitForEvent('download');
       await page.evaluate(type=>type==='editable'?window.__currencyTest.exportOfflineHtml():window.__currencyTest.exportStaticHtml(),type);
       const download=await pending,file=path.join(output,quote+'-'+type+'.html');await download.saveAs(file);
       const exported=await readFile(file,'utf8');
       assert.doesNotMatch(exported,/src="(?:src\/|trip-config\.js)/);
+      assert.equal(/removed-photo-1219|canceled-dialog-1219|CAQAAAC1HAwCAAAAC0lEQVR42mP8/.test(exported),false,type+' must exclude stale dialog data');
       const copy=await context.newPage();await copy.goto(pathToFileURL(file).href);
       if(type==='editable'){
         await copy.waitForFunction(()=>!document.body.classList.contains('hydrating'));
+        assert.notEqual(await copy.locator('.editor-bar').getAttribute('aria-busy'),'true');
+        await selectTripTab(copy,'prep');
+        await copy.locator('#editBtn').click();
+        assert.equal(await copy.locator('#checklistEditorRows textarea').count(),config.prep.items.length);
+        await copy.locator('#checklistCancel').click();
         const restored=await copy.evaluate(()=>window.__currencyTest.captureState());
         assert.deepEqual(restored.currencyCodes,{base,quote});assert.deepEqual(restored.expenses,state.expenses);
       }else{
