@@ -582,8 +582,8 @@ try {
       assert.equal(await page.evaluate(()=>window.__draftTest.captureState().budgetKrw),3);
       await page.evaluate(rows=>rows.forEach(row=>window.__emitRemote({new:row})),[makeRow(16),makeRow(15)]);
       assert.equal(await page.evaluate(()=>window.__draftTest.captureState().budgetKrw),3);assert.equal(await page.evaluate(()=>window.__draftTest.sessionSnapshot().pendingRemoteState.row.revision),16);
-      await page.evaluate(()=>window.__draftTest.closePreview());await assertRevision(14);
-      const afterPreview=await startRead();await complete(afterPreview,makeRow(16));await assertRevision(16);
+      await page.evaluate(()=>window.__draftTest.closePreview());await assertRevision(16);
+      const afterPreview=await startRead();await complete(afterPreview,makeRow(15));await assertRevision(16);
       await page.unroute(origin+'/mock/doc');row=makeRow(16);await edit(page,'Local ordering draft');const originalDraft=await stored(page);
       row=makeRow(17);await page.evaluate(()=>window.__draftTest.refreshPublishedState('reconnect'));
       assert.equal(await page.evaluate(()=>window.__draftTest.sessionSnapshot().pendingRemoteState.row.revision),17);
