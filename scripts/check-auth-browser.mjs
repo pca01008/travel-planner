@@ -74,7 +74,7 @@ const server = createServer(async (req, res) => {
     const file = url.pathname.slice(1) || 'index.html';
     if (!/^(index\.html|trip-config\.js|(?:icons|assets)\/[\w.-]+)$/.test(file)) { res.writeHead(404).end(); return; }
     let content = await readBrowserFixture(new URL(file, tripRoot));
-    if (file === 'trip-config.js') content += `\nObject.assign(window.TRIP_CONFIG,{editorEmail:'${email}',cacheNamespace:location.search==='?second'?'auth_second':'auth_fixture',supabase:{url:location.origin,publishableKey:'sb_publishable_test'}});`;
+    if (file === 'trip-config.js') content += `\nObject.assign(window.TRIP_CONFIG,{editorEmail:'${email}',tripId:location.search==='?second'?'auth-second':'browser-fixture',cacheNamespace:location.search==='?second'?'auth_second':'auth_fixture',supabase:{url:location.origin,publishableKey:'sb_publishable_test'}});`;
     if (file === 'index.html') content = injectBrowserFixture(source
       .replace(/<script id="pwaRegistration"[^>]*><\/script>/, '')
       .replace(sdkURL, '/fixture-supabase.js').replace(/integrity="sha384-[^"]+"/, `integrity="${integrity}"`), `window.__authTest={db:DRAFT_DB_NAME,activity:SESSION_ACTIVITY_KEY,channel:SESSION_CHANNEL_NAME,captureState,readDraftRecord,flushDraftPersistence,session:()=>sessionService.current()};window.__authEvents=[];client.auth.onAuthStateChange(event=>window.__authEvents.push(event));`);
@@ -146,8 +146,11 @@ try {
   {
     const {context,page}=await setup('shared activity across trip namespaces');
     await page.clock.install();ttl=7200;await login(page);
+    await draft(page,'First trip only');
     const peer=await context.newPage();peer.setDefaultTimeout(10000);
     await peer.goto(origin+'/?second');await ready(peer);
+    assert.equal(await peer.evaluate(()=>window.__authTest.readDraftRecord()),null);
+    assert.doesNotMatch(await title(peer).textContent(),/First trip only/);
     const scope=tab=>tab.evaluate(()=>{const {db,activity,channel}=window.__authTest;return {db,activity,channel};});
     const a=await scope(page),b=await scope(peer);
     assert.notEqual(a.db,b.db);assert.equal(a.activity,b.activity);assert.equal(a.channel,b.channel);

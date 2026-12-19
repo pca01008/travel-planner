@@ -346,6 +346,21 @@ async function checkFreshInstall(autoGrants, t) {
       assert.equal(legacyRow.revision, '62');
       assert.equal(legacyRow.summary, null);
     });
+    await t.test('schema 7 preserves KRW/IDR and rejects a schema-6 downgrade atomically',async()=>{
+      const trip='sql-trip-idr';
+      await db.query(register(trip));
+      const content={...document('Bali'),schemaVersion:7,currencyCodes:{base:'KRW',quote:'IDR'},exchangeRate:0.09,
+        expenses:[{id:'meal',amountKrw:9000,amountUsd:100000,amountSource:'usd',appliedExchangeRate:0.09}]};
+      const result=await saveWithSummary(db,A,trip,content,0,'IDR',{source:'manual',areas:{ledger:1}});
+      assert.equal(result.revision,1);
+      const before=await snapshot(db);
+      const current=before.trip_documents.find(row=>row.trip_id===trip);
+      const versions=before.trip_document_versions.filter(row=>row.trip_id===trip);
+      assert.deepEqual(current.content,content);assert.equal(current.revision,'1');
+      assert.equal(versions.length,1);assert.deepEqual(versions[0].content,content);
+      await rejected(()=>save(db,A,trip,{...document('old tab'),schemaVersion:6},1),'22023');
+      assert.deepEqual(await snapshot(db),before);
+    });
   });
 }
 
