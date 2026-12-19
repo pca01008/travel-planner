@@ -103,6 +103,7 @@ updateDirtyState:(...args)=>updateDirtyState(...args)});
 let {drawExpenseInput,handleExpenseInput,configureCurrencyLabels,getCategory,setExpenseCategoryOptions,formatExpenseDate,renderLedgerAmounts,renderLedger,addExpense,requestExpenseEdit,openExpenseDialog,saveExpenseChanges,moveExpense,deleteExpense,renderIconPicker,openLedgerSettings,openCategoryDialog,saveCategory,deleteCategory,updateExchangeRate,csvCell,exportExpensesCsv,readLedgerState,restoreLedgerState,captureExpenseBuffer,restoreExpenseBuffer,expenseEntryPending,resetLedgerSelection,bindLedgerControls}=ledgerController;
 
 const checklistController=createChecklistController({$:$,
+focusableIn:dialogs.focusableIn,
 drainPendingRemote:()=>documentController.drainPendingRemote(),
 $$:$$,
 HOME_TIME_ZONE:HOME_TIME_ZONE,
