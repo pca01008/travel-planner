@@ -7,22 +7,91 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { TRIPS, ICON_FILES } from '../src/trips/registry.mjs';
 const workflow=await readFile(new URL('../.github/workflows/validate.yml',import.meta.url),'utf8');
-test('the actual aggregate command rejects failure, cancellation, missing and skipped checks',()=>{
+const SAMPLE_SHA='0123456789abcdef0123456789abcdef01234567';
+const OTHER_SHA='fedcba9876543210fedcba9876543210fedcba98';
+test('the actual aggregate command rejects failure, cancellation, missing, skipped and bad-output checks',()=>{
   const command=workflow.match(/run: node (scripts\/require-validation\.mjs)/)[1];
   const script=fileURLToPath(new URL('../'+command,import.meta.url));
-  const run=needs=>spawnSync(process.execPath,[script],{env:{...process.env,RESULTS:JSON.stringify(needs)},stdio:'ignore'}).status;
-  const success={validate:{result:'success'},sql:{result:'success'},browser:{result:'success'}};
+  const run=(needs,extraEnv={})=>spawnSync(process.execPath,[script],{
+    env:{
+      ...process.env,
+      RESULTS:JSON.stringify(needs),
+      EXPECTED_SHA:SAMPLE_SHA,
+      EVENT_NAME:'push',
+      REF:'refs/heads/main',
+      REPEAT_BOUNDARIES:'',
+      ...extraEnv
+    },
+    stdio:'ignore'
+  }).status;
+  const parallelOutputs={engines:SAMPLE_SHA,chromium_a:SAMPLE_SHA,chromium_b:SAMPLE_SHA,full:''};
+  const success={validate:{result:'success'},sql:{result:'success'},browser:{result:'success',outputs:parallelOutputs}};
+  const repeatSuccess={validate:{result:'success'},sql:{result:'success'},browser:{result:'success',outputs:{engines:'',chromium_a:'',chromium_b:'',full:SAMPLE_SHA}}};
+
+  // Ordinary parallel runs (push to main, PR, work-branch dispatch without repeat, main dispatch even with repeat=true)
   assert.equal(run(success),0);
-  for(const name of Object.keys(success))for(const result of ['failure','cancelled','skipped'])assert.notEqual(run({...success,[name]:{result}}),0,`${name}: ${result}`);
+  assert.equal(run({...success,browser:{result:'success',outputs:{engines:SAMPLE_SHA,chromium_a:SAMPLE_SHA,chromium_b:SAMPLE_SHA}}}),0);
+  assert.equal(run(success,{EVENT_NAME:'pull_request',REF:'refs/pull/42/merge',REPEAT_BOUNDARIES:''}),0);
+  assert.equal(run(success,{EVENT_NAME:'workflow_dispatch',REF:'refs/heads/work',REPEAT_BOUNDARIES:'false'}),0);
+  assert.equal(run(success,{EVENT_NAME:'workflow_dispatch',REF:'refs/heads/main',REPEAT_BOUNDARIES:'true'}),0);
+
+  // Repeat mode on a manual work-branch run
+  const repeatEnv={EVENT_NAME:'workflow_dispatch',REF:'refs/heads/work',REPEAT_BOUNDARIES:'true'};
+  assert.equal(run(repeatSuccess,repeatEnv),0);
+  assert.equal(run({...repeatSuccess,browser:{result:'success',outputs:{full:SAMPLE_SHA}}},repeatEnv),0);
+
+  // Job failure, cancellation, skipping
+  for(const name of Object.keys(success))for(const result of ['failure','cancelled','skipped'])assert.notEqual(run({...success,[name]:{...success[name],result}}),0,`${name}: ${result}`);
   for(const needs of [{validate:success.validate}, {...success,extra:{result:'success'}}, {unrelated:success.validate,sql:success.sql,browser:success.browser}, null])assert.notEqual(run(needs),0);
-  assert.notEqual(spawnSync(process.execPath,[script],{env:{...process.env,RESULTS:'invalid JSON'},stdio:'ignore'}).status,0);
+
+  // Green matrix with missing, empty, wrong-commit, or unexpected outputs
+  for(const key of ['engines','chromium_a','chromium_b']){
+    const omitted={...parallelOutputs};delete omitted[key];
+    assert.notEqual(run({...success,browser:{result:'success',outputs:omitted}}),0,`missing ${key}`);
+    assert.notEqual(run({...success,browser:{result:'success',outputs:{...parallelOutputs,[key]:''}}}),0,`empty ${key}`);
+    assert.notEqual(run({...success,browser:{result:'success',outputs:{...parallelOutputs,[key]:OTHER_SHA}}}),0,`wrong SHA ${key}`);
+  }
+  assert.notEqual(run({...success,browser:{result:'success'}}),0,'missing outputs object');
+  assert.notEqual(run({...success,browser:{result:'success',outputs:{...parallelOutputs,full:SAMPLE_SHA}}}),0,'unexpected full output');
+  assert.notEqual(run({...success,browser:{result:'success',outputs:{...parallelOutputs,extra:SAMPLE_SHA}}}),0,'unknown output key');
+  assert.notEqual(run(repeatSuccess,{EVENT_NAME:'push',REF:'refs/heads/main',REPEAT_BOUNDARIES:'true'}),0,'push cannot use full-only output');
+  assert.notEqual(run(repeatSuccess,{EVENT_NAME:'workflow_dispatch',REF:'refs/heads/main',REPEAT_BOUNDARIES:'true'}),0,'main dispatch cannot use full-only output');
+  assert.notEqual(run(success,repeatEnv),0,'repeat mode requires full output');
+  assert.notEqual(run({...repeatSuccess,browser:{result:'success',outputs:{full:OTHER_SHA}}},repeatEnv),0,'repeat mode wrong SHA');
+  assert.notEqual(run({...repeatSuccess,browser:{result:'success',outputs:{full:SAMPLE_SHA,engines:SAMPLE_SHA}}},repeatEnv),0,'repeat mode unexpected group output');
+
+  // Invalid/missing context environment variables
+  assert.notEqual(run(success,{EXPECTED_SHA:''}),0);
+  assert.notEqual(run(success,{EXPECTED_SHA:'not-a-sha'}),0);
+  assert.notEqual(run(success,{EVENT_NAME:''}),0);
+  assert.notEqual(run(success,{REF:''}),0);
+  assert.notEqual(run(success,{REPEAT_BOUNDARIES:'yes'}),0);
+  assert.notEqual(spawnSync(process.execPath,[script],{env:{...process.env,RESULTS:'invalid JSON',EXPECTED_SHA:SAMPLE_SHA,EVENT_NAME:'push',REF:'refs/heads/main',REPEAT_BOUNDARIES:''},stdio:'ignore'}).status,0);
 });
 test('publication requires aggregate and same-commit artifact, only main pushes deploy',()=>{
+  const browser=workflow.split('\n  browser:')[1].split('\n  required:')[0];
+  assert.match(browser,/needs: validate/);
+  assert.match(browser,/timeout-minutes: 30/);
+  assert.match(browser,/fail-fast: false/);
+  assert.match(browser,/ref: \$\{\{ github\.sha \}\}/);
+  for(const key of ['engines','chromium_a','chromium_b','full'])assert.match(browser,new RegExp(`${key}: \\$\\{\\{ steps\\.proof\\.outputs\\.${key} \\}\\}`));
+  const repeatIndex=browser.indexOf('npm run test:browser:repeat');
+  const proofIndex=browser.indexOf('id: proof');
+  assert.ok(repeatIndex>=0&&proofIndex>repeatIndex,'proof step must run after repeat passes');
+  assert.doesNotMatch(browser.slice(proofIndex,browser.indexOf('actions/upload-artifact@v4')),/if:\s*always\(\)/);
+  assert.match(browser.slice(proofIndex),/HOME: \/root/);
+  assert.match(browser,/name: browser-diagnostics-\$\{\{ matrix\.group \}\}/);
+  assert.match(browser,/name: browser-summary-\$\{\{ matrix\.group \}\}/);
+  assert.match(browser,/overwrite: true/);
+
   const required=workflow.split('\n  required:')[1].split('\n  pages-build:')[0];
-  assert.match(required,/uses: actions\/checkout@v4/);assert.match(required,/ref: \$\{\{ github.sha \}\}/);assert.match(required,/node-version-file: \.node-version/);
+  assert.match(required,/uses: actions\/checkout@v4/);assert.match(required,/ref: \$\{\{ github\.sha \}\}/);assert.match(required,/node-version-file: \.node-version/);
+  for(const envVar of ['RESULTS: \\$\\{\\{ toJSON\\(needs\\) \\}\\}','EXPECTED_SHA: \\$\\{\\{ github\\.sha \\}\\}','EVENT_NAME: \\$\\{\\{ github\\.event_name \\}\\}','REF: \\$\\{\\{ github\\.ref \\}\\}','REPEAT_BOUNDARIES: \\$\\{\\{ inputs\\.repeat_boundaries \\}\\}']){
+    assert.match(required,new RegExp(envVar));
+  }
   const build=workflow.split('\n  pages-build:')[1].split('\n  deploy:')[0],deploy=workflow.split('\n  deploy:')[1];
-  assert.match(build,/needs: required/);assert.match(build,/ref: \$\{\{ github.sha \}\}/);assert.match(build,/check-pages-artifact.mjs _site/);
-  assert.match(deploy,/needs: \[required, pages-build\]/);assert.match(deploy,/github.event_name == 'push' && github.ref == 'refs\/heads\/main'/);assert.match(deploy,/Reject a superseded release/);
+  assert.match(build,/needs: required/);assert.match(build,/ref: \$\{\{ github\.sha \}\}/);assert.match(build,/check-pages-artifact\.mjs _site/);
+  assert.match(deploy,/needs: \[required, pages-build\]/);assert.match(deploy,/github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);assert.match(deploy,/Reject a superseded release/);
   assert.doesNotMatch(workflow.split('\n  deploy:')[0],/pages: write|id-token: write/);
 });
 test('artifact checker rejects omitted/modified assets and leaked authoring paths',async()=>{
@@ -69,6 +138,11 @@ test('intentional failure probe is manual, shares the gate and cannot publish',a
   assert.equal((probe.match(/if: \$\{\{ false \}\}/g)||[]).length,2);
   const aggregate=probe.split('\n  probe-required:')[1].split('\n  probe-pages-build:')[0];
   assert.match(aggregate,/if: always\(\)/);assert.match(aggregate,/needs: \[validate, sql, browser\]/);
-  assert.match(aggregate,/RESULTS: \$\{\{ toJSON\(needs\) \}\}/);assert.match(aggregate,/run: node scripts\/require-validation\.mjs/);
+  assert.match(aggregate,/RESULTS: \$\{\{ toJSON\(needs\) \}\}/);
+  assert.match(aggregate,/EXPECTED_SHA: \$\{\{ github\.sha \}\}/);
+  assert.match(aggregate,/EVENT_NAME: \$\{\{ github\.event_name \}\}/);
+  assert.match(aggregate,/REF: \$\{\{ github\.ref \}\}/);
+  assert.match(aggregate,/REPEAT_BOUNDARIES: ''/);
+  assert.match(aggregate,/run: node scripts\/require-validation\.mjs/);
   assert.match(probe.split('\n  probe-pages-build:')[1],/needs: probe-required/);
 });

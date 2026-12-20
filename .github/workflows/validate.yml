@@ -41,6 +41,7 @@ jobs:
           path: ${{ runner.temp }}/westbound-ci-validate/
           if-no-files-found: warn
           retention-days: 7
+          overwrite: true
 
   sql:
     runs-on: ubuntu-24.04
@@ -77,11 +78,21 @@ jobs:
           path: ${{ runner.temp }}/westbound-ci-sql/
           if-no-files-found: warn
           retention-days: 7
+          overwrite: true
 
   browser:
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && inputs.repeat_boundaries == true && '["full"]' || '["engines","chromium-a","chromium-b"]') }}
+    outputs:
+      engines: ${{ steps.proof.outputs.engines }}
+      chromium_a: ${{ steps.proof.outputs.chromium_a }}
+      chromium_b: ${{ steps.proof.outputs.chromium_b }}
+      full: ${{ steps.proof.outputs.full }}
     container:
       image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
       options: --init --ipc=host
@@ -96,32 +107,74 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npm run test:ci -- --suite=browser
+      - name: Run browser group (${{ matrix.group }})
+        if: matrix.group != 'full'
+        run: npm run test:ci -- --suite=browser --browser-group=${{ matrix.group }}
         env:
           HOME: /root
           TMPDIR: /tmp
           TRIP_CHECK_OUTPUT: /tmp/westbound-ci-browser
-      - if: inputs.repeat_boundaries && github.ref != 'refs/heads/main'
+      - name: Run full browser suite
+        if: matrix.group == 'full'
+        run: npm run test:ci -- --suite=browser
+        env:
+          HOME: /root
+          TMPDIR: /tmp
+          TRIP_CHECK_OUTPUT: /tmp/westbound-ci-browser
+      - name: Run boundary stability repeat passes
+        if: matrix.group == 'full' && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && inputs.repeat_boundaries == true
         run: npm run test:browser:repeat
         env:
           HOME: /root
           TMPDIR: /tmp
+      - name: Record verified commit for browser group
+        id: proof
+        env:
+          HOME: /root
+          BROWSER_GROUP: ${{ matrix.group }}
+          TRIP_CHECK_OUTPUT: /tmp/westbound-ci-browser
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+            const group = process.env.BROWSER_GROUP;
+            if (!["engines", "chromium-a", "chromium-b", "full"].includes(group)) {
+              throw new Error(`Unexpected browser group: ${group}`);
+            }
+            const summary = JSON.parse(fs.readFileSync(process.env.TRIP_CHECK_OUTPUT + "/summary.json", "utf8"));
+            const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+            if (!/^[0-9a-f]{40}$/.test(head)) throw new Error(`Invalid HEAD SHA: ${head}`);
+            const expectedGroup = group === "full" ? undefined : group;
+            if (summary.status !== "passed" || summary.results?.browser?.status !== "passed") {
+              throw new Error("Browser summary did not pass.");
+            }
+            if (summary.browserGroup !== expectedGroup) {
+              throw new Error(`Summary group mismatch: ${summary.browserGroup} vs ${expectedGroup}`);
+            }
+            if (summary.source?.dirty !== false || summary.source?.commit !== head) {
+              throw new Error("Summary commit/working-tree mismatch.");
+            }
+            const key = group.replace(/-/g, "_");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${head}\n`);
+          '
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-diagnostics
+          name: browser-diagnostics-${{ matrix.group }}
           path: /tmp/westbound-*/
           if-no-files-found: warn
           retention-days: 7
+          overwrite: true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: browser-summary
+          name: browser-summary-${{ matrix.group }}
           path: |
             /tmp/westbound-ci-browser/
             /tmp/westbound-browser-timing-*/
           if-no-files-found: warn
           retention-days: 7
+          overwrite: true
 
   required:
     if: always()
@@ -138,6 +191,10 @@ jobs:
       - name: Require every validation job
         env:
           RESULTS: ${{ toJSON(needs) }}
+          EXPECTED_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REPEAT_BOUNDARIES: ${{ inputs.repeat_boundaries }}
         run: node scripts/require-validation.mjs
 
   pages-build:
