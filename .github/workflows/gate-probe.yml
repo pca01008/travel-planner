@@ -44,6 +44,10 @@ jobs:
       - name: Reject failed and skipped validation
         env:
           RESULTS: ${{ toJSON(needs) }}
+          EXPECTED_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REPEAT_BOUNDARIES: ''
         run: node scripts/require-validation.mjs
 
   probe-pages-build:
