@@ -535,7 +535,8 @@ The script reads public `trip_documents` using each trip's configured publishabl
 `.github/workflows/sync-snapshots.yml` runs daily at 04:00 `Asia/Seoul` (`19:00 UTC`) with `--respect-schedule` (plus manual `workflow_dispatch`):
 - **Default cadence**: weekly on Sunday in each trip's `clocks.home.timeZone`.
 - **Trip window**: daily from 14 days before the trip's first day through 1 day after its last day (inclusive).
-- **Publication flow**: when a snapshot changes, the workflow runs `npm test` and opens/updates a PR from `chore/sync-trip-snapshots` to `main` (respecting branch protection and the `Validate` gate). Optional repo secret `SNAPSHOT_SYNC_TOKEN` (fine-grained PAT with Contents + Pull requests write) lets the PR trigger `Validate` automatically; without it, the workflow falls back to `GITHUB_TOKEN`.
+- **Publication flow**: when a snapshot changes, the workflow runs `npm test`, opens or refreshes a PR from `chore/sync-trip-snapshots` to `main`, and requests a squash merge after required checks pass. `Validate` runs on the PR under the existing branch protection.
+- **GitHub setup**: enable **Allow auto-merge** in repository settings. Set the `SNAPSHOT_SYNC_TOKEN` Actions secret to a fine-grained PAT limited to this repository with Contents and Pull requests write access. The workflow uses it only for pushing the sync branch and managing its PR. Replace the secret before the token expires.
 
 <a id="planning-transition"></a>
 
