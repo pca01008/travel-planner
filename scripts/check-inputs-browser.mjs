@@ -247,9 +247,17 @@ try {
     }
     await page.keyboard.press('Escape');await focused(page.locator('#editBtn'));
     await selectTripTab(page,'d1');await page.locator('#editBtn').click();
-    await ensureScheduleMoreOpen(page.locator('.day1 .timeline-row').first());
+    const firstRow=page.locator('.day1 .timeline-row').first();
+    const firstTime=firstRow.getByRole('button',{name:'08:00 시간 수정',exact:true});
+    assert.equal(await firstRow.locator('.schedule-more').evaluate(el=>el.open),false);
+    await page.locator('.day1 .day-head p').press('Tab');
+    await focused(firstTime);
+    assert.equal(await firstTime.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+    await firstTime.press('Space');
+    await page.locator('#scheduleTimeDialog').waitFor({state:'visible'});
+    await page.keyboard.press('Escape');await focused(firstTime);
     for(const [trigger,dialog,initial,cancel,save] of [
-      [page.locator('.day1 [data-media="time"]').first(),'#scheduleTimeDialog','#scheduleTimeStart','#scheduleTimeCancel','#scheduleTimeSave'],
+      [firstTime,'#scheduleTimeDialog','#scheduleTimeStart','#scheduleTimeCancel','#scheduleTimeSave'],
       [page.locator('.day1 [data-edit-photo]').first(),'#photoEditDialog','#photoCaption','#photoEditCancel','#photoEditSave']
     ])for(const close of ['Escape',cancel,save]){
       await open(trigger,dialog,initial);
@@ -453,6 +461,17 @@ try {
     await page.goto(origin); await ready(page); await tab(page);
     const existing = page.locator('.day1 .timeline-row').first();
     assert.equal(await existing.getByRole('heading', { level: 3 }).count(), 1);
+    const timeControls = '.timeline-row > .time:is([role],[tabindex],[aria-label],[aria-haspopup])';
+    assert.equal(await page.locator(timeControls).count(), 0);
+    await existing.locator('.time').click();
+    assert.equal(await page.locator('#scheduleTimeDialog').isHidden(), true);
+    await page.locator('#editBtn').click();
+    assert.equal(await page.locator('.schedule-more [data-media="time"]').count(), 0);
+    assert.deepEqual(await existing.locator('.schedule-more [data-media]').evaluateAll(nodes=>nodes.map(el=>el.dataset.media)), ['note','reference','photo','map','warning']);
+    assert.equal(await existing.locator('.schedule-more .schedule-kind-select').count(), 1);
+    await page.locator('#editBtn').click();
+    assert.equal(await page.locator(timeControls).count(), 0);
+    assert.equal(await page.locator('#noticeDialog').isHidden(), true, 'Entering and leaving edit mode creates no pending changes');
     await page.locator('#editBtn').click();
     await assertField(page.locator('.day1 .day-head p'), '하루 요약');
     await assertField(existing.locator('h3'), '일정 제목');
@@ -491,6 +510,7 @@ try {
     assert.equal(await page.locator('.day1 .timeline-row').count(), oldRows + 1);
     const row = page.locator('.day1 .timeline-row').nth(2);
     assert.match(await row.locator('.time').textContent(), /^09:30~12:00/, 'New 09:30~12:00 row is placed between 09:00 and 10:00');
+    assert.equal(await row.getByRole('button',{name:'09:30~12:00 시간 수정'}).count(), 1);
     const rowId = await row.getAttribute('data-row-id');
     const title = row.locator('h3'), detail = row.locator('.remark');
     await assertField(title, '일정 제목');
@@ -540,6 +560,8 @@ try {
     await title.fill(''); await detail.fill('');
     await page.evaluate(() => window.__inputsTest.recordHistory());
     const snapshot = await page.evaluate(() => window.__inputsTest.captureState());
+    assert.equal(await page.evaluate(({html,selector})=>new DOMParser().parseFromString(html,'text/html').querySelectorAll(selector).length,
+      {html:snapshot.html,selector:timeControls}), 0, 'Time controls are excluded from saved HTML');
     const stored = await page.evaluate(({ snapshot, rowId }) => {
       const template = document.createElement('template'); template.innerHTML = snapshot.html;
       const saved = template.content.querySelector(`[data-row-id="${rowId}"]`);
@@ -558,13 +580,21 @@ try {
     assert.equal(await title.textContent(), '새 일정'); assert.equal(await detail.textContent(), '장소 또는 메모');
     assert.equal(await note.textContent(), '상세 메모'); assert.equal(await warning.textContent(), '새 주의사항');
     await title.fill(''); await detail.fill(''); await note.fill(''); await warning.fill('');
-    await ensureScheduleMoreOpen(row);
-    await row.locator('[data-media="time"]').click(); await page.locator('#scheduleTimeMode').selectOption('label');
+    const time = row.locator(':scope > .time');
+    assert.equal(await row.locator('.schedule-more').evaluate(el=>el.open), false);
+    const rangeEnd = time.locator('.schedule-time-end');
+    if (mobile) await rangeEnd.tap(); else await rangeEnd.click();
+    assert.equal(await start.inputValue(), '09:30');
+    assert.equal(await end.inputValue(), '12:00');
+    await page.locator('#scheduleTimeMode').selectOption('label');
     await page.locator('#scheduleTimeLabel').fill('미정'); await page.locator('#scheduleTimeSave').click();
-    await ensureScheduleMoreOpen(row);
-    await row.locator('[data-media="time"]').click(); await page.locator('#scheduleTimeLabel').pressSequentially('AM');
+    assert.equal(await row.getByRole('button',{name:'미정 시간 수정'}).count(), 1);
+    if (mobile) await time.tap(); else await time.click();
+    await page.locator('#scheduleTimeLabel').pressSequentially('AM');
     assert.equal(await page.locator('#scheduleTimeLabel').inputValue(), 'AM', 'Existing text time is selected on open');
     await page.locator('#scheduleTimeCancel').click();
+    assert.equal(await time.textContent(), '미정');
+    assert.equal(await time.evaluate(el=>el===document.activeElement), true);
     const photo = page.locator('.day1 .schedule-photo').first();
     await photo.locator('[data-edit-photo]').click();
     await page.locator('#photoCaption').pressSequentially('Hotel');
@@ -592,6 +622,7 @@ try {
       assert.equal(await artifact.locator('main').evaluate(el=>el.inert),false);
       assert.equal(await artifact.getByRole('dialog').count(),0);
       const restored = artifact.locator(`[data-row-id="${rowId}"]`);
+      assert.equal(await artifact.locator(timeControls).count(), 0, 'Exports open without time controls');
       assert.equal(await artifact.getByRole('textbox', { name: '일정 제목', exact: true }).count(), 0);
       assert.equal(await restored.getByRole('heading', { level: 3 }).count(), 1);
       assert.equal(await restored.locator('h3').textContent(), '');
@@ -715,8 +746,7 @@ try {
     // Editing an existing later row (17:00) to an earlier time (09:30) repositions it, keeps trigger focus, scrolls to it, and undoes in one step.
     const lateRow = page.locator('.day3 .timeline-row').last();
     const lateRowId = await lateRow.getAttribute('data-row-id');
-    await ensureScheduleMoreOpen(lateRow);
-    const lateTimeTrigger = lateRow.locator('[data-media="time"]');
+    const lateTimeTrigger = lateRow.locator(':scope > .time');
     await lateTimeTrigger.scrollIntoViewIfNeeded();
     await lateTimeTrigger.click();
     await page.locator('#scheduleTimeStart').press('Control+a');
@@ -725,7 +755,7 @@ try {
     const movedRow = page.locator(`.day3 .timeline-row[data-row-id="${lateRowId}"]`);
     const movedIndex = await page.locator('.day3 .timeline-row').evaluateAll((rows, id) => rows.findIndex(r => r.dataset.rowId === id), lateRowId);
     assert.equal(movedIndex, 3, 'Edited 09:30 row moves between 09:00 and 10:00');
-    assert.equal(await movedRow.locator('[data-media="time"]').evaluate(el => el === document.activeElement), true, 'Moved row retains trigger focus');
+    assert.equal(await movedRow.getByRole('button',{name:'09:30 시간 수정'}).evaluate(el => el === document.activeElement), true, 'Moved row retains trigger focus');
     const movedViewport = await movedRow.evaluate(el => {
       const rect = el.getBoundingClientRect();
       const sticky = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-top-offset')) || 0;
