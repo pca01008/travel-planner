@@ -253,7 +253,10 @@ signOutEditor:async(...args)=>{await signOutEditor(...args);ledgerController.cle
 clearExpenseEntry:ledgerController.clearExpenseEntry,
 summarizeDiffAreas:(...args)=>comparison.summarizeDiffAreas(...args),
 syncChecklistControls:(...args)=>syncChecklistControls(...args),
-syncScheduleFieldEditing:on=>$$(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,on)),
+syncScheduleFieldEditing:on=>{
+  $$(SCHEDULE_FIELD_SELECTOR).forEach(field=>setScheduleFieldEditing(field,on));
+  $$('.timeline-row > .time').forEach(cell=>setScheduleTimeEditing(cell,on));
+},
 syncStickyOffsets:(...args)=>syncStickyOffsets(...args),
 tripRepository:tripRepository,
 updateContextControls:(...args)=>updateContextControls(...args),
