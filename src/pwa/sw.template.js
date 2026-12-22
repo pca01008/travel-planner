@@ -43,10 +43,13 @@ async function networkFirst(request, key, canStore = true, fallBackToCache = tru
     const response = await fetch(request, { cache: 'no-cache', signal: controller.signal });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const body = await response.arrayBuffer();
+    const headers = new Headers(response.headers);
+    headers.delete('content-encoding');
+    headers.delete('content-length');
     const complete = new Response(body, {
       status: response.status,
       statusText: response.statusText,
-      headers: response.headers
+      headers
     });
     // Never let storage quota failures discard a successful online response.
     if (canStore && !response.redirected) {
