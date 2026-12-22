@@ -49,8 +49,8 @@ export const TRIPS = [
     schemaVersion: 7,
     configEntry: 'trips/bali-2027/config.js',
     palette: 'styles/palettes/bali.css',
-    swVersion: 'v4',
-    iconVersion: 'ubud',
+    swVersion: 'v5',
+    iconVersion: 'ubud2',
     headerArt: 'ubud',
     chrome: {
       lightThemeColor: '#133128',
