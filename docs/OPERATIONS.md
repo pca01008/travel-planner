@@ -116,8 +116,8 @@ Use the web editor for uploading photos or changing rich card content. A stale p
 This repository publishes multiple trips from one shared `src/` codebase. The root `index.html` serves a trip selector hub, and each registered trip is built to `<slug>/` (`us-west-2027/`, `bali-2027/`, etc.). US West stays on schema 6 (KRW/USD); new trips use schema 7 with configurable currencies; see [currency binding](PROJECT_GUIDE.md#currency-binding).
 
 1. Create `src/trips/<slug>/config.js` (starting from `trip-config.template.js`), `src/trips/<slug>/days.js`, and optional `src/trips/<slug>/assets/`.
-2. Add a palette file under `src/styles/palettes/<name>.css` (or reuse an existing palette) and generate trip icons in `src/trips/<slug>/icons/` (`scripts/generate-icons.ps1`).
-3. Register the trip in `src/trips/registry.mjs` (`slug`, `tripId`, `schemaVersion`, `palette`, `chrome`, `manifest`, `assets`). The trip list uses the trip configuration described in [navigation and theme](PROJECT_GUIDE.md#navigation-and-theme).
+2. Add a palette file under `src/styles/palettes/<name>.css` (or reuse an existing palette) and prepare trip icons in `src/trips/<slug>/icons/`. Run `./scripts/generate-icons.ps1 -Slug <slug>` so `icon-512.png` is normalized to standard 8-bit sRGB PNG alongside generated `apple-touch-icon.png` (180px) and `icon-192.png` rather than committing an untouched external raster.
+3. Register the trip in `src/trips/registry.mjs` (`slug`, `tripId`, `schemaVersion`, `palette`, `chrome`, `manifest`, `assets`). Keep `manifest.name`, `short_name`, and `appleTitle` short (<= ~6–8 Korean chars or ~12 Latin chars; enforced by `tests/pwa.test.mjs`) to prevent iOS home-screen space stripping. The trip list uses the trip configuration described in [navigation and theme](PROJECT_GUIDE.md#navigation-and-theme).
 4. Assign unique `tripId`, `cacheNamespace`, and `exportBaseName`, and run [register_trip.sql](../register_trip.sql) once on the shared Supabase project (or follow [setup](#setup) for a separate project).
 5. Run `npm run build` and `npm test` to generate the hub, `<slug>/index.html`, `<slug>/trip-config.js`, `<slug>/manifest.webmanifest`, `<slug>/sw.js`, `<slug>/pwa.js`, `<slug>/icons/`, and `<slug>/assets/`.
 6. Complete validation and the checklist below.
@@ -250,7 +250,7 @@ The paused Daylight artifact and an explicitly supplied pre-marker `VERSIONS_FIX
 | Reusable currencies | `node scripts/check-currency-browser.mjs`: synthetic KRW/JPY and EUR/USD entry, precision, draft recovery, CSV, editable/read-only HTML and mismatch write blocking |
 | Palette | `node scripts/check-palette-browser.mjs`: mobile/desktop, light/dark, itinerary/PREP/ledger/timetable/print and role aliases; optional `PALETTE_BASELINE_HTML` compares computed styles and exact PNG bytes against a saved HTML source |
 | Navigation | `node scripts/check-navigation-browser.mjs`: real Pretendard loading/failure fallback, Seoul/US West date edges, menus/day/timetable/input, draft reopen/theme keyboard/focus, 320–1440px/breakpoints/reduced viewport/zoom simulation |
-| PWA | `node scripts/check-pwa-browser.mjs` checks installability, offline artwork and refresh for US West and Bali |
+| PWA | `node scripts/check-pwa-browser.mjs` checks installability, gzip-compressed SW header stripping (`content-encoding`/`content-length`), offline artwork and refresh for US West and Bali. Desktop Chromium is more permissive than Android Chrome; verify actual mobile Chrome installation after PWA, SW, or icon changes |
 
 Navigation supports `TRIP_BROWSER_ENGINE=firefox`/`webkit`, default Chromium; install that browser first and clear with `Remove-Item Env:TRIP_BROWSER_ENGINE`. Firefox uses a touch viewport, not mobile emulation. Paths are printed. Daylight checks belong to the preserved candidate, not the current root suite; use the runner for current counts.
 
@@ -320,7 +320,7 @@ Active settings rechecked October 28: Pages source `workflow`/`built`; main requ
 
 Bump the trip's `swVersion` for cache-list, strategy, icon, image or font changes. Retain the bundled font and license when deploying or reusing the app. See [typography](PROJECT_GUIDE.md#typography) for loading and export behavior. SDK updates must synchronize the pinned HTML URL/SRI and worker `SDK_URL`/`SDK_INTEGRITY`. Close old windows for activation after saving edits.
 
-Update `iconVersion` when replacing install artwork. For Bali, keep `src/trips/bali-2027/icons/icon.svg` and its matching `icon-512.png` together. Run `./scripts/generate-icons.ps1 -Slug bali-2027` to resize the PNG to 180 and 192 pixels. US West uses the polygon SVG directly with `-Slug us-west-2027`. Run `npm run build` afterward.
+Update `iconVersion` and `swVersion` together when replacing install artwork or fixing SW caching. For raster-master trips like Bali, keep `src/trips/<slug>/icons/icon.svg` and its matching 512px `icon-512.png` together and run `./scripts/generate-icons.ps1 -Slug <slug>` to normalize `icon-512.png` to standard 8-bit sRGB PNG and resize to 180 and 192 pixels. US West uses the polygon SVG directly with `-Slug us-west-2027`. Run `npm run build` and `npm test` afterward, then verify real Android Chrome installation after deployment; see [the December 2026 PWA install record](archive/2026-12-22-chrome-pwa-install-fix.md).
 
 <a id="db-health"></a>
 
@@ -448,6 +448,7 @@ Rotate function secrets/scheduler headers together and Test Run. Project/public-
 | Large offline file | Base64 photos, free space, photo count |
 | Wrong theme | [Theme](USER_GUIDE.md#theme): forced darkening/storage limits |
 | Health failure | Response procedure above |
+| Mobile Chrome cannot install PWA ("이 앱을 설치할 수 없습니다.") | Open a trip subpath (`/us-west-2027/`, `/bali-2027/`), not the root hub → verify SW responses omit `content-encoding`/`content-length` on decompressed bodies and icons are standard sRGB PNGs → unregister stale SWs at `chrome://serviceworker-internals` or clear site data and retry → inspect `chrome://webapks` or USB `chrome://inspect` if it persists |
 | All files changed across Windows/WSL | LF/`.gitattributes`; distinguish content/endings, preserve user edits |
 
 <a id="ui-concepts"></a>

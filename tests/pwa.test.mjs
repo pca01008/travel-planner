@@ -84,6 +84,51 @@ test('모든 여행의 설치 리소스는 하위 경로에서 독립 해석되�
   }
 });
 
+function parsePngChunks(buffer) {
+  assert.deepEqual(buffer.subarray(0, 8), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const chunks = [];
+  for (let offset = 8; offset < buffer.length;) {
+    const length = buffer.readUInt32BE(offset);
+    const type = buffer.subarray(offset + 4, offset + 8).toString('ascii');
+    chunks.push(type);
+    offset += 12 + length;
+  }
+  return chunks;
+}
+
+function visualLabelWidth(text) {
+  let width = 0;
+  for (const ch of text) width += ch.codePointAt(0) > 0x7f ? 2 : 1;
+  return width;
+}
+
+test('모든 여행의 설치 아이콘 PNG는 표준 sRGB 형식이며 앱 이름은 홈 화면 길이를 넘지 않는다', async () => {
+  const expectedIcons = [
+    ['apple-touch-icon.png', '180x180'],
+    ['icon-192.png', '192x192'],
+    ['icon-512.png', '512x512']
+  ];
+  for (const trip of TRIPS) {
+    for (const [file, size] of expectedIcons) {
+      const png = await readFile(new URL(`../src/trips/${trip.slug}/icons/${file}`, import.meta.url));
+      const chunks = parsePngChunks(png);
+      assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, size, `${trip.slug}/${file}: 해상도 불일치`);
+      assert.equal(png[24], 8, `${trip.slug}/${file}: 8비트 PNG여야 합니다.`);
+      assert.ok(png[25] === 2 || png[25] === 6, `${trip.slug}/${file}: RGB 또는 RGBA PNG여야 합니다.`);
+      assert.ok(chunks.includes('sRGB'), `${trip.slug}/${file}: 표준 sRGB 청크가 필요합니다. scripts/generate-icons.ps1로 정규화하세요.`);
+      assert.equal(chunks.filter(type => type === 'IDAT').length, 1, `${trip.slug}/${file}: 단일 IDAT 청크로 정규화되어야 합니다.`);
+      assert.equal(chunks.at(-1), 'IEND', `${trip.slug}/${file}: IEND로 끝나야 합니다.`);
+    }
+    const manifest = JSON.parse(await read(`${trip.slug}/manifest.webmanifest`));
+    const html = await read(`${trip.slug}/index.html`);
+    const appleTitle = html.match(/<meta name="apple-mobile-web-app-title" content="([^"]+)">/)?.[1] || '';
+    for (const [field, value] of [['manifest.name', manifest.name], ['manifest.short_name', manifest.short_name], ['apple-mobile-web-app-title', appleTitle]]) {
+      assert.ok(value.trim().length > 0, `${trip.slug} ${field} must not be empty`);
+      assert.ok(visualLabelWidth(value) <= 16, `${trip.slug} ${field} (${value}) is too wide for iOS/Android home-screen labels`);
+    }
+  }
+});
+
 test('온라인 재실행은 최신 화면으로 캐시를 갱신하고 오프라인에서 이를 연다', async () => {
   const app = worker(); await app.install();
   assert.equal(await (await app.dispatch('./', { mode: 'navigate' })).text(), 'fresh');
