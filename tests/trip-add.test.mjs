@@ -20,7 +20,10 @@ test('reads only command settings from trusted trip configuration', async () => 
   assert.equal(bali.tripId, 'bali-2027');
   assert.equal(bali.schemaVersion, 7);
   assert.deepEqual(bali.currencies, { base: 'KRW', quote: 'IDR' });
-  assert.ok(bali.dates.includes('2027-10-02'));
+  assert.deepEqual(bali.dates, [
+    '2027-06-20', '2027-06-21', '2027-06-22', '2027-06-23',
+    '2027-06-24', '2027-06-25', '2027-06-26', '2027-06-27'
+  ]);
   assert.equal(Object.hasOwn(bali, 'days'), false);
 });
 

@@ -56,7 +56,7 @@ $requestId = [guid]::NewGuid().ToString()
 npm run trip:add -- --date 2027-01-24 --start 18:00 --title '저녁 식사' --request-id $requestId
 npm run trip:add -- --date 2027-01-24 --start 18:00 --title '저녁 식사' --request-id $requestId --apply
 # For another registered trip (schema 7 supported):
-npm run trip:add -- --trip bali-2027 --date 2027-10-03 --start 18:00 --title '저녁 식사' --request-id $requestId
+npm run trip:add -- --trip bali-2027 --date 2027-06-23 --start 18:00 --title '저녁 식사' --request-id $requestId
 ```
 
 Use the example only as a command template. Match a configured local date and clarify the zone when it could change the day. Use `--end` with `--start` for a range, `--label` for a text time, `--zone` for an explicit zone, and `--detail` for a note. Leaving out the time displays **미정**. Preview is anonymous and warns when the target day has a similar event. Run with `--apply` after the user authorizes the addition.

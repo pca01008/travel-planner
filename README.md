@@ -2,7 +2,7 @@
 
 A single-source shared travel web app publishing multiple independent trips from one repository:
 - **US West 2027** (`us-west-2027/`, schema 6, KRW/USD): Las Vegas and Los Angeles, January 21–31, 2027.
-- **Bali 2027** (`bali-2027/`, schema 7, KRW/IDR): Ubud and Uluwatu, October 2–7, 2027 (provisional dates).
+- **Bali 2027** (`bali-2027/`, schema 7, KRW/IDR): June 20–27, 2027, including the overnight flight back to Incheon.
 
 The root page (`index.html`) serves a lightweight trip selector hub. Each trip has its own itinerary, PREP checklist, dual-currency ledger, photos, color palette, and standalone PWA installation. Viewers need no login; designated editors can make changes.
 
