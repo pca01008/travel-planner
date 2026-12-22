@@ -1,7 +1,7 @@
 /*
  * 발리 여행 설정 파일
  *
- * Editable trip settings. Initial events are in src/trips/bali-2027/days.js.
+ * Editable trip settings. Itinerary dates are in src/trips/bali-2027/days.js.
  * Schema 7 binds the KRW/IDR currency pair for this trip.
  */
 window.TRIP_CONFIG = {
@@ -9,17 +9,17 @@ window.TRIP_CONFIG = {
   tripId: 'bali-2027',
   cacheNamespace: 'bali2027',
   locale: 'ko-KR',
-  pageTitle: 'BALI 2027 · Ubud & Uluwatu',
+  pageTitle: 'BALI 2027 · Honeymoon',
   title: '발리 여행',
   kicker: 'BALI · 2027',
-  travelDatesLabel: '2027. 10. 2 – 10. 7',
-  routeLabel: 'Ubud → Uluwatu',
-  tripStart: '2027-10-02T09:00:00+09:00',
-  tripEnd: '2027-10-07T22:00:00+09:00',
+  travelDatesLabel: '2027. 6. 20 – 6. 27',
+  routeLabel: '인천 → 발리 → 인천',
+  tripStart: '2027-06-20T16:10:00+09:00',
+  tripEnd: '2027-06-27T07:55:00+09:00',
   progress: {
     before: '인천 출발까지',
     during: '여행 중',
-    after: '2027. 10. 07 귀국 완료'
+    after: '2027. 6. 27 귀국 완료'
   },
   clocks: {
     home: { label: '서울', timeZone: 'Asia/Seoul' },

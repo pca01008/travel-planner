@@ -60,7 +60,7 @@ export const TRIPS = [
     manifest: {
       name: '발리 신혼여행',
       short_name: '발리 신혼여행',
-      description: '우붓과 울루와뚜 발리 여행 일정, 준비물, 경비',
+      description: '발리 신혼여행 일정, 준비물, 경비',
       appleTitle: '발리 신혼여행'
     },
     assets: ['ubud-morning.webp']
