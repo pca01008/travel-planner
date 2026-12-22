@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 
 import { createBrowserDiagnostics } from './browser-diagnostics.mjs';
 import { readBrowserFixture } from './browser-fixtures.mjs';
@@ -49,7 +50,14 @@ const server = createServer(async (req, res) => {
       .replaceAll(sdkURL, `http://127.0.0.1:${server.address().port}/fixture-supabase.js`)
       .replaceAll(sdkIntegrity, localIntegrity));
     if (relative === 'trip-config.js') body = Buffer.from(body + `\nwindow.TRIP_CONFIG.supabase={url:'http://127.0.0.1:${server.address().port}',publishableKey:'sb_publishable_test'};` + (bundledSnapshot ? `\nwindow.TRIP_PUBLISHED_SNAPSHOT=${JSON.stringify(bundledSnapshot)};` : ''));
-    res.writeHead(200, { 'Content-Type': mime[relative.split('.').at(-1)], 'Cache-Control': 'no-cache' });
+    const ext = relative.split('.').at(-1);
+    const headers = { 'Content-Type': mime[ext], 'Cache-Control': 'no-cache' };
+    if (/(?:^|,\s*)gzip\b/i.test(req.headers['accept-encoding'] || '') && /^(?:html|js|webmanifest|svg)$/.test(ext)) {
+      body = gzipSync(body);
+      headers['Content-Encoding'] = 'gzip';
+      headers['Content-Length'] = String(body.length);
+    }
+    res.writeHead(200, headers);
     res.end(body);
   } catch { res.writeHead(404); res.end(); }
 });
@@ -95,6 +103,23 @@ try {
     if (await page.locator('#noticeDialog').isVisible()) await page.getByRole('button', { name: '초안 삭제', exact: true }).click();
     await page.waitForFunction(() => !document.body.classList.contains('hydrating'));
     assert.match(await page.locator('main').textContent(), /PWA 저장본 검증/);
+    const reloadedManifest = await page.evaluate(async () => {
+      const res = await fetch(document.querySelector('link[rel="manifest"]').href);
+      return {
+        ok: res.ok,
+        encoding: res.headers.get('content-encoding'),
+        length: res.headers.get('content-length'),
+        text: await res.text()
+      };
+    });
+    assert.equal(reloadedManifest.ok, true);
+    assert.equal(reloadedManifest.encoding, null, 'SW-served manifest must not retain stale Content-Encoding: gzip');
+    assert.equal(reloadedManifest.length, null, 'SW-served manifest must not retain compressed Content-Length');
+    assert.equal(JSON.parse(reloadedManifest.text).display, 'standalone');
+    const { errors: reloadManifestErrors } = await cdp.send('Page.getAppManifest');
+    assert.deepEqual(reloadManifestErrors, []);
+    const { installabilityErrors: reloadInstallErrors } = await cdp.send('Page.getInstallabilityErrors');
+    assert.deepEqual(reloadInstallErrors.filter(error => error.errorId !== 'in-incognito'), []);
     await page.waitForFunction(async () => {
       const config = window.TRIP_CONFIG;
       return new Promise(resolve => {

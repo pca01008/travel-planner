@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { loadFactory } from './helpers/factories.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +32,7 @@ function worker(workerScope = scope, swSource = source) {
     async delete(name) { return stores.delete(name); }
   };
   const context = vm.createContext({
-    URL, Request, Response, AbortController, setTimeout, clearTimeout, caches,
+    URL, Headers, Request, Response, AbortController, setTimeout, clearTimeout, caches,
     console: { warn() {} },
     self: { registration: { scope: workerScope }, location: { origin: new URL(workerScope).origin }, clients: { async claim() {} },
       addEventListener(type, fn) { handlers[type] = fn; } },
@@ -126,6 +127,41 @@ test('헤더 이후 본문이 중단된 응답도 오프라인 캐시로 복구�
     }
   } finally {
     for (const res of openSockets) res.destroy();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('gzip 압축 응답을 복원할 때 content-encoding과 압축 content-length 헤더를 제거한다', async () => {
+  const manifestText = await read(`${DEFAULT_TRIP_SLUG}/manifest.webmanifest`);
+  const gzipped = gzipSync(Buffer.from(manifestText, 'utf8'));
+  assert.ok(gzipped.length < Buffer.byteLength(manifestText, 'utf8'));
+  const server = createServer((_req, res) => {
+    res.writeHead(200, {
+      'Content-Type': 'application/manifest+json; charset=utf-8',
+      'Content-Encoding': 'gzip',
+      'Content-Length': String(gzipped.length)
+    });
+    res.end(gzipped);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const app = worker(origin + '/');
+    await app.install();
+    app.context.fetch = (req, init) => fetch(typeof req === 'string' ? req : req.url, init);
+    const response = await app.dispatch('./manifest.webmanifest');
+    assert.equal(response.headers.get('content-encoding'), null);
+    assert.equal(response.headers.get('content-length'), null);
+    assert.equal(response.headers.get('content-type'), 'application/manifest+json; charset=utf-8');
+    assert.equal(await response.text(), manifestText);
+
+    const cacheName = [...app.stores.keys()][0];
+    const cached = await (await app.caches.open(cacheName)).match(`${origin}/manifest.webmanifest`);
+    assert.ok(cached);
+    assert.equal(cached.headers.get('content-encoding'), null);
+    assert.equal(cached.headers.get('content-length'), null);
+    assert.equal(await cached.text(), manifestText);
+  } finally {
     await new Promise(resolve => server.close(resolve));
   }
 });
