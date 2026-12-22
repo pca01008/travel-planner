@@ -153,7 +153,7 @@ Undo is temporary editing history; versions are server history. Restore saves th
 
 Install from HTTPS for the configured name/icon and standalone mode in supported browsers. Open a specific trip page (such as `/us-west-2027/` or `/bali-2027/`) rather than the root hub before installing so each trip installs as its own separate home-screen app.
 
-The configured home-screen names are **미국 서부여행 2027** and **발리 1차 신혼여행 2027**. Your device may truncate long labels.
+The configured home-screen names are **미국 서부 2027** and **발리 신혼여행**. Your device may truncate long labels.
 
 - Android Chrome: menu → Add to Home screen → Install; names vary by version.
 - iPhone Safari: Share → Add to Home Screen; enable Open as Web App if offered.
