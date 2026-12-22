@@ -22,9 +22,11 @@
   - `git remote -v` identifies the intended remote repository.
 - Never claim that a push succeeded based only on a local commit. Confirm the remote tracking state.
 
-## AI itinerary additions
+## Trip data edits
 
-For one user-authorized addition, follow the [local CLI workflow](docs/OPERATIONS.md#ai-itinerary-cli). Match the configured date and clarify any time zone that could change the day. Generate one UUID per instruction, preview first, and use the same UUID and event fields for verification or retries. Report the returned version ID and publish verification result. Use the web editor for subsequent changes.
+Prefer [`trip:edit`](docs/OPERATIONS.md#trip-edit) for user-authorized itinerary, PREP and ledger changes. Use the web editor via `ego-browser` for unsupported edits. Resolve the trip and IDs with `list`. Clarify ambiguous targets, dates or time zones.
+
+Preview each change with a fresh UUID. Apply the same arguments and preview ID. On uncertain saves use `status` with that UUID. Never repeat via another command or the browser. Report the version ID and publish verification. Keep [`trip:add`](docs/OPERATIONS.md#ai-itinerary-cli) requests on their original workflow.
 
 ## User-facing copy
 

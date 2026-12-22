@@ -127,7 +127,7 @@ Up to 50 saved versions retain notes and optional area metadata. Open **버전 �
 - **Compare** always diffs the freshly fetched latest public document against the selected version, grouping changes into collapsible sections (80 items initially per group with independent **더보기** expansion). Identical versions disable restore; unsaved or deferred drafts display a warning banner (deferred drafts must be recovered or deleted before restoring).
 - **Restore** requires explicit **복원하고 공개** confirmation, saves the selected version as a new latest version, and exits preview only after verified success. If someone saves a newer revision in the meantime, the comparison refreshes against the latest public document so you can review and confirm again instead of silently overwriting.
 
-Find local agent additions in **버전 관리** using the **AI** filter or their `AI ·` note. Match **#** to the agent's receipt, then select **미리보기** or **공개본 보기** to inspect that saved itinerary, or **비교** on an earlier version. See [local agent setup](OPERATIONS.md#ai-itinerary-cli).
+Find published CLI edits to the itinerary, PREP or ledger in **버전 관리** using the **AI** filter or the `AI ·` note. Match **#** to the receipt, then inspect **미리보기**, **공개본 보기** or **비교**. CLI changes publish immediately and leave your browser drafts private. Review any newer version before saving your draft. See [local editing](OPERATIONS.md#trip-edit).
 
 Version, import and save-conflict comparisons show an event's old date → new date when it moves between days, including moves that preserve overall order.
 

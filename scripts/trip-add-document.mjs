@@ -1,11 +1,11 @@
 import { parseFragment } from 'parse5';
 
 const htmlNamespace = 'http://www.w3.org/1999/xhtml';
-const escapeText = value => value.replace(/[&<>"']/g, char => ({
+export const escapeText = value => value.replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
-function attribute(node, name) {
+export function attribute(node, name) {
   return node.attrs?.find(item => item.name === name)?.value;
 }
 
@@ -13,11 +13,11 @@ function classes(node) {
   return (attribute(node, 'class') ?? '').split(/[\t\n\f\r ]+/);
 }
 
-function hasClass(node, name) {
+export function hasClass(node, name) {
   return classes(node).includes(name);
 }
 
-function* elements(root) {
+export function* elements(root) {
   const pending = [...(root.childNodes ?? [])];
   while (pending.length) {
     const node = pending.pop();
@@ -31,7 +31,7 @@ function ownedElement(parent, predicate) {
   return matches?.length === 1 ? matches[0] : undefined;
 }
 
-function text(node) {
+export function text(node) {
   if (node.nodeName === '#text') return node.value;
   return (node.childNodes ?? []).map(text).join('');
 }
@@ -89,18 +89,27 @@ export function inspectItinerary(content, event) {
   return { state: 'missing', similar, offset: closingTag.startOffset };
 }
 
-export function prepareItinerary(content, event) {
-  const target = inspectItinerary(content, event);
-  if (target.state !== 'missing') return target;
+export function renderTime(event) {
   const parts = event.range && event.time.match(/^(\d{1,2}:\d{2})(.*)$/);
   const time = parts
     ? escapeText(parts[1]) + '<span class="schedule-time-end">' + escapeText(parts[2]) + '</span>'
     : escapeText(event.time);
   const zone = event.zone ? '<small>' + escapeText(event.zone) + '</small>' : '';
-  const row = '<div class="timeline-row" data-row-id="' + escapeText(rowId(event)) + '">' +
-    '<div class="time" contenteditable="false">' + time + zone + '</div>' +
+  return time + zone;
+}
+
+export function renderRow(event, id, kind = 'auto') {
+  const category = kind === 'auto' ? '' : ' data-schedule-kind="' + escapeText(kind) + '"';
+  return '<div class="timeline-row" data-row-id="' + escapeText(id) + '"' + category + '>' +
+    '<div class="time" contenteditable="false">' + renderTime(event) + '</div>' +
     '<div class="rail"><i class="dot"></i></div><article class="card"><h3>' + escapeText(event.title) +
     '</h3><div class="remark">' + escapeText(event.detail) + '</div></article></div>';
+}
+
+export function prepareItinerary(content, event) {
+  const target = inspectItinerary(content, event);
+  if (target.state !== 'missing') return target;
+  const row = renderRow(event, rowId(event));
   const patched = {
     ...content, html: content.html.slice(0, target.offset) + row + content.html.slice(target.offset)
   };
