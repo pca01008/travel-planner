@@ -157,6 +157,7 @@ The configured home-screen names are **미국 서부 2027** and **발리 신혼�
 
 - Android Chrome: menu → Add to Home screen → Install; names vary by version.
 - iPhone Safari: Share → Add to Home Screen; enable Open as Web App if offered.
+- Prefer one browser per trip; installing the same trip in both Chrome and Samsung Internet separates drafts, logins, theme choices, and offline caches. If an updated app name or icon does not refresh on the home screen, remove the installed app and add it again.
 - First open online and wait for the page/latest shared document. Installation alone does not retain all photos offline.
 - Static UI/configuration uses network first, falling back to cache on failure/after four seconds. Shared reads time out after eight seconds; if a network read is slow, the newest locally stored copy (browser cache or bundled local snapshot) displays after a brief wait while continuing to check the server, and offline fallback uses that same newest local copy before falling back to clearly identified defaults.
 - The service worker excludes Supabase authentication, itinerary API, and photo Storage. Login, server saves, external maps, and uploaded photos need internet. Export an offline copy for reliable photo retention.
