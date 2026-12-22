@@ -5,6 +5,7 @@
   "scripts": {
     "trip:connect": "node scripts/trip-add.mjs --connect",
     "trip:add": "node scripts/trip-add.mjs",
+    "trip:edit": "node scripts/trip-edit.mjs",
     "trip:sync": "node scripts/sync-trip-snapshots.mjs",
     "build": "node scripts/build-app.mjs",
     "build:check": "node scripts/build-app.mjs --check",

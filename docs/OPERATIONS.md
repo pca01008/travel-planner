@@ -7,7 +7,7 @@ Source for setup, reuse, testing, deployment, DB health, and troubleshooting. Se
 - [Ledger schema 6](#ledger-schema-6)
 - [Initial setup](#setup)
 - [Codex Cloud setup and local handoff (Korean)](CODEX_CLOUD_GUIDE.ko.md)
-- [Local AI itinerary CLI](#ai-itinerary-cli)
+- [Local CLI setup](#ai-itinerary-cli) and [trip edits](#trip-edit)
 - [Updates](#updates)
 - [New trips](#new-trip) · [Multi-trip rollout (Bali & repo rename)](MULTI_TRIP_ROLLOUT.md)
 - [Validation](#validation)
@@ -47,7 +47,7 @@ Checks: `npm test`, `node scripts/check-ledger-browser.mjs`, `node scripts/check
 
 <a id="ai-itinerary-cli"></a>
 
-## Local AI itinerary CLI
+## Local CLI setup and append-only itinerary command
 
 Run `npm ci` from the checkout to install the pinned CLI dependencies. Run `npm run trip:connect` (default `us-west-2027`) or `npm run trip:connect -- --trip bali-2027` in a regular PowerShell window under the Windows user who will run the agent. Enter the designated web editor's password at the secure prompt. Setup checks login and the trip's editor role before replacing a credential.
 
@@ -66,6 +66,37 @@ Each request uses one UUID. Reuse the exact UUID and fields to check or retry th
 - **Reconnect** when the password changes, authentication expires, or the Windows user or computer changes. Run `npm run trip:connect` again after verifying the web login and editor role.
 - **Network or access errors** require the configured Supabase project's network access. The save must run as the same Windows user who configured the credential. If PowerShell blocks the helper, check the effective execution policy and local checkout before retrying.
 - **Remove local access** with `Remove-Item -LiteralPath "$env:LOCALAPPDATA\WestboundTrip\us-west-2027\editor.credential.xml"`. Keep the adjacent `requests` directory to retain retry protection after reconnecting. These records contain a starting revision and timestamp, with the UUID as the filename.
+
+<a id="trip-edit"></a>
+
+## Edit a published trip
+
+Use Node 22+ and the [same editor setup](#ai-itinerary-cli). The trip must already have a saved public document. If revision is zero, the owner must first publish the intended content in the web editor. Local previews and lists read public data anonymously. Apply and status use the connected Windows editor. Applying publishes immediately. Browser drafts stay private.
+
+```powershell
+npm run trip:edit -- prep list --trip us-west-2027
+$requestId = [guid]::NewGuid().ToString()
+$edit = @('prep', 'update', '--id', '<id-from-list>', '--due', '2027-01-15',
+          '--trip', 'us-west-2027', '--request-id', $requestId)
+npm run trip:edit -- @edit
+# After reviewing the authorized change, copy the returned preview ID.
+npm run trip:edit -- @edit --apply --preview-id '<preview-id>'
+npm run trip:edit -- status --trip us-west-2027 --request-id $requestId
+```
+
+Use `npm run trip:edit -- <area> <action> --trip <slug> ...`. For machine output use `npm run --silent trip:edit -- ... --json`. Run `--help` for option names. List before editing. Use the exact ID, never a displayed position. Use one UUID per change. Keep all arguments identical between preview and apply.
+
+| Area | Actions and fields |
+|---|---|
+| All | `list` shows saved order, IDs and fields. Filter with `--query` or `--date YYYY-MM-DD` (PREP due date, itinerary date or expense date). |
+| Schedule, PREP, ledger | `add`, `update --id ID`, `delete --id ID`, `move --id ID --before ID` or `--after ID`. Omitted update fields stay unchanged except for the amount rules below. |
+| `schedule` | Add with `--date` and `--title`. Optional `--detail`, `--start HH:MM`, `--end HH:MM`, `--zone`, `--label` instead of clocks, `--kind auto/activity/food/transit/stay/other`. Update with `--clear-detail`, `--clear-time`, `--clear-end` or `--clear-zone` to remove values. A new start retains an existing end unless cleared. Use `move --to-date YYYY-MM-DD` to change days. Without an anchor the new day uses [time order](USER_GUIDE.md#itinerary-and-time-input). Deletion removes the entire card including links and attachment references. |
+| `prep` | Add with `--text`. Use `--due YYYY-MM-DD` or update with `--clear-due`. Use `check --id ID` or `uncheck --id ID` for [completion and grouping](USER_GUIDE.md#prep-checklist). |
+| `ledger` | Add with `--name`, `--category ID`, `--date` or `--undated`, and amounts. Any amount edit replaces the whole pair. `--base` alone clears the quote, `--quote` alone calculates the base at the saved rate, both flags set manual amounts. [Currency rules](USER_GUIDE.md#ledger) apply. The JSON keys `amountKrw` and `amountUsd` mean base and quote for the displayed pair. |
+| `category` | `add --name NAME`, `update --id ID` with name or `--icon`, `delete --id ID`. Deletion transfers affected expenses to the deleted category. System categories are protected. |
+| `rate` | `update --value RATE` sets the base price of one quote unit for future conversions. |
+
+Use the web editor for uploading photos or changing rich card content. A stale preview or confirmed revision conflict requires a new preview with the same request and UUID. An unchanged operation creates no version. A verified receipt reports the saved version and whether the public document advanced. On exit 2, run `status` with the same UUID and check [version history](USER_GUIDE.md#versions-and-restoration). Do not reissue the edit. If the local receipt is missing and version metadata is unavailable or expired, the outcome may remain unknown. Keep the per-trip request directory across reconnects.
 
 <a id="updates"></a>
 

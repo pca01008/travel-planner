@@ -26,8 +26,10 @@ export async function loadTripConfiguration(slug = DEFAULT_TRIP_SLUG) {
   const config = context.window.TRIP_CONFIG;
   const schemaVersion = Number(config?.schemaVersion);
   const currencies = config?.ledger?.currencies || (schemaVersion === 6 ? { base: 'KRW', quote: 'USD' } : null);
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config?.tripId ?? '') ||
+  if (config?.tripId !== trip.tripId || schemaVersion !== trip.schemaVersion ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config?.tripId ?? '') ||
       ![6, 7].includes(schemaVersion) ||
+      (schemaVersion === 6 && (currencies.base !== 'KRW' || currencies.quote !== 'USD')) ||
       (schemaVersion === 7 && (!currencies?.base || !currencies?.quote || currencies.base === currencies.quote)) ||
       !Array.isArray(config.days) ||
       !config.days.length || !config.days.every(day => /^\d{4}-\d{2}-\d{2}$/.test(day.date)) ||
@@ -42,13 +44,14 @@ export async function loadTripConfiguration(slug = DEFAULT_TRIP_SLUG) {
     schemaVersion,
     currencies: currencies ? { base: currencies.base, quote: currencies.quote } : null,
     dates: Array.from(config.days, day => day.date),
+    zone: config.clocks?.destination?.timeZone,
     editorEmail: config.editorEmail,
     origin: new URL(config.supabase.url).origin,
     publicKey: config.supabase.publishableKey
   };
 }
 
-const timeCore = vm.runInNewContext(
+export const timeCore = vm.runInNewContext(
   (await readFile(timeUrl, 'utf8')) + '\ncreateTimetableCore();', {},
   { filename: fileURLToPath(timeUrl), timeout: 1000 }
 );
@@ -117,7 +120,7 @@ export function createTripApi(settings, { fetcher = fetch, accessToken } = {}) {
 
     let data;
     try {
-      // The CLI only edits HTML. Keep numeric tokens that Node would round or
+      // Preserve numeric tokens that Node would round or
       // normalize when it sends the rest of the JSONB document back.
       data = JSON.parse(await response.text(), (_, value, context) =>
         typeof value === 'number' && JSON.stringify(value) !== context.source
@@ -152,7 +155,7 @@ export function createTripApi(settings, { fetcher = fetch, accessToken } = {}) {
       return validatePublished(rows[0], settings.schemaVersion ?? 6, settings.currencies ?? null);
     },
     save(content, revision, note, summary = undefined) {
-      if (!accessToken) throw new Error('일정 저장에는 편집자 세션이 필요합니다.');
+      if (!accessToken) throw new Error('저장에는 편집자 세션이 필요합니다.');
       const baseBody = {
         p_trip_id: settings.tripId, p_content: content, p_expected_revision: revision, p_version_note: note
       };
@@ -171,6 +174,22 @@ export function createTripApi(settings, { fetcher = fetch, accessToken } = {}) {
         throw new Error('해당 저장 버전을 찾을 수 없습니다.');
       }
       return rows[0];
+    },
+    async findEditVersion(requestId) {
+      let rows;
+      try {
+        rows = await readVersions({
+          select: 'id,revision,summary', 'summary->>requestId': 'eq.' + requestId, limit: 2
+        });
+      } catch (error) {
+        if (['42703', 'PGRST204'].includes(error.code)) return null;
+        throw error;
+      }
+      if (!Array.isArray(rows) || rows.length > 1 || rows.some(row =>
+        !Number.isSafeInteger(row?.id) || row.id < 1 || row.summary?.requestId !== requestId)) {
+        throw new Error('요청 ID에 해당하는 버전을 확인할 수 없습니다.');
+      }
+      return rows[0] ?? null;
     },
     async findVersions(requestId) {
       const rows = await readVersions({
@@ -197,7 +216,7 @@ export function validatePublished(document, expectedSchema = 6, expectedCurrenci
   if (![6, 7].includes(document.content.schemaVersion) || document.content.schemaVersion !== expectedSchema) {
     throw new Error(`스키마 ${expectedSchema} 공유본이 필요합니다. 웹 편집기에서 공유본의 버전을 확인해 주세요.`);
   }
-  if (expectedSchema >= 7 && expectedCurrencies) {
+  if ((expectedSchema >= 7 || document.content.currencyCodes) && expectedCurrencies) {
     const codes = document.content.currencyCodes;
     if (!codes || codes.base !== expectedCurrencies.base || codes.quote !== expectedCurrencies.quote) {
       throw new Error('공유본의 통화 설정이 여행 설정과 다릅니다. 웹 편집기에서 확인해 주세요.');

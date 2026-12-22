@@ -1,4 +1,7 @@
-import { injectBrowserFixture, injectArchivedFixture, selectTripTab } from './browser-fixtures.mjs';
+import { fixtureConfig, injectBrowserFixture, injectArchivedFixture, selectTripTab } from './browser-fixtures.mjs';
+import { randomUUID } from 'node:crypto';
+import { parseEdit } from './trip-edit.mjs';
+import { runEdit } from './trip-edit-publish.mjs';
 import { publishItinerary } from './trip-add-publish.mjs';
 // Real version controls against a synthetic, gated loopback backend.
 import assert from 'node:assert/strict';
@@ -445,6 +448,64 @@ try {
       await page.locator('#versionCompareClose').click();
       await page.locator('#closeVersionsBtn').click();
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'versionsBtn', 'Closing version list returns focus to top-bar versions button');
+    } finally {
+      aiFixture = null;
+      await diagnostics.close(context);
+    }
+  }
+  if (!process.env.VERSIONS_FIXTURE_HTML) {
+    diagnostics.scenario('CLI changes round-trip through daily view, PREP, ledger, CSV and history');
+    const {context, page, state} = await fixture(false);
+    try {
+      aiFixture = {document: {content: state, revision: 8}, webNotes: []};
+      versions = [{id: 41, note: '이전 저장', content: state, created_at: '2026-12-04T07:00:00.000Z', content_size: 100}];
+      const settings = {slug: 'browser-fixture', schemaVersion: 6, currencies: {base:'KRW', quote:'USD'},
+        dates: fixtureConfig.days.map(d => d.date), zone: fixtureConfig.clocks.destination.timeZone};
+      const deps = {
+        readPublished: async () => aiFixture.document,
+        attempts: {read: async () => null, claim: async () => true, record: async () => {}},
+        openWriter: async () => ({
+          findEditVersion: async () => null, save: async (...args) => addFixtureVersion(...args),
+          readVersion: async id => versions.find(v => v.id === id)
+        })
+      };
+      for (const args of [
+        'schedule add --title CLI미팅 --date 2027-01-21 --start 08:30 --end 08:45',
+        'prep check --id fixture-check-2',
+        'ledger add --name CLI식사 --category food --quote 2 --undated'
+      ]) {
+        const command = parseEdit([...args.split(' '), '--trip', settings.slug, '--request-id', randomUUID()]);
+        const preview = await runEdit(command, settings, deps);
+        const saved = await runEdit({...command, apply:true, 'preview-id':preview.previewId}, settings, deps);
+        assert.equal(saved.status, 'saved');
+      }
+      await page.reload();
+      await page.waitForFunction(() => !document.body.classList.contains('hydrating') && document.body.classList.contains('authenticated'));
+      await selectTripTab(page, 'd1');
+      assert.equal(await page.locator('.day1 .timeline-row h3').nth(1).textContent(), 'CLI미팅');
+      await page.locator('#timetableViewBtn').click();
+      await page.locator('[data-tt-range="1"]').click();
+      await page.locator('#timetableView .tt-event:not(.tt-overview-event)').filter({hasText:'CLI미팅'}).waitFor();
+      await page.locator('#listViewBtn').click();
+      await selectTripTab(page, 'prep');
+      assert.equal(await page.locator('.checklist label').first().getAttribute('data-check-id'), 'fixture-check-2');
+      assert.equal(await page.locator('.checklist label input').first().isChecked(), true);
+      assert.match(await page.locator('.prep-progress').textContent(), /1 \/ 12/);
+      await selectTripTab(page, 'money');
+      assert.match(await page.locator('#totalKrw').textContent(), /2,900/);
+      const download = page.waitForEvent('download');
+      await page.locator('#expenseCsvExport').click();
+      assert.match(await readFile(await (await download).path(), 'utf8'), /"CLI식사","식비","2900","2","KRW","1450"/);
+      await open(page);
+      for (const [area, count] of [['ai',3],['schedule',1],['prep',1],['ledger',1]]) {
+        await page.locator('[data-version-filter="' + area + '"]').click();
+        assert.equal(await page.locator('.version-item').count(), count);
+      }
+      await page.locator('[data-version-filter="all"]').click();
+      await page.locator('[data-version-action="compare:41"]').click();
+      await page.locator('#versionCompareDialog').waitFor();
+      assert.equal(await page.locator('#versionCompareDiff details.diff-group').count(), 3);
+      assert.deepEqual(aiFixture.webNotes, []);
     } finally {
       aiFixture = null;
       await diagnostics.close(context);

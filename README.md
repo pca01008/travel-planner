@@ -14,7 +14,8 @@ Work now focuses on the existing app. Further Daylight development and productio
 |---|---|
 | Itinerary, timetable, PREP, ledger, draft recovery, installation, exports | [User guide](docs/USER_GUIDE.md) |
 | Architecture, data, saving, permissions, SQL, source map, palette, typography | [Project guide](docs/PROJECT_GUIDE.md) · [Source map](docs/PROJECT_GUIDE.md#source-modules) · [Color roles](docs/PROJECT_GUIDE.md#color-palette) · [Typography](docs/PROJECT_GUIDE.md#typography) |
-| Setup, new trips, testing, deployment, local AI itinerary CLI, snapshot sync, DB checks | [Operations guide](docs/OPERATIONS.md) · [New trips](docs/OPERATIONS.md#new-trip) · [Multi-trip rollout](docs/MULTI_TRIP_ROLLOUT.md) · [Validation](docs/OPERATIONS.md#validation) · [AI itinerary CLI](docs/OPERATIONS.md#ai-itinerary-cli) · [Snapshot sync](docs/OPERATIONS.md#snapshot-sync) |
+| Setup, new trips, testing, deployment, snapshot sync, DB checks | [Operations guide](docs/OPERATIONS.md) · [New trips](docs/OPERATIONS.md#new-trip) · [Multi-trip rollout](docs/MULTI_TRIP_ROLLOUT.md) · [Validation](docs/OPERATIONS.md#validation) · [Snapshot sync](docs/OPERATIONS.md#snapshot-sync) |
+| Edit itinerary, PREP and ledger locally | [CLI setup](docs/OPERATIONS.md#ai-itinerary-cli) · [Commands and recovery](docs/OPERATIONS.md#trip-edit) · [Implementation plan](docs/TRIP_EDIT_CLI_PLAN.md) |
 | Latest functionality, UI and test review | [2026-12-19 findings, fixes and regression checks](docs/archive/2026-12-19-project-review.md) |
 | Remaining manual and environment validation items | [Validation TODO](docs/VALIDATION_TODO.md) |
 | Separate research from website files | [Directory guide](docs/DIRECTORY_PLAN.md) |
