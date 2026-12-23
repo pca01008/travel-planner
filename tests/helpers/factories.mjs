@@ -24,7 +24,8 @@ const modules = {
 export function loadFactory(name, dependencies = {}, globals = {}) {
   const [file, factory] = modules[name] || [];
   if (!file) throw new Error('Unknown factory: ' + name);
-  const source = readFileSync(new URL('../../src/app/' + file, import.meta.url), 'utf8');
+  const files = name === 'checklist' ? ['checklist-view.js', file] : [file];
+  const source = files.map(path => readFileSync(new URL('../../src/app/' + path, import.meta.url), 'utf8')).join('\n');
   const context = vm.isContext(globals) ? globals : vm.createContext({...globals});
   context.dependencies = dependencies;
   return vm.runInContext(source + '\n' + factory + '(dependencies);', context, {filename:file});

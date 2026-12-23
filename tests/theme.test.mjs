@@ -139,9 +139,9 @@ test('오프라인 작업본은 원래 배포 경로를 사용하며 인쇄에�
   assert.equal(a.reads[0], 'westbound:theme:/trip/');
   assert.equal(a.root.dataset.theme, 'dark');
   assert.match(html, /@media screen\{\s*:root\[data-theme="dark"\]/);
-  assert.match(html, /function setArtifactBanner\(root,type\)\{resetArtifactTheme\(root,type\)/);
+  assert.match(html, /function cloneFile\(type\)[\s\S]*?resetArtifactTheme\(root\)/);
   assert.match(html, /root\.removeAttribute\('data-theme-preference'\)/);
-  assert.match(html, /if\(type==='readonly'\)root\.querySelectorAll\('\.theme-toolbar,#tripThemeBootstrap'\)/);
+  assert.match(html, /#readerSettings,#tripViews,#tripThemeBootstrap,#tripThemeControls/);
 });
 
 test('모든 여행 테마의 본문·보조 글자·버튼·경고·링크 색은 대비 4.5:1 이상이다', () => {

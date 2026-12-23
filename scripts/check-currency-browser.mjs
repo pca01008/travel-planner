@@ -156,6 +156,7 @@ try {
         assert.deepEqual(imported.currencyCodes,{base,quote});
         assert.deepEqual(restored.currencyCodes,{base,quote});assert.deepEqual(restored.expenses,state.expenses);
       }else{
+        await selectTripTab(copy,'money');
         assert.equal(await copy.locator('#exchangeRate').inputValue(),String(rate),'Read-only currency export preserves displayed rate');
         const controlText=await copy.locator('.exchange-rate-control').innerText();
         assert.ok(controlText.includes('1 '+quote)&&controlText.includes(base),`Read-only currency labels missing: ${controlText}`);

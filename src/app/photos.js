@@ -73,23 +73,20 @@ function resetPhotoSelection(){activeScheduleRow=null;activePhotoFigure=null;}
 
 function bindPhotosControls(){
 ['mapName','mapUrl','photoCaption','photoAlt'].forEach(id=>$('#'+id).addEventListener('input',()=>setFieldError(id)));
+bindPhotoViewer({$,body,showDialog,closeDialog,isOperationBusy});
 $('#mapCancel').onclick=()=>$('#mapDialog').hidden=true;
 $('#mapSave').onclick=saveMap;
 $('#mapDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input')){event.preventDefault();saveMap();}});
 $('#photoEditCancel').onclick=()=>{$('#photoEditDialog').hidden=true;activePhotoFigure=null;};
 $('#photoEditSave').onclick=savePhotoMetadata;
 $('#photoEditDialog').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input')){event.preventDefault();savePhotoMetadata();}});
-$('#photoViewerClose').onclick=()=>closeDialog($('#photoViewer'));
-$('#photoViewer').addEventListener('click',event=>{if(event.target===event.currentTarget)closeDialog($('#photoViewer'));});
 $('#photoInput').onchange=e=>{void attachPhotos(Array.from(e.target.files||[]));e.target.value='';};
 document.addEventListener('click',event=>{if(isOperationBusy())return;
 const photoMove=event.target.closest('[data-move-photo]');if(photoMove&&!photoMove.disabled){movePhoto(photoMove.closest('.schedule-photo'),Number(photoMove.dataset.movePhoto));return;}
 const photoEdit=event.target.closest('[data-edit-photo]');if(photoEdit&&body.classList.contains('editing')){openPhotoEditDialog(photoEdit.closest('.schedule-photo'));return;}
-const photo=event.target.closest('.schedule-photo img');if(photo&&!photo.closest('.map-capture')&&!body.classList.contains('editing')){$('#photoViewerImage').src=photo.dataset.fullUrl||photo.src;$('#photoViewerImage').alt=photo.alt||'일정 사진';showDialog($('#photoViewer'));return;}
 if(event.target.closest('[data-delete-photo]')&&body.classList.contains('editing')){const figure=event.target.closest('.schedule-photo'),gallery=figure?.parentElement;checkpointPendingHistory();figure?.remove();if(gallery&&!gallery.querySelector('.schedule-photo'))gallery.remove();else updatePhotoMoveButtons(gallery);recordHistory();return;}
 if(event.target.classList.contains('schedule-map-delete')&&body.classList.contains('editing')){checkpointPendingHistory();event.target.closest('.schedule-map')?.remove();recordHistory();return;}
 });
-document.addEventListener('keydown',event=>{const photo=event.target.closest?.('.schedule-photo img[role="button"]');if(photo&&!body.classList.contains('editing')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();photo.click();}});
 }
 
 return Object.freeze({materializeStagedPhotos,photoLabelFromName,createPhotoFigure,attachPhotos,movePhoto,openPhotoEditDialog,savePhotoMetadata,openMapDialog,saveMap,selectActiveScheduleRow,resetPhotoSelection,bindPhotosControls});

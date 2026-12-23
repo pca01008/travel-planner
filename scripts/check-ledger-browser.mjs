@@ -503,6 +503,7 @@ try {
           assert.deepEqual(await artifact.evaluate(()=>JSON.parse(document.querySelector('#offlineEmbeddedState').textContent).expenses),exportedExpenses);
           await artifact.reload();await artifact.waitForFunction(()=>!document.body.classList.contains('hydrating'));await selectTripTab(artifact,'money');
         }else{
+          await selectTripTab(artifact,'money');
           assert.equal(await artifact.locator('#exchangeRate').inputValue(),exportedRate,'Read-only export must display the captured exchange rate');
           assert.match(await artifact.locator('.exchange-rate-control').innerText(),/1 USD[\s\S]*KRW/);
         }

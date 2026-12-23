@@ -99,8 +99,6 @@ input:disabled,select:disabled{opacity:.7}
 .tt-event{border-color:color-mix(in srgb,var(--tt-color) 40%,var(--paper));border-left-color:var(--tt-color)}
 .tt-day-column{background:repeating-linear-gradient(to bottom,var(--line) 0,var(--line) 1px,transparent 1px,transparent 64px),repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--surface-alt) 31px,var(--surface-alt) 32px,transparent 32px,transparent 64px)}
 .tt-overview-line{background:var(--line)}
-.artifact-banner{background:var(--warning-bg);color:var(--warning-ink);border-color:var(--warning-line)}
-.artifact-banner.readonly{background:var(--surface-alt);color:var(--ink);border-color:var(--line)}
 @media(forced-colors:active){.schedule-clock input{color:CanvasText;-webkit-text-fill-color:CanvasText}.schedule-clock-display{display:none}}
 @media(max-width:520px){.theme-toolbar{gap:0 12px;margin-bottom:16px}.theme-choice{margin-left:auto}}
 @media print{
@@ -124,6 +122,7 @@ input:disabled,select:disabled{opacity:.7}
 
 /* Only state utilities that must beat every component layer remain important. */
 [hidden],.hidden{display:none!important}
+@media print{html[data-artifact-type] main[hidden]{display:block!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .editing [contenteditable="true"][data-placeholder]{min-height:1.5em}
 .editing [contenteditable="true"][data-placeholder][data-empty="true"]::before{content:attr(data-placeholder);color:var(--placeholder);pointer-events:none}
@@ -134,6 +133,7 @@ input:disabled,select:disabled{opacity:.7}
   .card h3[data-empty="true"]::before{content:"제목 없음"!important}
   .card .remark[data-empty="true"],.schedule-warning:has(>.schedule-warning-text[data-empty="true"]),.schedule-note:has(>.schedule-note-text[data-empty="true"]){display:none}
 }
+html[data-artifact-type="readonly"] body:not(.reader-ready) :is(.checklist-summary-bar,.checklist-filter-empty){display:none}
 /* PREP: completion is independent of list editing. */
 .prepday .checklist{display:flex;flex-direction:column;gap:8px}
 .prepday .checklist[data-checklist-sorted="due"]{reading-flow:flex-visual}
@@ -247,6 +247,6 @@ input:disabled,select:disabled{opacity:.7}
   .checklist-summary-counts{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media print{
-  .checklist-sort-btn,.checklist-filter-empty{display:none}
+  html[data-artifact-type] .checklist-summary-bar,.checklist-sort-btn,.checklist-filter-empty{display:none}
   .prepday .checklist label[data-filter-hidden="true"]{display:flex}
 }

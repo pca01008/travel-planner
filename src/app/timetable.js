@@ -152,6 +152,12 @@ let syncingDayRadio = false;
     clockLayout={grid:$('#timetableGrid'),overview:false,days,startHour,pixelsPerHour:hourHeight};refreshTimetableClock();
     scroller.scrollTop=resetScroll?0:timetableDayScrollTop;
   }
+  function restoreTimetable({timetable,range},dayIndex) {
+    if(Number.isInteger(dayIndex)&&dayIndex>=0&&dayIndex<TRIP_DAYS.length)timetableStart=dayIndex;
+    explicitTimetableRange=range==='all'||range==='1'?range:null;
+    timetableRange=explicitTimetableRange||defaultTimetableRange();
+    setScheduleView(timetable===true?'timetable':'list');
+  }
   function setScheduleView(mode) {
     timetableActive=mode==='timetable'&&!body.classList.contains('editing');
     if(timetableActive){
@@ -201,8 +207,24 @@ let syncingDayRadio = false;
     $('#timetableNext').onclick=()=>{timetableStart=Math.min(TRIP_DAYS.length-1,timetableStart+1);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableStart').onchange=event=>{timetableStart=Number(event.target.value);syncSelectedDay(timetableStart);renderTimetable({resetScroll:true});};
     $('#timetableDetailClose').onclick=()=>{closeDialog($('#timetableDetail'));};
-    window.addEventListener('beforeprint',()=>{$('main').hidden=false;},{signal:listenerController.signal});
-    window.addEventListener('afterprint',syncScheduleView,{signal:listenerController.signal});
+    // Files print all days via CSS. Leave focus, scroll, and the live timetable untouched.
+    if(!document.documentElement.dataset.artifactType){
+      window.addEventListener('beforeprint',()=>{$('main').hidden=false;},{signal:listenerController.signal});
+      window.addEventListener('afterprint',syncScheduleView,{signal:listenerController.signal});
+    }else{
+      // Hiding the toolbar for print can move focus to the document body.
+      let beforePrint;
+      window.addEventListener('beforeprint',()=>{
+        beforePrint={focus:document.activeElement,top:window.scrollY,left:window.scrollX};
+      },{signal:listenerController.signal});
+      window.addEventListener('afterprint',()=>{
+        if(!beforePrint)return;
+        const {focus,top,left}=beforePrint;
+        beforePrint=null;
+        if(focus?.isConnected)focus.focus({preventScroll:true});
+        window.scrollTo({top,left,behavior:'instant'});
+      },{signal:listenerController.signal});
+    }
     const onViewportResize=()=>{
       const changed=syncResponsiveRange();
       if(!timetableActive)return;
@@ -219,5 +241,5 @@ let syncingDayRadio = false;
 function isTimetableActive(){return timetableActive;}
 
 function disposeTimetable(){listenerController?.abort();cancelAnimationFrame(timetableOverviewResizeFrame);}
-return Object.freeze({refreshTimetableClock,disposeTimetable,timetableClock,timetableDate,timetableZoneName,readScheduleTime,readTimetableDays,timetableEventButton,renderTimetableOverview,renderTimetable,setScheduleView,syncScheduleView,openTimetableDetail,initializeTimetable,isTimetableActive});
+return Object.freeze({explicitRange:()=>explicitTimetableRange,restoreTimetable,refreshTimetableClock,disposeTimetable,timetableClock,timetableDate,timetableZoneName,readScheduleTime,readTimetableDays,timetableEventButton,renderTimetableOverview,renderTimetable,setScheduleView,syncScheduleView,openTimetableDetail,initializeTimetable,isTimetableActive});
 }

@@ -23,9 +23,9 @@
   .trip-list-link span{font-size:15px}
   .trip-list-link:hover{text-decoration:underline;text-underline-offset:3px}
   .trip-list-link:focus-visible{border-radius:4px;outline:2px solid var(--header-kicker);outline-offset:3px}
-  html[data-artifact-type] .trip-list-link{display:none}
+  .trip-list-link.file-label:hover{text-decoration:none}
   @media screen{
-    html[data-header-art=""]:not([data-artifact-type]){
+    html[data-header-art=""]{
       .trip-list-link{grid-area:1/1}
       .hero-copy{grid-area:2/1/auto/-1}
       .hero-shell:has(#themeStorageStatus:not([hidden])){
@@ -35,7 +35,7 @@
     }
   }
   @media screen and (max-width:520px){
-    html[data-header-art=""]:not([data-artifact-type]){
+    html[data-header-art=""]{
       .hero-copy .title{grid-area:2/1/auto/-1}
       .hero-shell:has(#themeStorageStatus:not([hidden])) .hero-copy .title{grid-row:3}
     }
@@ -105,7 +105,6 @@
     .sidebar-footer{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:auto;padding:12px 6px 0;border-top:1px solid var(--line)}
     .sidebar-pending{display:inline-flex;padding:4px 8px;border:1px solid var(--warning-line);border-radius:8px;background:var(--warning-bg);color:var(--warning-ink);font-size:12px;font-weight:700;line-height:1.35}
     .sidebar-status{color:var(--muted);font-size:12px;font-weight:600;line-height:1.4}
-    html[data-artifact-type="readonly"] body{padding-left:0}
   }
 
   /* Day tabs, slim action bar, and consolidated Tools dropdown */
@@ -316,7 +315,7 @@
 
   /* Dialogs, versions, diff disclosures, and metadata text floor */
   .dialog-field{font-size:12px;font-weight:600}
-  .export-option small,.artifact-banner,.version-item small,.diff-group ul,.ledger-settings-rate>span{font-size:12px;font-weight:500}
+  .export-option small,.version-item small,.diff-group ul,.ledger-settings-rate>span{font-size:12px;font-weight:500}
   .btn,.action-primary,.auth-submit{box-shadow:none;font-weight:700}
   .version-card{display:flex;flex-direction:column;width:min(100%,600px);max-height:calc(100dvh - 36px);padding:0;overflow:hidden}
   .version-head{flex:none;align-items:center;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
@@ -452,7 +451,25 @@
     .tools-choice{position:static}
     #toolsMenu{left:12px;right:12px;width:auto}
   }
+  @media screen and (max-width:340px){
+    /* Keep the app's second status row when file actions take less room. */
+    html[data-artifact-type] .viewing:not(.timetable-active) .editor-bar #status{flex-basis:100%;justify-content:flex-end}
+  }
   @media(forced-colors:active){#themeMenu input:checked{appearance:auto}.bottom-nav button[aria-current]{outline:2px solid Highlight}}
   @media print{body{padding-left:0;padding-bottom:0}.bottom-nav,#expenseCsvExport,.tools-choice,.day-add-row-btn{display:none}.money-total{border:1px solid var(--line)}.money-total,.money-total *{background:none;color:var(--ink)}.money-total-breakdown{border-top-color:var(--line)}}
-  html[data-artifact-type="readonly"] body{padding-bottom:0}
+  /* The reader starts as a full document until its navigation is ready. */
+  html[data-artifact-type="readonly"] body:not(.reader-ready){
+    padding:0;
+    :is(.bottom-nav,.tabs,.editor-bar,.schedule-view-switch,.timetable-view,.theme-toolbar){display:none}
+    main .day{display:block}
+  }
+  @media print{
+    html[data-artifact-type] body{
+      padding:0;overflow:visible;
+      :is(.tabs,.bottom-nav,.editor-bar,.schedule-view-switch,.timetable-view,[role="dialog"],.expense-entry,.expense-actions,.schedule-media-tools,.row-actions,.photo-actions,.edit-only,.tour-costs-actions,.warning-delete,.note-delete,.reference-link-actions,.schedule-map-delete,.check-feedback){display:none}
+      main .day{display:block;overflow:visible}
+      .prepday .checklist label{display:flex;order:0}
+      .timeline-row,.expense,.schedule-photo{break-inside:avoid}
+    }
+  }
 }

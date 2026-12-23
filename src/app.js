@@ -1,22 +1,19 @@
 (() => {
   'use strict';
+  const {createTimetableCore,createDialogs,createChecklistView,createTripControls,bindPhotoViewer,restoreExportView,configDatePartsFor} = tripViews;
 
 // @include app/config.js
 
 // @include app/runtime.js
 
 // @include app/utilities.js
-// @include app/timetable-core.js
 
-// @include app/timetable.js
 // @include app/ui-helpers.js
 
 // @include app/draft-storage.js
 
 // @include app/drafts.js
 // @include app/document-workflow.js
-
-// @include app/trip-clock.js
 
 // @include app/categories.js
 // @include app/ledger-domain.js
@@ -28,8 +25,6 @@
 // @include app/document.js
 
 // @include app/trip-repository.js
-
-// @include app/dialogs.js
 
 // @include app/session.js
 
@@ -45,7 +40,6 @@
 // @include app/comparison.js
 // @include app/imports.js
 // @include app/versions.js
-// @include app/navigation.js
 
 // @include app/checklist.js
 // @include app/startup.js

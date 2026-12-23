@@ -1,6 +1,7 @@
 /* Landscape trips share the layout. Each trip palette supplies its own cover and crop. */
 @layer refinement {
   html[data-header-art]:not([data-header-art=""]) {
+    --header-mark: url("./icons/icon-192.png{{iconQuery}}");
     @media screen {
       header { --hero-gutter: max(26px, 50% - 430px); padding: env(safe-area-inset-top) 0 0; color: var(--header-text); }
       .hero-shell { max-width: none; grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -10,7 +11,7 @@
         background: var(--header-bg) center 46% / cover no-repeat;
       }
       .hero-top > .trip-list-link { grid-column: 1 / -1; }
-      &:not([data-artifact-type]) .hero-top {
+      &:not([data-cover-missing]) .hero-top {
         background-image: var(--header-shade), var(--header-cover);
         background-position: var(--header-position, center 46%);
         background-size: var(--header-size, cover);
@@ -67,21 +68,21 @@
         background: var(--timeline-accent); border-radius: 2px;
       }
 
-      &:not([data-artifact-type]) :is(.sidebar-title, .trip-progress)::before {
+      &:not([data-mark-missing]) :is(.sidebar-title, .trip-progress)::before {
         flex: none; width: 32px; height: 32px; border-radius: 23%;
-        background: url("./icons/icon-192.png{{iconQuery}}") center / cover;
+        background: var(--header-mark) center / cover;
       }
     }
 
     @media screen and (min-width: 1024px) {
       .sidebar-title { display: flex; align-items: center; gap: 9px; }
-      &:not([data-artifact-type]) .sidebar-title::before { content: ""; }
+      &:not([data-mark-missing]) .sidebar-title::before { content: ""; }
     }
 
     @media screen and (max-width: 810px) {
       header { --hero-gutter: max(18px, env(safe-area-inset-left), env(safe-area-inset-right)); }
       .hero-top { min-height: 158px; padding-right: calc(var(--hero-gutter) + 48px); }
-      &:not([data-artifact-type]) .hero-top {
+      &:not([data-cover-missing]) .hero-top {
         row-gap: 6px;
         background-image: var(--header-mobile-shade, var(--header-shade)), var(--header-cover);
         background-position: center, var(--header-mobile-position, 61% 50%);
@@ -90,7 +91,7 @@
       .hero-title-row { flex-direction: column-reverse; align-items: flex-start; gap: 9px; }
       .hero-copy .title { font-size: 25px; }
       #tripProgressLabel { font-size: 15px; }
-      &:not([data-artifact-type]) .trip-progress::before { content: ""; }
+      &:not([data-mark-missing]) .trip-progress::before { content: ""; }
       .hero-meta-card strong { font-size: 13px; }
       .theme-toolbar { grid-area: 1 / 1; align-self: start; margin-top: 18px; }
       #themeToggle { width: 44px; border-radius: 50%; background: var(--header-bg); }

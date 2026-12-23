@@ -142,6 +142,16 @@ test('취소 후 인증 응답이 늦게 와도 사진 업로드를 시작하지
   assert.equal(a.uploads.length,0);
 });
 
+test('offline photos keep their bytes when the server omits the image type', async () => {
+  for(const [kind,hex] of [['png','89504e470d0a1a0a'],['jpeg','ffd8ffe0'],['webp','524946460800000057454250']]){
+    const bytes=Buffer.from(hex,'hex');
+    const {context}=app({fetchPhoto:async()=>new Response(bytes,{headers:{'Content-Type':'application/octet-stream'}})});
+    assert.equal(await context.fetchAsDataUrl('/photo'),'data:image/'+kind+';base64,'+bytes.toString('base64'));
+  }
+  const {context}=app({fetchPhoto:async()=>new Response('<html>unavailable</html>')});
+  await assert.rejects(context.fetchAsDataUrl('/photo'),/사진 형식/);
+});
+
 test('중복 객체 응답은 재시도 성공으로 처리하고 정상 다운로드를 내장한다', async () => {
   const a=app({error:{message:'The resource already exists'}});
   await a.context.uploadPhotoBlobs(new Blob(['full'],{type:'image/jpeg'}),new Blob(['thumb'],{type:'image/jpeg'}));

@@ -260,9 +260,7 @@ try {
   assert.equal(await page.locator('.bottom-nav').isVisible(),false);
   assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).paddingLeft),'0px');
   await page.emulateMedia({media:'screen'});
-  await page.evaluate(()=>document.documentElement.dataset.artifactType='readonly');
-  assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).paddingLeft),'0px');
-  await page.evaluate(()=>delete document.documentElement.dataset.artifactType);
+  assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).paddingLeft),'232px');
   // Reduced visual viewport approximates the layout available above a keyboard.
   await page.setViewportSize({ width:390,height:360 });await ensureExpenseEntryOpen(page);await page.locator('#expenseName').focus();await page.locator('#addExpense').scrollIntoViewIfNeeded();
   assert.ok(await page.locator('#addExpense').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top));

@@ -246,7 +246,8 @@ The paused Daylight artifact and an explicitly supplied pre-marker `VERSIONS_FIX
 | Auth SDK | `node scripts/check-auth-browser.mjs`: actual SDK login errors/503/noneditor, delayed login Cancel/Esc/replacement purpose, delayed edit-start after peer sign-out, refresh/expiry, cross-tab logout, retained/recovered drafts/save |
 | Storage | `node scripts/check-storage-browser.mjs`: open/quota/aborted write/delete, memory/old records, notices/save/export/retry/reload/logout/offline |
 | Photos | `node scripts/check-photos-browser.mjs`: conversion/PNG fallback/staging |
-| Theme | `node scripts/check-theme-browser.mjs`: choice/blocked storage/device changes/export/print |
+| Theme and HTML copies | `node scripts/check-theme-browser.mjs` covers theme storage and device changes. It also compares both trips with downloaded files at 320–1440 px, checks embedded artwork, disabled scripts, timetable, PREP, printing and focus. Screenshots use 0 for app, 1 for working copy and 2 for reader. |
+| HTML import round trip | `node scripts/check-imports-browser.mjs` re-exports a working copy offline. It compares the result and rejects readers from both export paths before any server read. |
 | Reusable currencies | `node scripts/check-currency-browser.mjs`: synthetic KRW/JPY and EUR/USD entry, precision, draft recovery, CSV, editable/read-only HTML and mismatch write blocking |
 | Palette | `node scripts/check-palette-browser.mjs`: mobile/desktop, light/dark, itinerary/PREP/ledger/timetable/print and role aliases; optional `PALETTE_BASELINE_HTML` compares computed styles and exact PNG bytes against a saved HTML source |
 | Navigation | `node scripts/check-navigation-browser.mjs`: real Pretendard loading/failure fallback, Seoul/US West date edges, menus/day/timetable/input, draft reopen/theme keyboard/focus, 320–1440px/breakpoints/reduced viewport/zoom simulation |

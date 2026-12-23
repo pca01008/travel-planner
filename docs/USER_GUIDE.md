@@ -62,7 +62,7 @@ Draft-storage failure means recent edits may exist only in the current tab. Save
 ## PREP checklist
 
 - A progress header shows completed/total counts, completion percentage, and remaining items; in default order, group headers distinguish **완료됨** and **남은 준비** items while preserving completion order.
-- A summary strip below the progress header provides six interactive filter buttons (`전체`, `지남`, `임박`, `여유`, `미정`, `완료`) alongside the **마감 임박순** toggle for temporary deadline-priority sorting. Tab and Shift+Tab follow the visible deadline order. Filtering and sorting never change the saved order or dirty the document; group headers hide while filtered or sorted, and toggling an item that leaves the active filter retains keyboard focus and save feedback. Print/share copies always include all items with static summary counts and due labels, omitting the sort button.
+- A summary strip below the progress header provides six interactive filter buttons (`전체`, `지남`, `임박`, `여유`, `미정`, `완료`) alongside the **마감 임박순** toggle for temporary deadline-priority sorting. Tab and Shift+Tab follow the visible deadline order. Filtering and sorting never change the saved order or dirty the document; group headers hide while filtered or sorted, and toggling an item that leaves the active filter retains keyboard focus and save feedback. Both HTML copies include every item and keep the selected filter and sort order. Printing shows the full list.
 - Each item shows a left status bar and due label calculated against the trip's home time zone: overdue (red bar and tint), due within 7 days including D-DAY (amber bar and tint), comfortable (green bar), unset (`기한 미정`, muted), and completed (muted, line-through).
 - Toggle completion in view mode. Authentication precedes immediate public saving. Completed items move into the completed group; unchecked items move to the top of the incomplete group. Rejected saves restore the original state and offer Retry.
 - Edit list adds/edits/deletes items, sets or clears (`미정`) per-item due dates, and reorders with up/down buttons, `Alt+Up`/`Down`, or desktop drag handles. Pressing `Enter` (outside IME composition) moves to the next item or adds one at the end, `Ctrl`/`Cmd+Enter` saves, and blank items are highlighted and focused on save. Dialog Save updates the server immediately. New items start incomplete; Close/Cancel/Esc discards list edits. Checklist saves do not publish other itinerary/ledger drafts.
@@ -84,7 +84,7 @@ Draft-storage failure means recent edits may exist only in the current tab. Save
 - All days shows every date column and a fixed left time axis with readable horizontally scrollable columns across desktop and mobile. Names/times remain visible. Unspecified, all-day, and other-zone events appear above with sample names/counts. During active travel, today's column is highlighted and a live local-time line (**현재 HH:MM**) marks the current destination time. Select events for details or date headings for One day.
 - Dashed cards have start-only times; no duration is inferred. Only explicit ranges such as `09:00~11:00` scale with duration. Overlaps appear side by side. Overnight ranges count once in the trip total. The next day lists continuations under **전날부터**. Each day includes only its share of timed local travel.
 - Morning, unspecified, all-day, and non-destination-zone events such as KST stay above the grid with original labels. Automatic title/tag categories refresh on opening: sightseeing green, food orange, transport blue, accommodation/rest purple, other gray. Generic titles or bare place names may remain Other. One day summarizes registered check-in/stays and transport; missing transport duration is unspecified.
-- Timetable/date navigation changes neither trip data nor drafts. Edit in daily itinerary. Print/share uses daily layout; offline working copies also support timetable.
+- Timetable/date navigation changes neither trip data nor drafts. Edit in daily itinerary. Both HTML copies support the timetable. Printing uses the daily layout.
 
 ## Photos and maps
 
@@ -139,15 +139,16 @@ Undo is temporary editing history; versions are server history. Restore saves th
 
 ## Offline working copies and print/share copies
 
-- Export offers Offline working copy and Print/share copy.
+- Choose **오프라인 작업본** to keep editing or **인쇄·공유용 사본** to share a read-only snapshot. Both files include the trip's layout, header artwork, date tabs, timetable, photos, PREP and ledger. The file type replaces the trip-list link.
+- Open either HTML file in a browser with JavaScript enabled. It starts on the exported section and remembers the selected day, schedule view, explicit timetable range and PREP filters. The clocks and deadlines use the current time. The trip data stays local. Export again to pick up a new app version or updated trip.
+- Print either file from the browser or use **인쇄** in the reader. Printing includes every PREP item, each day and the ledger, even from a filtered list or timetable.
 - Offline copies embed photos and support editing without internet. Above 100MB, a warning precedes download.
 - Saving offline downloads a new working copy. Online Import edited copy compares against the latest public document. Applying creates a draft; separate Save publishes it.
 - If applying would replace an unsaved draft, the comparison shows a warning. Choose Export draft to download an offline working copy, then select the import file again.
 - Cancel or Escape stops a pending import. Selecting another file or signing out also cancels it; delayed results cannot replace your draft or reopen an error. Apply is unavailable while its read is running.
 - Wrong-trip, incomplete, corrupt, and unsupported files are rejected without replacing the current draft. If application fails, the previous screen and unsaved edits remain available; retry or download a fresh working copy. Old copies retain itinerary/checks. Shared changes during comparison require reviewing refreshed differences before applying.
-- Print/share copies are read-only snapshots without editor tools or Supabase. Photos embed when possible; remaining online photos/map links need internet.
+- Read-only files let you navigate, filter, sort and view details. Editing, checking off items, CSV, import and server access are unavailable. Photos that could not be embedded, external maps and reference links need internet. Without JavaScript the reader shows all sections in order.
 - The existing app preserves Daylight importance flags/stay ranges during save/import but has no dedicated editor for them. Comparisons show missing metadata in old files/versions.
-- Print/share removes main navigation and its reserved space, date/theme/CSV controls, and shows PREP, itinerary, and expenses sequentially. Offline copies retain responsive navigation/theme menus.
 
 ## Installation and offline use
 
@@ -171,8 +172,8 @@ Open Theme at the header's right and select Light (default), Dark, or Device set
 - Selection applies immediately and closes the menu. Reclick, outside click, or Esc also closes it. Keyboard selection/Esc returns focus to Theme; Tab leaving the menu keeps its new focus.
 - Preferences use browser localStorage key `westbound:theme:<path>` per deployment directory. Chrome/Samsung Internet do not share them. They are excluded from trip data, drafts, shared saves, and versions.
 - Blocked/full storage leaves a notice outside the menu and applies the choice only this session. Site-data deletion restores the default.
-- Embedded bootstrap/CSS supports offline use. Editable exports keep theme functionality/original deployment path, excluding the author's preference. `file://` persistence depends on browser local-file storage support.
-- Print/share and printing use light colors; print/share removes theme controls.
+- Embedded bootstrap/CSS supports offline use. Both exports retain the trip’s theme controls and scope. Each reader chooses their own theme. `file://` persistence depends on browser local-file storage support.
+- Printing always uses light colors.
 - Samsung Internet forced dark mode may transform site colors. Light mode declares `color-scheme: only light` but cannot disable/reliably detect browser transformation. If colors differ, disable forced web-content darkening under Samsung Internet webpage/scroll and dark-mode settings, then reopen. Names vary by browser version.
 
 Reopen online after deployment to update. Closing all app windows and reopening also activates waiting service workers. Avoid forced refresh with unsaved edits.

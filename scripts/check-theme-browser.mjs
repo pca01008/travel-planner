@@ -1,3 +1,4 @@
+import { checkExportParity } from './export-parity.mjs';
 import { injectBrowserFixture } from './browser-fixtures.mjs';
 import { selectTripTab, selectTheme, clickToolAction } from './browser-fixtures.mjs';
 // Isolated UI checks with local fixtures. No production API/auth calls or writes.
@@ -149,14 +150,23 @@ try {
   const readonlyDownload = offline.waitForEvent('download'); await offline.locator('#exportBtn').click();
   const readonlyPath = path.join(output, 'readonly.html'); await (await readonlyDownload).saveAs(readonlyPath);
   const readonly = await readFile(readonlyPath, 'utf8');
-  assert.doesNotMatch(readonly, /<script id="tripThemeBootstrap"|id="themeToggle"/);
+  assert.match(readonly, /<script id="tripThemeBootstrap"/);
+  assert.doesNotMatch(readonly, /<script src=|id="(?:tripAppV4|embeddedTripConfig|offlineEmbeddedState)"|fixture-key|editor@example.test|data-offline-id=/);
   assert.doesNotMatch(readonly.match(/<html[^>]*>/)[0], /data-theme=|data-theme-preference=/);
   diagnostics.scenario('readonly export theme');
   const readonlyContext = await diagnostics.context(browser, { colorScheme: 'dark' });
   const readOnlyPage = await readonlyContext.newPage(); readOnlyPage.on('pageerror', e => errors.push(e.message));
   await readOnlyPage.goto(pathToFileURL(readonlyPath).href);
   assert.equal(await color(readOnlyPage, '.panel'), 'rgb(255, 255, 255)');
-  assert.equal(await readOnlyPage.locator('.moneyday').isVisible(), true);assert.equal(await readOnlyPage.locator('.bottom-nav,.tabs,#expenseCsvExport').count(), 0); await diagnostics.close(readonlyContext);
+  assert.equal(await readOnlyPage.locator('body.reader-ready').count(), 1);
+  assert.equal(await readOnlyPage.locator('.day.is-active').count(), 1);
+  assert.equal(await readOnlyPage.locator('#editBtn,#saveBtn,#expenseCsvExport,.expense-entry,.expense-actions,[contenteditable=true]').count(),0);
+  await choose(readOnlyPage,'dark');
+  assert.equal(await theme(readOnlyPage),'dark');
+  await tab(readOnlyPage,'money');
+  assert.equal(await readOnlyPage.locator('.moneyday').isVisible(), true);
+  assert.equal(await readOnlyPage.locator('#exchangeRate').isDisabled(),true);
+  await diagnostics.close(readonlyContext);
 
   diagnostics.scenario('print and responsive theme');
   await offline.emulateMedia({ media: 'print' });
@@ -171,6 +181,7 @@ try {
   await offline.screenshot({ path: path.join(output, 'desktop-dark.png'), fullPage: true });
   await diagnostics.close(context);
   assert.deepEqual(errors, []);
+  await checkExportParity({browser,diagnostics,output});
   console.log('Theme checks passed: preferences, sync, editing, dialogs, exports, print and responsive layout.');
   console.log('Screenshots and exported fixtures:', output);
 } catch (error) {
