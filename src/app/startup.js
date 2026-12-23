@@ -1,4 +1,5 @@
-const {parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,normalizeScheduleZone,scheduleInsertIndex,timetableWindow} = createTimetableCore();
+const timetableCore=createTimetableCore();
+const {parseTimetableTime,scheduleTimeValue,scheduleClockMask,scheduleClockValue,editScheduleClock,scheduleKindMode,timetableKind,layoutTimetableEvents,normalizeScheduleZone,scheduleInsertIndex,timetableWindow} = timetableCore;
 const cloneSnapshot=typeof structuredClone==='function'?structuredClone:clone;
 const draftStorage=createDraftStorage({DRAFT_DB_NAME:DRAFT_DB_NAME,DRAFT_RECORD_KEY:DRAFT_RECORD_KEY,DRAFT_SESSION_KEY:DRAFT_SESSION_KEY,LEGACY_CACHE_KEY:LEGACY_CACHE_KEY,LEGACY_DRAFT_RECORD_KEY:LEGACY_DRAFT_RECORD_KEY,PUBLIC_CACHE_RECORD_KEY:PUBLIC_CACHE_RECORD_KEY,TRIP_ID:TRIP_ID,clone:cloneSnapshot,showDraftStorageWarning:(...args)=>showDraftStorageWarning(...args)});
 const {draftCheckpointKey,readDraftCheckpoint,removeDraftCheckpoint,openDraftDatabase,acquireDraftLock,prepareDraftStorage,readDraftRecord,readPublicCache,invalidateWrites,retainDraft}=draftStorage;
@@ -264,55 +265,14 @@ updateEditableEmpty:(...args)=>updateEditableEmpty(...args),
 writeDraftRecord:(...args)=>writeDraftRecord(...args)});
 let {invalidateEditorEntry,setOperationBusy,cancelCurrentOperation,isOperationBusy,isOperationCancelled,currentOperationSignal,resetDraft,confirmSave,showInactivityWarning,closeEditorDialogs,handleExternalSignOut,logoutPreservingDraft,requestManualLogout,discardDraft,discardAndLogout,bindAuthentication,checkpointPendingHistory,isRevisionConflict,compactDiffMessage,resolveSaveConflict,persistState,publishRestore,saveAndFinish,requestFinishEditing,beginEditing,pauseScheduleEditing,requestAuthentication,runPurpose,requireEditor,isDirty,updateDirtyState,setEditable,recordHistory,queueHistory,initializeHistory,updateHistoryControls,moveHistory,setEditingUI,finishMutation,isSaveInFlight,bindEditingControls}=editingController;
 
-const navigationController=createNavigationController({$:$,
-$$:$$,
-body:body,
-iconSvg:(...args)=>iconSvg(...args),
-isOperationBusy:(...args)=>isOperationBusy(...args),
-isTimetableActive:(...args)=>isTimetableActive(...args),
-onLeaveScheduleEditing:(...args)=>pauseScheduleEditing(...args),
-syncScheduleView:(...args)=>syncScheduleView(...args)});
+const {navigationController,timetableController,clocksController}=createTripControls({
+  $, $$, body, CONFIG, TRIP_DAYS, PREVIEW_NOW, VISITOR_TIME_ZONE,
+  configDateParts, escapeHtml, dialogs, iconSvg, isOperationBusy, onLeaveScheduleEditing:pauseScheduleEditing,
+  core:timetableCore,
+  stripTransient:root=>stripTransient(root), refreshChecklistDeadlines
+});
 let {rememberScheduleDay,prefersReducedMotion,syncStickyOffsets,scheduleStickySync,observeStickyBars,disposeNavigation,tabAnchorTop,tabsArePinned,cancelTabScrollRelease,holdMainHeight,releaseMainHeight,alignPageToTabs,scrollTabs,revealSelectedTab,updateEditButton,syncSelectedPanel,updateContextControls,closeToolsMenu,toggleToolsMenu,bindNavigationControls}=navigationController;
-
-const timetableController=createTimetableController({$:$,
-$$:$$,
-DESTINATION_REFERENCE_LABEL:DESTINATION_REFERENCE_LABEL,
-DESTINATION_TIME_ZONE:DESTINATION_TIME_ZONE,
-PREVIEW_NOW:PREVIEW_NOW,
-TIMETABLE_KINDS:TIMETABLE_KINDS,
-TRIP_DAYS:TRIP_DAYS,
-body:body,
-closeDialog:dialogs.closeDialog,
-configDateParts:(...args)=>configDateParts(...args),
-escapeHtml:(...args)=>escapeHtml(...args),
-layoutTimetableEvents:(...args)=>layoutTimetableEvents(...args),
-normalizeScheduleZone,
-parseTimetableTime:(...args)=>parseTimetableTime(...args),
-showDialog:(...args)=>showDialog(...args),
-stripTransient:(...args)=>stripTransient(...args),
-syncDaySelection:id=>{rememberScheduleDay(id);syncSelectedPanel();revealSelectedTab('auto');},
-timetableKind:(...args)=>timetableKind(...args),
-timetableWindow:(...args)=>timetableWindow(...args),
-zonedDateKey:(...args)=>zonedDateKey(...args),
-zonedParts:(...args)=>zonedParts(...args)});
 let {disposeTimetable,timetableClock,timetableDate,timetableZoneName,readScheduleTime,readTimetableDays,timetableEventButton,renderTimetableOverview,renderTimetable,setScheduleView,syncScheduleView,openTimetableDetail,initializeTimetable,isTimetableActive}=timetableController;
-
-const clocksController=createClocksController({$:$,
-CONFIG:CONFIG,
-DESTINATION_REFERENCE_LABEL:DESTINATION_REFERENCE_LABEL,
-DESTINATION_TIME_ZONE:DESTINATION_TIME_ZONE,
-HOME_REFERENCE_LABEL:HOME_REFERENCE_LABEL,
-HOME_TIME_ZONE:HOME_TIME_ZONE,
-PREVIEW_NOW:PREVIEW_NOW,
-TRIP_DAYS:TRIP_DAYS,
-TRIP_END:TRIP_END,
-TRIP_FIRST_DATE:TRIP_FIRST_DATE,
-TRIP_LAST_DATE:TRIP_LAST_DATE,
-TRIP_START:TRIP_START,
-VISITOR_TIME_ZONE:VISITOR_TIME_ZONE,
-configEscape:(...args)=>configEscape(...args),
-onProgressTick:()=>{refreshChecklistDeadlines();timetableController.refreshTimetableClock();},
-rememberScheduleDay:(...args)=>rememberScheduleDay(...args)});
 let {dateKeyNumber,zonedDateNumber,updateTripProgress,zonedParts,zonedDateKey,timeZoneOffsetMinutes,updateWorldClocks,selectInitialTab,startTripClocks,disposeTripClocks}=clocksController;
 
 const documentController=createDocumentController({$:$,
@@ -460,13 +420,17 @@ let {materializeStagedPhotos,photoLabelFromName,createPhotoFigure,attachPhotos,m
 
 const exportsController=createExportsController({$:$,
 photoResources,
-$$:$$,
 CONFIG:CONFIG,
 EXPORT_BASE_NAME:EXPORT_BASE_NAME,
 TRANSIENT_MARKUP_SELECTOR:TRANSIENT_MARKUP_SELECTOR,
 blobToDataUrl:(...args)=>blobToDataUrl(...args),
 captureState:(...args)=>captureState(...args),
 clonePageForExport:dialogs.clonePageForExport,
+captureView:()=>({
+  panel:$('.day-radio:checked')?.id,day:navigationController.selectedScheduleDay(),
+  timetable:isTimetableActive(),range:timetableController.explicitRange(),
+  sorted:checklistController.isChecklistSortedByDue(),filter:checklistController.activeChecklistFilter()
+}),
 currentOperationSignal:(...args)=>currentOperationSignal(...args),
 fetchAsDataUrl:(...args)=>fetchAsDataUrl(...args),
 isOperationBusy:(...args)=>isOperationBusy(...args),
@@ -477,7 +441,7 @@ setStatus:(...args)=>setStatus(...args),
 showChoice:(...args)=>showChoice(...args),
 showDialog:(...args)=>showDialog(...args),
 todayLocal:(...args)=>todayLocal(...args)});
-let {stripTransient,embedPhotos,downloadHtml,resetArtifactTheme,setArtifactBanner,embedTripConfig,embedArtifactFont,exportOfflineHtml,appendReadonlyRuntime,exportStaticHtml,bindExportsControls}=exportsController;
+let {stripTransient,embedPhotos,exportOfflineHtml,exportStaticHtml,bindExportsControls}=exportsController;
 sessionService.initialize();bindAuthentication();
 bindLedgerControls();bindScheduleControls();bindChecklistControls();bindEditingControls();bindNavigationControls();bindDocumentControls();bindPhotosControls();bindVersionsControls();bindImportsControls();bindExportsControls();
 // @browser-fixture

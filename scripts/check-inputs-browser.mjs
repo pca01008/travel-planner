@@ -618,7 +618,7 @@ try {
       assert.ok(await artifact.evaluate(async () => (await document.fonts.load('700 16px "Pretendard Variable"', '여행 ABC 0123')).length > 0), 'Export embeds the real font for local files');
       assert.equal(await artifact.locator('#tripFontPreload').count(), 0, 'Export must not request a relative font preload');
       if (kind === 'editable') await ready(artifact);
-      if(kind==='editable')await tab(artifact);
+      await tab(artifact);
       assert.equal(await artifact.locator('main').evaluate(el=>el.inert),false);
       assert.equal(await artifact.getByRole('dialog').count(),0);
       const restored = artifact.locator(`[data-row-id="${rowId}"]`);
@@ -630,7 +630,7 @@ try {
       assert.equal(await restored.locator('.remark').isVisible(), false);
       assert.equal(await restored.locator('.schedule-note').isVisible(), false);
       assert.equal(await restored.locator('.schedule-warning').isVisible(), false);
-      await artifact.reload(); if (kind === 'editable') await ready(artifact); if(kind==='editable')await tab(artifact);
+      await artifact.reload(); if (kind === 'editable') await ready(artifact); await tab(artifact);
       assert.equal(await restored.locator('h3').textContent(), '');
       if (kind === 'editable') {
         await artifact.locator('#editBtn').click();
@@ -645,6 +645,7 @@ try {
         const outbound=[];
         await artifact.route('**/*',route=>{if(/^(file:|data:)/.test(route.request().url()))return route.continue();outbound.push(route.request().url());return route.abort();});
         await artifact.reload();
+        await tab(artifact);
         const photo=artifact.locator('.schedule-photo:not(.map-capture) img').first(),close=artifact.locator('#photoViewerClose');
         for(const [open,exit] of [['Enter','Escape'],['Space','Close'],['Enter','Backdrop'],['Enter','Back']]){
           const artifactUrlBefore=artifact.url();
@@ -668,7 +669,7 @@ try {
           assert.equal(await artifact.locator('main').evaluate(el=>el.inert),false);
           assert.equal(await artifact.locator('main').getAttribute('aria-hidden'),null);
           assert.equal(await artifact.locator('body').evaluate(el=>el.classList.contains('modal-open')),false);
-          await artifact.waitForFunction(()=>!history.state?.__tripReadonlyPhotoViewer);
+          await artifact.waitForFunction(()=>!history.state?.__tripDialog);
         }
         assert.deepEqual(outbound,[],'Read-only photo viewer works with every network request blocked');
       }

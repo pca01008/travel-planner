@@ -1,5 +1,5 @@
 /** Dialog stack, choice resolution, history back-button sync and focus restoration; no document I/O. */
-function createDialogs({$, $$, body, win = window}) {
+function createDialogs({$, $$, body, hideBackground=false, win = window}) {
   let noticeResolver=null, noticeInputValue='', countdownTimer=null, observer=null;
   const dialogFocusOrigins=new WeakMap(), openDialogStack=[];
   const backgroundInert=new Map();
@@ -115,7 +115,11 @@ function rememberDialogOrigin(dialog){
     dialogFocusOrigins.set(dialog,{element,selector,fallback:moreFallback||dialogFocusOrigins.get(parent)||menuFallback});
   }
 
-function setInertAttribute(element,value){
+function setInertAttribute(element,{inert:value,hidden}){
+    if(hideBackground){
+      if(hidden===null)element.removeAttribute('aria-hidden');
+      else element.setAttribute('aria-hidden',hidden);
+    }
     if(value===null)element.removeAttribute('inert');
     else element.setAttribute('inert',value);
   }
@@ -131,7 +135,8 @@ function updateDialogBackground(dialog=activeDialog()){
     }
     for(const element of background){
       if(backgroundInert.has(element))continue;
-      backgroundInert.set(element,element.getAttribute('inert'));
+      backgroundInert.set(element,{inert:element.getAttribute('inert'),hidden:element.getAttribute('aria-hidden')});
+      if(hideBackground)element.setAttribute('aria-hidden','true');
       element.inert=true;
     }
     body.classList.toggle('modal-open',Boolean(dialog));

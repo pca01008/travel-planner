@@ -3,7 +3,10 @@ import { selectTripTab } from './browser-fixtures.mjs';
 // Actual file input + application code, with a local revision-checked API only.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { downloadCopy } from './export-parity.mjs';
 import { pathToFileURL } from 'node:url';
 
 import { createBrowserDiagnostics } from './browser-diagnostics.mjs';
@@ -86,6 +89,33 @@ try {
     await page.goto(origin);await ready(page);
     row={...row,content:await state(page),revision:3};
     const baseline=structuredClone(row),initial=await state(page);
+    if(!mobile){
+      const dir=await mkdtemp(path.join(tmpdir(),'westbound-round-trip-'));
+      const working=await downloadCopy(page,'editable',path.join(dir,'working.html'));
+      const directReader=path.join(dir,'direct.html'),reader=path.join(dir,'reader.html'),roundTrip=path.join(dir,'round-trip.html');
+      await downloadCopy(page,'readonly',directReader);
+      const offline=await diagnostics.context(browser,{offline:true,acceptDownloads:true});
+      const local=await offline.newPage();
+      await local.goto(working);
+      await local.waitForSelector('body:not(.hydrating)');
+      await downloadCopy(local,'editable',roundTrip);
+      await downloadCopy(local,'readonly',reader);
+      await diagnostics.close(offline);
+      const file=page.locator('#importFileInput');
+      for(const copy of [directReader,reader]){
+        const previousReads=reads;
+        await file.setInputFiles(copy);
+        await page.locator('#noticeDialog').waitFor();
+        assert.match(await page.locator('#noticeMessage').innerText(),/오프라인 작업본이 아닙니다/);
+        await page.getByRole('button',{name:'확인',exact:true}).click();
+        assert.equal(reads,previousReads);
+      }
+      await file.setInputFiles(roundTrip);
+      await page.locator('#importDialog').waitFor();
+      assert.deepEqual(await page.locator('#importDiff li').allTextContents(),[],'Re-exported photos and data still match');
+      assert.equal(await page.locator('#importApply').isEnabled(),false);
+      await page.locator('#importCancel').click();
+    }
     const embedded=await page.evaluate(async snapshot=>(await window.__importTest.embedPhotos(snapshot)).state,initial);
     await upload(page,embedded);await page.locator('#importDialog').waitFor();
     assert.deepEqual(await page.locator('#importDiff li').allTextContents(),[],'Unchanged asset photos survive actual offline embedding');

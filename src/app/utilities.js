@@ -31,5 +31,6 @@
     const loading=$('#appLoading'),main=$('main');
     if(loading){loading.hidden=true;loading.setAttribute('aria-hidden','true');}
     if(main)main.removeAttribute('aria-busy');
+    if(OFFLINE_MODE)restoreExportView(navigationController,timetableController,checklistController);
     if(documentSession.snapshot().pendingDraft)queueDraftPersistence();
   }

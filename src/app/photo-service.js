@@ -83,7 +83,15 @@ async function fetchAsDataUrl(url){
     return withPhotoRequest(async signal=>{
       const absolute=new URL(url,location.href).href,response=await fetch(absolute,{cache:'force-cache',signal});
       if(!response.ok)throw new Error('사진 다운로드 실패 · HTTP '+response.status);
-      return blobToDataUrl(await response.blob());
+      const blob=await response.blob();
+      if(/^image\/(jpeg|png|webp)$/.test(blob.type))return blobToDataUrl(blob);
+      // A generic Content-Type would produce a data URL discarded on document load.
+      const header=String.fromCharCode(...new Uint8Array(await blob.slice(0,12).arrayBuffer()));
+      const type=header.startsWith('\x89PNG\r\n\x1a\n')?'image/png':
+        header.startsWith('\xff\xd8\xff')?'image/jpeg':
+        header.startsWith('RIFF')&&header.slice(8)==='WEBP'?'image/webp':null;
+      if(!type)throw new Error('사진 형식을 확인할 수 없습니다.');
+      return blobToDataUrl(blob.slice(0,blob.size,type));
     },60000,'사진 다운로드');
   }
 return Object.freeze({blobToDataUrl,dataUrlToBlob,photoExtension,compressImage,hashBlob,publicMediaUrl,isDuplicateUpload,withPhotoRequest,immutableBlobExists,uploadImmutableBlob,uploadPhotoBlobs,fetchAsDataUrl});

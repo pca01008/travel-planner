@@ -19,15 +19,9 @@
   const PUBLIC_CACHE_RECORD_KEY = 'public:'+TRIP_ID;
   const SESSION_MS = 30 * 60 * 1000;
   const WARNING_MS = 29 * 60 * 1000;
-  const TRIP_START = Date.parse(CONFIG.tripStart);
-  const TRIP_END = Date.parse(CONFIG.tripEnd);
   const HOME_TIME_ZONE = CONFIG.clocks?.home?.timeZone||'Asia/Seoul';
   const DESTINATION_TIME_ZONE = CONFIG.clocks?.destination?.timeZone||HOME_TIME_ZONE;
   const VISITOR_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone||HOME_TIME_ZONE;
-  const HOME_REFERENCE_LABEL = CONFIG.clocks?.homeReferenceLabel||CONFIG.clocks?.home?.label||'HOME';
-  const DESTINATION_REFERENCE_LABEL = CONFIG.clocks?.differenceLabel||CONFIG.clocks?.destination?.label||'DESTINATION';
-  const TRIP_FIRST_DATE = TRIP_DAYS[0].date;
-  const TRIP_LAST_DATE = TRIP_DAYS.at(-1).date;
   const DEFAULT_EXCHANGE_RATE = Number(CONFIG.ledger.defaultExchangeRate);
   const DEFAULT_BUDGET_KRW = Math.max(0,Number(CONFIG.ledger.defaultBudgetKrw)||0);
   const EXPORT_BASE_NAME = String(CONFIG.exportBaseName||TRIP_ID).replace(/[^a-zA-Z0-9_-]/g,'_');
@@ -80,4 +74,4 @@
     return {state:raw.content,revision:Math.max(0,revision),updatedAt:String(raw.updatedAt??''),cachedAt:String(raw.syncedAt??raw.updatedAt??''),source:'bundled'};
   })();
 
-const TIMETABLE_KINDS={activity:'관광',food:'식사',transit:'이동',stay:'숙소·휴식',other:'기타'};
+const {TIMETABLE_KINDS}=tripViews;

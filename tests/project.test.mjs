@@ -84,7 +84,7 @@ test('초기 기본 일정은 최신 공유본 확인이 끝날 때까지 노출
   assert.match(html, /hydrate\(\)\.catch\([\s\S]*?\.finally\(finishHydration\)/);
   assert.match(html, /className='viewing offline-mode hydrating'/);
   assert.match(html, /cloneLoading\.hidden=false/);
-  assert.match(html, /\.preview-banner,\.app-loading,\.tab-scroll/);
+  assert.match(html, /#previewBanner,#appLoading/);
 });
 
 test('current trip preserves schema 6; new trips use currency-aware schema 7', async () => {
@@ -124,16 +124,19 @@ test('사진은 초안에 스테이징되고 최종 저장에서만 업로드된
 
 test('공유용 HTML은 사진 포함과 독립 탭 런타임을 제공한다', async () => {
   const html = await readFile(appHtmlPath, 'utf8');
-  assert.match(html, /appendReadonlyRuntime/);
-  assert.match(html, /id='readonlyRuntime'/);
-  assert.match(html, /panel\.hidden=!active/);
+  const views = html.match(/<script id="tripViews">([\s\S]*?)<\/script>/)[1];
+  assert.doesNotThrow(() => new Function(views));
+  assert.match(views, /function openReader\(settings\)/);
+  assert.match(views, /createTimetableController/);
+  assert.doesNotMatch(views, /createEditingController|createSession\(|createDraftStorage|createTripRepository|indexedDB|supabase/i);
+  assert.match(html, /root\.dataset\.offline='false'/);
   assert.match(html, /label\.setAttribute\('aria-selected'/);
   assert.match(html, /event\.key==='ArrowRight'/);
-  assert.match(html, /embedPhotos\(captureState\(\),\{strict:false\}\)/);
+  assert.match(html, /embedPhotos\(state,\{strict:false\}\)/);
   assert.match(html, /const thumbData=!thumb\|\|thumb===full\?fullData:await fetchAsDataUrl\(thumb\)/);
   assert.match(html, /setOperationBusy\(true,\{cancelable:true,status:'오프라인 작업본 준비 중'\}\)/);
   assert.match(html, /setOperationBusy\(true,\{cancelable:true,status:'인쇄·공유용 사본 준비 중'\}\)/);
-  assert.match(html, /cloneDoc\.querySelectorAll\('main input,main select'\)/);
+  assert.match(html, /root\.querySelectorAll\('main input,main select'\)/);
 });
 
 test('offline import keeps document validation and stable ID contracts', async () => {

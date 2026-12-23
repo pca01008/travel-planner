@@ -13,6 +13,7 @@ Work now focuses on the existing app. Further Daylight development and productio
 | Task | Reference |
 |---|---|
 | Itinerary, timetable, PREP, ledger, draft recovery, installation, exports | [User guide](docs/USER_GUIDE.md) |
+| HTML export UI and offline verification | [Implementation checklist](docs/HTML_EXPORT_UI_PARITY_PLAN.md) |
 | Architecture, data, saving, permissions, SQL, source map, palette, typography | [Project guide](docs/PROJECT_GUIDE.md) · [Source map](docs/PROJECT_GUIDE.md#source-modules) · [Color roles](docs/PROJECT_GUIDE.md#color-palette) · [Typography](docs/PROJECT_GUIDE.md#typography) |
 | Setup, new trips, testing, deployment, snapshot sync, DB checks | [Operations guide](docs/OPERATIONS.md) · [New trips](docs/OPERATIONS.md#new-trip) · [Multi-trip rollout](docs/MULTI_TRIP_ROLLOUT.md) · [Validation](docs/OPERATIONS.md#validation) · [Snapshot sync](docs/OPERATIONS.md#snapshot-sync) |
 | Edit itinerary, PREP and ledger locally | [CLI setup](docs/OPERATIONS.md#ai-itinerary-cli) · [Commands and recovery](docs/OPERATIONS.md#trip-edit) · [Implementation plan](docs/TRIP_EDIT_CLI_PLAN.md) |
