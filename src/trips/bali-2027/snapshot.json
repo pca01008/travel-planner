@@ -1,0 +1,89 @@
+{
+  "tripId": "bali-2027",
+  "schemaVersion": 7,
+  "revision": 1,
+  "updatedAt": "2026-12-22T05:46:16.435454+00:00",
+  "syncedAt": "2026-12-26T22:39:10.519Z",
+  "content": {
+    "html": "<section class=\"panel day prepday\" role=\"tabpanel\" aria-labelledby=\"tab-prep\" tabindex=\"0\" id=\"panel-prep\"><div class=\"day-head\"><h2>PREP</h2><p>출발 전 체크리스트</p></div><div class=\"checklist\"><h3>Departure checklist</h3><label data-check-id=\"bali-check-passport\"><input type=\"checkbox\"><span contenteditable=\"false\">여권 유효기간(6개월 이상)·항공권 확인</span></label><label data-check-id=\"bali-check-evoa\"><input type=\"checkbox\"><span contenteditable=\"false\">인도네시아 도착비자(e-VOA) 및 세관신고(e-CD) 등록</span></label><label data-check-id=\"bali-check-tourism-levy\"><input type=\"checkbox\"><span contenteditable=\"false\">발리 관광세(Love Bali) 사전 납부 및 바우처 저장</span></label><label data-check-id=\"bali-check-grab\"><input type=\"checkbox\"><span contenteditable=\"false\">그랩(Grab)·고젝(Gojek) 앱 카드 등록 및 테스트</span></label><label data-check-id=\"bali-check-money\"><input type=\"checkbox\"><span contenteditable=\"false\">트래블 카드 IDR 충전 및 소액 루피아 현금 준비</span></label><label data-check-id=\"bali-check-essentials\"><input type=\"checkbox\"><span contenteditable=\"false\">수영복·선크림·모기기피제·샤워기 필터 준비</span></label></div></section><section class=\"panel day day1\" role=\"tabpanel\" aria-labelledby=\"tab-d1\" tabindex=\"0\" id=\"panel-d1\"><div class=\"day-head\"><h2>6/20<span>일요일 · DAY 1</span></h2><p contenteditable=\"false\">인천 출발 · 발리 도착</p></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-20-1\" data-schedule-kind=\"transit\"><div class=\"time\" contenteditable=\"false\">13:10<small>KST</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">인천공항 도착 및 출국 수속</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">인천국제공항(ICN) 제2터미널 · 출발 약 3시간 전 도착 목표</div></article></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-20-2\" data-schedule-kind=\"transit\"><div class=\"time\" contenteditable=\"false\">16:10<small>KST</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">발리행 출발</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">인천국제공항(ICN) 제2터미널 · 대한항공 KE431 · 하계 공개 운항표 기준, 발권 미확인</div><span class=\"chip\">AIRPORT / T2</span></article></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-20-3\" data-schedule-kind=\"transit\"><div class=\"time\" contenteditable=\"false\">22:10<small>WITA</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">발리공항 도착</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">응우라라이국제공항(DPS) 국제선 터미널 · 대한항공 KE431</div><span class=\"chip\">ARRIVAL / INTERNATIONAL</span></article></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-20-4\" data-schedule-kind=\"stay\"><div class=\"time\" contenteditable=\"false\">입국 수속 후</div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">짐바란 이동 및 늦은 체크인</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">수하물 수령 후 픽업 차량으로 이동. 숙소 후보는 아야나 리조트 발리. 자정을 넘길 수 있어 6/20 숙박과 늦은 도착 안내를 확인.</div></article></div></section><section class=\"panel day day2\" role=\"tabpanel\" aria-labelledby=\"tab-d2\" tabindex=\"0\" id=\"panel-d2\"><div class=\"day-head\"><h2>6/21<span>월요일 · DAY 2</span></h2><p contenteditable=\"false\">일정</p></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-21-1\" data-schedule-kind=\"stay\"><div class=\"time\" contenteditable=\"false\">오전~저녁</div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">아야나 리조트 휴식 (후보)</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">숙박 후보 2박차 · 늦은 조식, 오션 비치 풀, 저녁 무렵 락바에서 일몰</div></article></div></section><section class=\"panel day day3\" role=\"tabpanel\" aria-labelledby=\"tab-d3\" tabindex=\"0\" id=\"panel-d3\"><div class=\"day-head\"><h2>6/22<span>화요일 · DAY 3</span></h2><p contenteditable=\"false\">일정</p></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-22-1\" data-schedule-kind=\"stay\"><div class=\"time\" contenteditable=\"false\">오전</div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">아야나 리조트 휴식 (후보)</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">숙박 후보 3박차 · 오전은 리조트에서 휴식</div></article></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-22-2\" data-schedule-kind=\"activity\"><div class=\"time\" contenteditable=\"false\">15:30<small>WITA</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">울루와뚜 사원과 케착 공연 (후보)</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">15:30 차량 출발, 16:30 사원 도착 목표 · 18:00 케착 공연 후 숙소 복귀 · 운영 및 입장권 확인 필요</div></article></div></section><section class=\"panel day day4\" role=\"tabpanel\" aria-labelledby=\"tab-d4\" tabindex=\"0\" id=\"panel-d4\"><div class=\"day-head\"><h2>6/23<span>수요일 · DAY 4</span></h2><p contenteditable=\"false\">일정</p></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-23-1\" data-schedule-kind=\"stay\"><div class=\"time\" contenteditable=\"false\">12:00<small>WITA</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">아야나 체크아웃 (후보)</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">짐바란 숙박 후 점심을 먹고 누사두아로 이동</div></article></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-23-2\" data-schedule-kind=\"stay\"><div class=\"time\" contenteditable=\"false\">14:00<small>WITA</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">까유마니스 체크인 (후보)</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">14:00 이후 체크인 · 누사두아 풀빌라 1박차</div></article></div></section><section class=\"panel day day5\" role=\"tabpanel\" aria-labelledby=\"tab-d5\" tabindex=\"0\" id=\"panel-d5\"><div class=\"day-head\"><h2>6/24<span>목요일 · DAY 5</span></h2><p contenteditable=\"false\">일정</p></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-24-1\" data-schedule-kind=\"stay\"><div class=\"time\" contenteditable=\"false\">오전~오후</div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">풀빌라·비치클럽 휴식 (후보)</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">까유마니스 숙박 후보 2박차 · 늦은 조식, 전용 수영장, 비치클럽 산책 · 발리식 마사지는 선택</div></article></div></section><section class=\"panel day day6\" role=\"tabpanel\" aria-labelledby=\"tab-d6\" tabindex=\"0\" id=\"panel-d6\"><div class=\"day-head\"><h2>6/25<span>금요일 · DAY 6</span></h2><p contenteditable=\"false\">일정</p></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-25-1\" data-schedule-kind=\"stay\"><div class=\"time\" contenteditable=\"false\">오전~저녁</div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">풀빌라 자유 일정 (후보)</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">까유마니스 숙박 후보 3박차 · 빌라 캔들라이트 디너는 선택</div></article></div></section><section class=\"panel day day7\" role=\"tabpanel\" aria-labelledby=\"tab-d7\" tabindex=\"0\" id=\"panel-d7\"><div class=\"day-head\"><h2>6/26<span>토요일 · DAY 7</span></h2><p contenteditable=\"false\">발리 출발</p></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-26-1\" data-schedule-kind=\"stay\"><div class=\"time\" contenteditable=\"false\">12:00<small>WITA</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">까유마니스 체크아웃 (후보)</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">레이트 체크아웃 또는 데이유스 확인 · 기본 체크아웃이면 짐 보관과 샤워 가능 여부 확인 후 식사와 휴식</div></article></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-26-2\" data-schedule-kind=\"transit\"><div class=\"time\" contenteditable=\"false\">19:15<span class=\"schedule-time-end\">~19:30</span><small>WITA</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">리조트 출발</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">교통 상황에 맞춰 공항 샌딩 차량 출발 시각 조정 · 이동 계획</div></article></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-26-3\" data-schedule-kind=\"transit\"><div class=\"time\" contenteditable=\"false\">20:30<span class=\"schedule-time-end\">~20:45</span><small>WITA</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">발리공항 도착 및 귀국 수속</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">응우라라이국제공항(DPS) 국제선 터미널 · 출발 약 3시간 전 도착 목표</div></article></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-26-4\" data-schedule-kind=\"transit\"><div class=\"time\" contenteditable=\"false\">23:45<small>WITA</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">인천행 출발</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">응우라라이국제공항(DPS) 국제선 터미널 · 대한항공 KE432 · 하계 공개 운항표 기준, 발권 미확인 · 6/27 인천 도착</div><span class=\"chip\">AIRPORT / INTERNATIONAL</span></article></div></section><section class=\"panel day day8\" role=\"tabpanel\" aria-labelledby=\"tab-d8\" tabindex=\"0\" id=\"panel-d8\"><div class=\"day-head\"><h2>6/27<span>일요일 · DAY 8</span></h2><p contenteditable=\"false\">인천 도착</p></div><div class=\"timeline-row\" data-row-id=\"row-bali-2027-06-27-1\" data-schedule-kind=\"transit\"><div class=\"time\" contenteditable=\"false\">07:55<small>KST</small></div><div class=\"rail\"><i class=\"dot\"></i></div><article class=\"card\"><h3 data-placeholder=\"일정 제목\" data-empty=\"false\" contenteditable=\"false\">인천공항 도착</h3><div class=\"remark\" data-placeholder=\"장소 또는 메모\" data-empty=\"false\" contenteditable=\"false\">인천국제공항(ICN) 제2터미널 · 대한항공 KE432 · 입국 후 여행 종료</div><span class=\"chip\">ARRIVAL / T2</span></article></div></section><section class=\"panel day moneyday\" id=\"panel-money\" role=\"tabpanel\" aria-labelledby=\"tab-money\" tabindex=\"0\">\n    <div class=\"day-head\"><h2>가계부</h2><p>여행 경비 기록</p></div>\n    <div class=\"money-totals\">\n      <div class=\"money-total\">\n        <div class=\"money-total-head\"><small class=\"money-total-title\">총 지출 (원화 기준)</small><strong id=\"totalKrw\">₩0</strong></div>\n        <div class=\"money-total-breakdown\">\n          <span class=\"money-total-part\"><span class=\"money-total-base-label\">원화 결제</span> <b id=\"totalBaseOnly\">₩0</b></span>\n          <span class=\"money-total-plus\" aria-hidden=\"true\">+</span>\n          <span class=\"money-total-part\"><span class=\"money-total-quote-label\">루피아 결제</span> <b id=\"totalUsd\">IDR0</b> <span class=\"money-total-equiv\" id=\"totalQuoteBase\"></span></span>\n        </div>\n      </div>\n    </div>\n    <div class=\"exchange-rate\">\n      <div class=\"exchange-rate-heading\"><span class=\"exchange-rate-icon\" aria-hidden=\"true\">↔</span><div><strong>적용 환율</strong></div></div>\n      <label class=\"exchange-rate-control\"><span>1 IDR</span><b>=</b><input aria-label=\"1 IDR 기준 원화 환율\" id=\"exchangeRate\" inputmode=\"decimal\" type=\"text\" value=\"\"><span>KRW</span></label>\n      <span class=\"exchange-rate-updated\" id=\"exchangeRateUpdated\">수동 환율</span>\n    </div>\n    <div class=\"expense-entry is-collapsed\">\n      <button class=\"expense-entry-toggle\" data-icon=\"plus\" data-toggle-expense-entry=\"\" aria-expanded=\"false\" type=\"button\"><span class=\"button-icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\"></path></svg></span>새 경비 추가하기</button>\n      <div class=\"expense-entry-panel\">\n        <div class=\"expense-entry-head\"><strong>경비 추가</strong><button class=\"expense-entry-collapse\" data-toggle-expense-entry=\"\" type=\"button\">접기</button></div>\n        <div class=\"add-expense\">\n          <label><span>날짜</span><input id=\"expenseDate\" type=\"date\"></label>\n          <label class=\"expense-category\"><span>카테고리</span><select id=\"expenseCategory\"><option value=\"flight\">✈️ 항공</option><option value=\"hotel\">🏨 숙박</option><option value=\"food\">🍽️ 식비</option><option value=\"cafe\">☕ 카페·간식</option><option value=\"transport\">🚗 교통·픽업</option><option value=\"spa\">💆 스파·마사지</option><option value=\"ticket\">🎟️ 투어·티켓</option><option value=\"shopping\">🛍️ 쇼핑</option><option value=\"misc\">📦 기타</option></select></label>\n          <label class=\"expense-name\"><span>항목</span><input id=\"expenseName\" maxlength=\"80\" placeholder=\"예: 교통비\" type=\"text\"></label>\n          <div class=\"expense-amount-field\"><label class=\"\" for=\"expenseKrw\"><span>원화 (KRW)</span><input id=\"expenseKrw\" inputmode=\"decimal\" placeholder=\"0\" type=\"text\" aria-describedby=\"expenseKrwHint\" aria-invalid=\"false\"></label><div class=\"amount-meta\"><small class=\"amount-hint\" id=\"expenseKrwHint\"></small><button class=\"amount-auto-btn\" data-auto-krw=\"entry\" type=\"button\" hidden=\"\">자동 계산</button></div></div>\n          <label class=\"\" for=\"expenseUsd\"><span>루피아 (IDR)</span><input id=\"expenseUsd\" inputmode=\"decimal\" placeholder=\"선택 입력\" type=\"text\" aria-describedby=\"expenseUsdHint\" aria-invalid=\"false\"><small class=\"amount-hint\" id=\"expenseUsdHint\"></small></label>\n          <div class=\"expense-repeat-row\"><button type=\"button\" class=\"expense-repeat-switch\" role=\"switch\" aria-checked=\"false\" data-toggle-expense-repeat=\"\"><span class=\"switch-track\" aria-hidden=\"true\"></span><span>계속 입력</span></button></div><button class=\"btn\" data-icon=\"plus\" id=\"addExpense\" type=\"button\"><span class=\"button-icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\"></path></svg></span>경비 추가</button>\n        </div>\n      </div>\n    </div>\n    <div class=\"category-summary\" id=\"categorySummary\"></div>\n    <div class=\"category-manager edit-only mode-only\">\n      <div class=\"category-manager-head\"><strong>가계부 카테고리</strong><button class=\"btn\" data-icon=\"plus\" id=\"addCategoryBtn\" type=\"button\"><span class=\"button-icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\"></path></svg></span>카테고리 추가</button></div>\n      <div class=\"category-manager-list\" id=\"categoryManagerList\"></div>\n    </div>\n    <div class=\"expenses-section\">\n      <div class=\"expenses-head\"><strong>지출 내역</strong><button class=\"action-muted\" data-icon=\"export\" id=\"expenseCsvExport\" type=\"button\"><span class=\"button-icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 12v8h14v-8\"></path><path d=\"M12 3v12\"></path><path d=\"m7 10 5 5 5-5\"></path></svg></span>CSV 내보내기</button></div>\n      <div class=\"expenses\" id=\"expenses\"></div>\n    </div>\n  </section>",
+    "checks": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "expenses": [],
+    "budgetKrw": 0,
+    "categories": [
+      {
+        "id": "flight",
+        "icon": "✈️",
+        "name": "항공",
+        "system": false
+      },
+      {
+        "id": "hotel",
+        "icon": "🏨",
+        "name": "숙박",
+        "system": false
+      },
+      {
+        "id": "food",
+        "icon": "🍽️",
+        "name": "식비",
+        "system": false
+      },
+      {
+        "id": "cafe",
+        "icon": "☕",
+        "name": "카페·간식",
+        "system": false
+      },
+      {
+        "id": "transport",
+        "icon": "🚗",
+        "name": "교통·픽업",
+        "system": false
+      },
+      {
+        "id": "spa",
+        "icon": "💆",
+        "name": "스파·마사지",
+        "system": false
+      },
+      {
+        "id": "ticket",
+        "icon": "🎟️",
+        "name": "투어·티켓",
+        "system": false
+      },
+      {
+        "id": "shopping",
+        "icon": "🛍️",
+        "name": "쇼핑",
+        "system": false
+      },
+      {
+        "id": "misc",
+        "icon": "📦",
+        "name": "기타",
+        "system": true
+      },
+      {
+        "id": "deleted",
+        "icon": "🗑️",
+        "name": "삭제된 카테고리",
+        "system": true
+      }
+    ],
+    "exchangeRate": 0.09,
+    "currencyCodes": {
+      "base": "KRW",
+      "quote": "IDR"
+    },
+    "schemaVersion": 7,
+    "exchangeRateUpdated": ""
+  }
+}
