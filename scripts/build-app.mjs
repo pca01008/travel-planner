@@ -1,5 +1,5 @@
 // Deliberately small multi-trip source assembler: no runtime loader or new dependencies.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
@@ -40,13 +40,28 @@ function iconQuery(trip) {
 
 function renderTripCard({ trip, title, dates, route }) {
   const slug = escapeHtml(trip.slug);
-  return [
-    `    <a class="trip-card" href="./${slug}/" aria-labelledby="trip-title-${slug}" aria-describedby="trip-details-${slug}">`,
+  const summary = [
     `      <img class="trip-card-icon" src="./${slug}/icons/icon.svg${iconQuery(trip)}" alt="" width="32" height="32">`,
     '      <div class="trip-card-copy">',
     `        <strong id="trip-title-${slug}">${escapeHtml(title)}</strong>`,
     `        <span class="trip-details" id="trip-details-${slug}"><span>${escapeHtml(dates)}</span> <span>${escapeHtml(route)}</span></span>`,
-    '      </div>',
+    '      </div>'
+  ];
+  if (trip.slides) {
+    const name = escapeHtml(title);
+    return [
+      '    <div class="trip-card trip-with-slides">',
+      ...summary,
+      '      <div class="trip-actions">',
+      `        <a href="./${slug}/" aria-label="여행 일정 열기 (${name})" aria-describedby="trip-details-${slug}">여행 일정 열기</a>`,
+      `        <a href="./${slug}/slides.html" aria-label="여행 계획 슬라이드 (${name})">여행 계획 슬라이드</a>`,
+      '      </div>',
+      '    </div>'
+    ].join('\n');
+  }
+  return [
+    `    <a class="trip-card" href="./${slug}/" aria-labelledby="trip-title-${slug}" aria-describedby="trip-details-${slug}">`,
+    ...summary,
     '      <span class="trip-chevron" aria-hidden="true"></span>',
     '    </a>'
   ].join('\n');
@@ -157,6 +172,39 @@ async function emitBinary(sourceAbs, outputRelative, check) {
   }
 }
 
+export function slideFiles({ slug, slides }) {
+  if (!slides) return [];
+  const files = [`${slug}/slides.html`];
+  for (const asset of slides.assets) {
+    if (/[\\:#?%]/.test(asset) || asset.split('/').some(part => !part || part.startsWith('.'))) {
+      throw new Error(`Invalid slide asset: ${asset}`);
+    }
+    files.push(`${slug}/slide-assets/${asset}`);
+  }
+  return files;
+}
+
+async function buildSlides(trip, check) {
+  const files = new Set(slideFiles(trip));
+  // Only the generated deck and its dedicated asset directory belong to this step.
+  async function removeRetired(dir) {
+    for (const entry of await readdir(path.join(root, dir), { withFileTypes: true })) {
+      if (dir === trip.slug && !['slides.html', 'slide-assets'].includes(entry.name)) continue;
+      const file = `${dir}/${entry.name}`;
+      if (entry.isSymbolicLink()) throw new Error(`Unexpected slide symlink: ${file}`);
+      if (entry.isDirectory()) {
+        if (file === `${trip.slug}/slides.html`) throw new Error(`Expected a file: ${file}`);
+        await removeRetired(file);
+      } else if (!files.has(file)) {
+        if (check) throw new Error(`${file} is stale (retired). Run npm run build.`);
+        await unlink(path.join(root, file));
+      }
+    }
+  }
+  await removeRetired(trip.slug);
+  for (const file of files) await emitBinary(path.join(sourceRoot, 'trips', file), file, check);
+}
+
 export async function build({ check = false } = {}) {
   const registry = await import(pathToFileURL(path.join(sourceRoot, 'trips/registry.mjs')).href);
   const { TRIPS, SITE_TITLE = 'Travel Planner', SHARED_FONT_ASSETS = [], ICON_FILES = [] } = registry;
@@ -212,6 +260,7 @@ export async function build({ check = false } = {}) {
     for (const file of ICON_FILES) {
       await emitBinary(path.join(sourceRoot, 'trips', trip.slug, 'icons', file), `${trip.slug}/icons/${file}`, check);
     }
+    await buildSlides(trip, check);
   }
 
   hubTrips.sort((first, second) => first.start - second.start);

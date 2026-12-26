@@ -24,6 +24,7 @@ export const TRIPS = [
     swVersion: 'v7',
     iconVersion: 'canyon',
     headerArt: 'canyon',
+    slides: { assets: [] },
     chrome: {
       lightThemeColor: '#142b3d',
       darkThemeColor: '#101923',

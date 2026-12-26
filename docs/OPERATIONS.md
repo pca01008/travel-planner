@@ -158,6 +158,12 @@ Shared setup creates public documents, private editors, revision RPC, history, a
 
 Before launch check title/dates/route, tab count/order, PREP/day/ledger initial rules, clocks/offset, login/save/restore, photo prefix, `sw.js` `SHELL_PATHS`/`VERSION`, offline reimport, `npm test`/Actions. Keeping US West configuration leaves that trip unchanged. One project can share health checks; another needs fresh SQL/function/token/schedule.
 
+### Trip slides
+
+1. Review the HTML and media for public use. Copy the complete document to `src/trips/<slug>/slides.html`. Keep a **여행 목록** link to `../` in the website copy when replacing the deck. Use relative links under the Pages prefix and keep optional media in the adjacent `slide-assets/` directory.
+2. In `src/trips/registry.mjs`, set `slides: { assets: [] }` for a self-contained deck or list paths relative to that directory, e.g. `slides: { assets: ['cover.webp', 'images/day1.jpg'] }`. Keep the app's `assets` separate. Remove the entry to retire a deck.
+3. Run `npm run build` and `npm test`. The build removes retired files from the generated slide paths. Check mode rejects missing, changed or retired outputs. Review the hub, source and generated files together. Check direct entry, Back, rotation and media under the project prefix.
+
 <a id="validation"></a>
 
 ## Local and CI validation
@@ -301,7 +307,7 @@ On Windows, set `$env:PLAYWRIGHT_BROWSERS_PATH` if the browser cache is outside 
 
 ## Git and deployment
 
-Use one primary shell (PowerShell or WSL); inspect status/diff before/after. `.gitattributes` enforces LF. Preserve user edits, stage only intended files, and follow [AGENTS.md](../AGENTS.md) for metadata/permissions.
+Use one primary shell (PowerShell or WSL) and inspect status/diff before and after. `.gitattributes` enforces LF for text and preserves slide files byte-for-byte. Preserve user edits, stage only intended files, and follow [AGENTS.md](../AGENTS.md) for metadata/permissions.
 
 ```sh
 git status --short --branch
