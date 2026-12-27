@@ -158,6 +158,8 @@ Shared setup creates public documents, private editors, revision RPC, history, a
 
 Before launch check title/dates/route, tab count/order, PREP/day/ledger initial rules, clocks/offset, login/save/restore, photo prefix, `sw.js` `SHELL_PATHS`/`VERSION`, offline reimport, `npm test`/Actions. Keeping US West configuration leaves that trip unchanged. One project can share health checks; another needs fresh SQL/function/token/schedule.
 
+Bali's `짐바란 → 우붓` route is provisional. Update [`routeLabel`](../src/trips/bali-2027/config.js) and rebuild when the trip plan confirms which areas to visit.
+
 ### Trip slides
 
 The Bali deck is a static copy of `2027-bali/결과물/Dear-Bali.html` in the planning repository. After editing the original, refresh `src/trips/bali-2027/slides.html` and update `slide-assets/coast.webp` if the cover photo changed.
