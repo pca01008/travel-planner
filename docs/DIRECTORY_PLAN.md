@@ -1,55 +1,26 @@
-# Research and Website Directory Guide
+# Research and website directory guide
 
-This follows the small-project policy adopted on October 19, 2026. It supersedes the earlier proposal to update planning originals first and reorganize into `src/data/public`. This documentation update did not move folders or migrate trip data.
+## Choose a workspace
 
-The [user guide](USER_GUIDE.md#planning-policy) owns data placement; the [operations guide](OPERATIONS.md#maintenance) owns cleanup and backup.
+| Task | Workspace | Start here |
+| --- | --- | --- |
+| Plan US West or Bali | `planning/2027-us-west/` or `planning/2027-bali/` | The trip README, then its planning and research files |
+| Use a shared trip | [User guide](USER_GUIDE.md#planning-policy) | The published document for the selected trip |
+| Change the app | `website/` | [Source map](PROJECT_GUIDE.md#source-modules) and [operations](OPERATIONS.md) |
 
-## Current layout
+The two planning repositories are private and independent. Their parent folders stay outside Git. Each trip keeps plans in `계획/`, research in `조사자료/` and selected deliverables in `결과물/`. Only the README indexes in `예약자료/` and `보관/` belong in Git. Back up originals separately. Planning files do not automatically update the website. A new planning folder does not register a trip.
 
-```text
-D:\Workspace\travel\
-├─ planning\
-│  ├─ 2027-us-west\
-│  └─ 2027-bali\
-└─ website\
-   ├─ index.html
-   ├─ trip-config.js
-   ├─ trip-config.template.js
-   ├─ assets\
-   └─ docs\
-```
+## Website paths
 
-Only major paths are shown. A research folder does not imply that an app or server registration exists for that trip.
+| Editable source | Published output |
+| --- | --- |
+| [Hub template](../src/hub/index.html) and [trip registry](../src/trips/registry.mjs) | Root `index.html` |
+| Shared modules in `src/` and trip files in `src/trips/<slug>/` | `<slug>/index.html`, `<slug>/trip-config.js`, PWA files and assets |
 
-## Planning
+Keep the existing `us-west-2027/` and `bali-2027/` URLs. Run `npm run build` after source edits and commit the generated changes with their source. The [snapshot workflow](OPERATIONS.md#snapshot-sync) manages the bundled offline copy. Keep private planning backups out of it.
 
-Store research, alternatives, booking evidence, and decision reasons by trip. Add only useful material; existing filenames may remain.
+## Local work and records
 
-| Optional example | Purpose |
-|---|---|
-| `trip-overview.md` | Dates, travelers, preferences, constraints |
-| `itinerary.md` | Candidate routes or dated historical plans |
-| `budget.csv` | Estimates and cost comparisons |
-| `decisions.md` | Reasons for selections or changes |
-| `research/` | Accommodation, transport, attractions, sources, check dates |
-| `bookings/` | Confirmations and related documents |
-
-These are examples, not mandatory files. Separate confirmed facts, candidates, and unverified information. Record sources and verification dates for prices, opening hours, and booking terms. Follow the [transition procedure](OPERATIONS.md#planning-transition) for existing itinerary and budget files.
-
-## Website
-
-Keep `index.html` and `trip-config.js`. See [main files](../README.md#main-files) and the [project guide](PROJECT_GUIDE.md) for storage details.
-
-The app does not read or synchronize `planning` files. The current workflow needs neither `src/data/public` separation nor a trip picker. Follow [new-trip reuse](OPERATIONS.md#new-trip) for another trip.
-
-## Project connections and retention
-
-| Connected folder | Work |
-|---|---|
-| `travel\website` | Website development and maintenance |
-| `travel\planning\2027-us-west` | US West research, comparisons, booking evidence |
-| `travel\planning\2027-bali` | Bali research, comparisons, booking evidence |
-
-Connect the folder needed for the task and follow its `AGENTS.md`, if present. Apply confirmed information according to the [data policy](USER_GUIDE.md#planning-policy).
-
-Keep `website` as its existing independent Git repository. Back up `planning` as files or in a separate repository as needed; the parent `travel` directory need not become one repository. See [operations](OPERATIONS.md) for Git, deployment, and backup.
+- Follow [maintenance](OPERATIONS.md#maintenance) for local `work/` files, logs and backups.
+- Keep dated verification evidence in `docs/archive/`. The [UI preview builder](../scripts/build-ui-preview.mjs) reads `docs/ui-concepts/`.
+- Keep the existing Daylight and preview URLs intact. See [deployment](OPERATIONS.md#deployment) and [adding a trip](OPERATIONS.md#new-trip).

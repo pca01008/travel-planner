@@ -124,7 +124,13 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
     await copyFile(path.join(root,critical),path.join(site,critical));
   }
   await writeFile(path.join(site,'index.html'),'wrong commit');assert.notEqual(check(),0);await copyFile(path.join(root,'index.html'),path.join(site,'index.html'));
-  await mkdir(path.join(site,'docs'));await writeFile(path.join(site,'docs/private.md'),'fixture');assert.notEqual(check(),0);
+  for (const folder of ['docs', 'work']) {
+    const dir = path.join(site, folder);
+    await mkdir(dir);
+    await writeFile(path.join(dir, 'private.md'), 'fixture');
+    assert.notEqual(check(), 0, folder + ' must stay outside Pages');
+    await rm(dir, { recursive: true });
+  }
 });
 
 // The probe uses the production gate without a branch-protection check named required.

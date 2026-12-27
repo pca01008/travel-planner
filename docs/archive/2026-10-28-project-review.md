@@ -1,6 +1,6 @@
 # Project review — 2026-10-28
 
-Status: complete, including the resumed verification supplement at 2026-10-28 16:11 KST. [Progress and handoff](../REVIEW_2026-10-28_PROGRESS.md).
+Status: complete, including the resumed verification supplement at 2026-10-28 16:11 KST. [Progress and handoff](2026-10-28-review-checkpoint.md).
 
 ## Conclusion
 

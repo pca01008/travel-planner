@@ -8,6 +8,8 @@ Thumbs.db
 
 # Local design references and raw source assets (not deployed)
 /.codex-remote-attachments/
+/.codex-attachments/
+/work/
 /.agents/
 /reference.html
 /airbnb.png

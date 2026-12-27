@@ -232,6 +232,8 @@ test('문서와 GitHub 검증 설정은 스키마 6 운영 방식과 일치한�
   assert.match(workflow, /run: npm run test:ci -- --suite=validate/);
   assert.match(ignore, /\/reference\.html/);
   assert.match(pages, /^  - docs\s*$/m);
+  assert.match(pages, /^  - work\s*$/m);
+  assert.match(ignore, /^\/work\/\s*$/m);
   for (const [index, content] of contents.entries()) {
     for (const [, href] of content.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
       if (/^(?:[a-z][a-z\d+.-]*:|#)/i.test(href)) continue;
