@@ -17,6 +17,14 @@ test('핵심 배포 파일이 존재한다', async () => {
   contents.forEach((content, index) => assert.ok(content.length > 0, `${files[index]}가 비어 있습니다.`));
 });
 
+test('슬라이드 직접 방문자는 여행 목록으로 돌아갈 수 있다', async () => {
+  for (const trip of TRIPS.filter(trip => trip.slides)) {
+    const html = await readFile(path.join(root, trip.slug, 'slides.html'), 'utf8');
+    const links = html.match(/<a\b[^>]*\bhref=["']\.\.\/["'][^>]*>[\s\S]*?<\/a>/gi) || [];
+    assert.ok(links.some(link => link.includes('여행 목록')), `${trip.slug} 슬라이드에 여행 목록 링크가 없습니다.`);
+  }
+});
+
 test('테스트 미리보기는 실제 미국 서부 index.html을 참조한다', async () => {
   for (const file of ['test.html', 'test2.html']) {
     const html = await readFile(path.join(root, file), 'utf8');

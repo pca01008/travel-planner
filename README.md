@@ -81,7 +81,7 @@ Unsaved drafts: IndexedDB in the current browser
 | Task | Reference |
 |---|---|
 | Itinerary, timetable, PREP, ledger, draft recovery, installation, exports | [User guide](docs/USER_GUIDE.md) |
-| Planned trip-selector links to standalone presentations | [Trip plan slides · 여행 계획 슬라이드](docs/TRIP_PLAN_SLIDES.md) |
+| Trip selector mini albums and presentations | [Viewing slides](docs/USER_GUIDE.md#screens-and-navigation) · [Updating slides](docs/OPERATIONS.md#trip-slides) · [Original proposal](docs/TRIP_PLAN_SLIDES.md) |
 | HTML export UI and offline verification | [Implementation checklist](docs/HTML_EXPORT_UI_PARITY_PLAN.md) |
 | Architecture, data, saving, permissions, SQL, source map, palette, typography | [Project guide](docs/PROJECT_GUIDE.md) · [Source map](docs/PROJECT_GUIDE.md#source-modules) · [Color roles](docs/PROJECT_GUIDE.md#color-palette) · [Typography](docs/PROJECT_GUIDE.md#typography) |
 | Setup, new trips, testing, deployment, snapshot sync, DB checks | [Operations guide](docs/OPERATIONS.md) · [New trips](docs/OPERATIONS.md#new-trip) · [Multi-trip rollout](docs/MULTI_TRIP_ROLLOUT.md) · [Validation](docs/OPERATIONS.md#validation) · [Snapshot sync](docs/OPERATIONS.md#snapshot-sync) |

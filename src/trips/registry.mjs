@@ -24,6 +24,10 @@ export const TRIPS = [
     swVersion: 'v7',
     iconVersion: 'canyon',
     headerArt: 'canyon',
+    slides: {
+      assets: [],
+      thumbnails: ['antelope.webp', 'las-vegas.webp', 'grand-canyon.webp']
+    },
     chrome: {
       lightThemeColor: '#142b3d',
       darkThemeColor: '#101923',
@@ -52,6 +56,10 @@ export const TRIPS = [
     swVersion: 'v5',
     iconVersion: 'ubud2',
     headerArt: 'ubud',
+    slides: {
+      assets: [],
+      thumbnails: ['coast.webp']
+    },
     chrome: {
       lightThemeColor: '#133128',
       darkThemeColor: '#0f1a16',

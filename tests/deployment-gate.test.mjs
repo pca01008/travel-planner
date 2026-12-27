@@ -94,8 +94,9 @@ test('publication requires aggregate and same-commit artifact, only main pushes 
   assert.match(deploy,/needs: \[required, pages-build\]/);assert.match(deploy,/github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);assert.match(deploy,/Reject a superseded release/);
   assert.doesNotMatch(workflow.split('\n  deploy:')[0],/pages: write|id-token: write/);
 });
-test('artifact checker rejects omitted/modified assets and leaked authoring paths',async()=>{
+test('artifact checker rejects omitted/modified assets and leaked authoring paths',async t=>{
   const root=fileURLToPath(new URL('../',import.meta.url)),site=await mkdtemp(path.join(tmpdir(),'westbound-pages-artifact-'));
+  t.after(() => rm(site, { recursive: true, force: true }));
   const check=()=>spawnSync(process.execPath,[path.join(root,'scripts/check-pages-artifact.mjs'),site],{stdio:'ignore'}).status;
   assert.notEqual(check(),0);
   // An incomplete package omitting icons, precached maps, fonts or daylight config must fail.
@@ -109,7 +110,11 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
       `${trip.slug}/index.html`,`${trip.slug}/trip-config.js`,`${trip.slug}/sw.js`,`${trip.slug}/pwa.js`,`${trip.slug}/manifest.webmanifest`,
       `${trip.slug}/assets/PretendardVariable-1.3.9.woff2`,`${trip.slug}/assets/OFL-Pretendard.txt`,
       ...ICON_FILES.map(icon=>`${trip.slug}/icons/${icon}`),
-      ...(trip.assets||[]).map(asset=>`${trip.slug}/assets/${asset}`)
+      ...(trip.assets||[]).map(asset=>`${trip.slug}/assets/${asset}`),
+      ...(trip.slides ? [
+        `${trip.slug}/slides.html`,
+        ...[...trip.slides.assets, ...(trip.slides.thumbnails || [])].map(asset=>`${trip.slug}/slide-assets/${asset}`)
+      ] : [])
     ]),
     'daylight/index.html','daylight/trip-config.js','daylight/sw.js','daylight/pwa.js','daylight/manifest.webmanifest',
     'daylight/icons/icon.svg','daylight/icons/icon-192.png','daylight/icons/icon-512.png','daylight/icons/apple-touch-icon.png',
@@ -131,6 +136,55 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
     assert.notEqual(check(), 0, folder + ' must stay outside Pages');
     await rm(dir, { recursive: true });
   }
+});
+
+test('Pages checks declared slide bytes outside the worker and rejects retired files', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'westbound-pages-slides-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const site = path.join(root, 'site');
+  const checker = path.join(root, 'scripts/check-pages-artifact.mjs');
+  const check = error => {
+    const result = spawnSync(process.execPath, [checker, site], { encoding: 'utf8' });
+    if (!error) return assert.equal(result.status, 0, result.stderr);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, error);
+  };
+  await mkdir(path.dirname(checker));
+  for (const file of ['check-pages-artifact.mjs', 'build-app.mjs']) {
+    await copyFile(new URL('../scripts/' + file, import.meta.url), path.join(root, 'scripts', file));
+  }
+  await mkdir(path.join(root, 'src/trips'), { recursive: true });
+  const registry = path.join(root, 'src/trips/registry.mjs');
+  await writeFile(registry, "export const TRIPS = [{ slug: 'trip', slides: { assets: ['a.jpg'], thumbnails: ['thumb.webp'] } }];");
+  const deck = 'trip/slides.html', asset = 'trip/slide-assets/a.jpg', thumb = 'trip/slide-assets/thumb.webp';
+  for (const dir of [root, site]) {
+    for (const file of ['index.html', 'assets/PretendardVariable-1.3.9.woff2', 'assets/OFL-Pretendard.txt',
+      'trip/assets/OFL-Pretendard.txt', deck, asset, thumb]) {
+      await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
+      await writeFile(path.join(dir, file), 'fixture');
+    }
+    for (const slug of ['daylight', 'trip']) {
+      await mkdir(path.join(dir, slug), { recursive: true });
+      await writeFile(path.join(dir, slug, 'sw.js'), 'const SHELL_PATHS = [];');
+      await writeFile(path.join(dir, slug, 'manifest.webmanifest'), '{}');
+    }
+  }
+  check();
+  for (const file of [deck, asset, thumb]) {
+    await rm(path.join(site, file));
+    check(/ENOENT/);
+    await writeFile(path.join(site, file), 'stale!!');
+    check(/Published asset differs: trip\//);
+    await copyFile(path.join(root, file), path.join(site, file));
+  }
+  await writeFile(registry, "export const TRIPS = [{ slug: 'trip' }];");
+  check(/Unexpected published slide file/);
+  await rm(path.join(site, deck));
+  check(/Unexpected published slide file: trip\/slide-assets\/a.jpg/);
+  await rm(path.join(site, asset));
+  check(/Unexpected published slide file: trip\/slide-assets\/thumb.webp/);
+  await rm(path.join(site, thumb));
+  check();
 });
 
 // The probe uses the production gate without a branch-protection check named required.
