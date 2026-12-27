@@ -56,6 +56,10 @@ export const TRIPS = [
     swVersion: 'v5',
     iconVersion: 'ubud2',
     headerArt: 'ubud',
+    slides: {
+      assets: [],
+      thumbnails: ['coast.webp']
+    },
     chrome: {
       lightThemeColor: '#133128',
       darkThemeColor: '#0f1a16',

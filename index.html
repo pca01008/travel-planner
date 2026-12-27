@@ -90,12 +90,21 @@ a.trip-card>.trip-chevron{grid-area:1/3/3;color:var(--interaction)}
         슬라이드
       </a>
     </div>
-    <a class="trip-card" href="./bali-2027/" aria-labelledby="trip-title-bali-2027" aria-describedby="trip-details-bali-2027">
+    <div class="trip-card trip-with-slides">
+      <a class="trip-plan" href="./bali-2027/" aria-label="일정 보기 (발리 여행)" aria-describedby="trip-details-bali-2027">
         <img class="trip-card-icon" src="./bali-2027/icons/icon.svg?v=ubud2" alt="" width="38" height="38">
         <strong id="trip-title-bali-2027">발리 여행</strong>
         <span class="trip-details" id="trip-details-bali-2027"><span>2027. 6. 20 – 6. 27</span> <span>인천 → 발리 → 인천</span></span>
-        <span class="trip-chevron" aria-hidden="true"></span>
-    </a>
+        <span class="trip-open">일정 보기<span class="trip-chevron" aria-hidden="true"></span></span>
+      </a>
+      <a class="trip-slides" href="./bali-2027/slides.html" aria-label="슬라이드 보기 (발리 여행)">
+        <span class="trip-album" aria-hidden="true">
+          <img src="./bali-2027/slide-assets/coast.webp" alt="" width="68" height="47">
+          <svg viewBox="0 0 24 24"><path d="M9 6.9Q9 5.7 10.2 6.4L18 11Q19.5 12 18 13L10.2 17.6Q9 18.3 9 17.1Z"/></svg>
+        </span>
+        슬라이드
+      </a>
+    </div>
   </nav>
 </main>
 </body>
