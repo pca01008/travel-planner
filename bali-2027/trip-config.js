@@ -14,7 +14,7 @@ window.TRIP_CONFIG = {
   title: '발리 여행',
   kicker: 'BALI · 2027',
   travelDatesLabel: '2027. 6. 20 – 6. 27',
-  routeLabel: '인천 → 발리 → 인천',
+  routeLabel: '짐바란 → 우붓',
   tripStart: '2027-06-20T16:10:00+09:00',
   tripEnd: '2027-06-27T07:55:00+09:00',
   progress: {
