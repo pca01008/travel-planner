@@ -50,7 +50,7 @@ function createExportsController({$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_SEL
     resetArtifactTheme(root);
     root.dataset.artifactType=type;
     root.dataset.exportView=JSON.stringify(captureView());
-    root.querySelectorAll('#pwaRegistration,#tripFontPreload,link[rel="manifest"],link[rel="icon"],link[rel="apple-touch-icon"],script[src*="supabase"]').forEach(el=>el.remove());
+    root.querySelectorAll('meta[property^="og:"],#pwaRegistration,#tripFontPreload,link[rel="manifest"],link[rel="icon"],link[rel="apple-touch-icon"],script[src*="supabase"]').forEach(el=>el.remove());
     const label=document.createElement('span');
     label.className='trip-list-link file-label';
     label.textContent=type==='editable'?'오프라인 작업본':'읽기 전용';

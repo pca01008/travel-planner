@@ -1,5 +1,5 @@
 // Deliberately small multi-trip source assembler: no runtime loader or new dependencies.
-import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
@@ -32,6 +32,34 @@ export async function assemble(file, vars = {}, ancestors = []) {
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+}
+
+export function shareFiles({ HUB_SHARE, TRIPS }) {
+  const previews = [HUB_SHARE, ...TRIPS.flatMap(trip => [trip.share, trip.slides?.share])];
+  return previews.filter(preview => preview?.image).map(({ image }) => {
+    if (!/^[\w.-]+\.jpg$/.test(image)) throw new Error(`Invalid share image: ${image}`);
+    return `assets/share/${image}`;
+  });
+}
+
+function renderShareMeta({ SITE_URL, SITE_TITLE }, page, { title, description, image, alt }) {
+  if (!SITE_URL) return '';
+  if (!title || !description || !alt || !image) {
+    throw new Error(`Invalid link preview for ${page || 'index.html'}`);
+  }
+  const fields = {
+    type: 'website',
+    site_name: SITE_TITLE,
+    url: new URL(page, SITE_URL).href,
+    title, description,
+    image: new URL(`assets/share/${image}`, SITE_URL).href,
+    'image:type': 'image/jpeg',
+    'image:width': 800,
+    'image:height': 400,
+    'image:alt': alt
+  };
+  return Object.entries(fields).map(([key, value]) =>
+    `<meta property="og:${key}" content="${escapeHtml(value)}">`).join('\n');
 }
 
 function iconQuery(trip) {
@@ -156,9 +184,8 @@ async function emitText(outputRelative, content, check) {
   }
 }
 
-async function emitBinary(sourceAbs, outputRelative, check) {
+async function emitBinary(expected, outputRelative, check) {
   const filename = path.join(root, outputRelative);
-  const expected = await readFile(sourceAbs);
   if (check) {
     let existing;
     try { existing = await readFile(filename); }
@@ -187,7 +214,7 @@ export function slideFiles({ slug, slides }) {
   return files;
 }
 
-async function buildSlides(trip, check) {
+async function buildSlides(trip, check, shareMeta) {
   const files = new Set(slideFiles(trip));
   // Only the generated deck and its dedicated asset directory belong to this step.
   async function removeRetired(dir) {
@@ -205,16 +232,29 @@ async function buildSlides(trip, check) {
     }
   }
   await removeRetired(trip.slug);
-  for (const file of files) await emitBinary(path.join(sourceRoot, 'trips', file), file, check);
+  for (const file of files) {
+    let bytes = await readFile(path.join(sourceRoot, 'trips', file));
+    if (shareMeta && file === `${trip.slug}/slides.html`) {
+      // Preserve the supplied deck, including line endings and embedded media.
+      const end = bytes.indexOf('</title>');
+      if (end < 0) throw new Error(`Missing slide title: ${file}`);
+      const at = end + '</title>'.length;
+      bytes = Buffer.concat([bytes.subarray(0, at), Buffer.from('\n' + shareMeta), bytes.subarray(at)]);
+    }
+    await emitBinary(bytes, file, check);
+  }
 }
 
 export async function build({ check = false } = {}) {
   const registry = await import(pathToFileURL(path.join(sourceRoot, 'trips/registry.mjs')).href);
   const { TRIPS, SITE_TITLE = 'Travel Planner', SHARED_FONT_ASSETS = [], ICON_FILES = [] } = registry;
   const hubTrips = [];
+  for (const file of shareFiles(registry)) await access(path.join(root, file));
   const pwaSource = path.join(sourceRoot, 'pwa/pwa.js');
   for (const trip of TRIPS) {
+    const share = { ...registry.HUB_SHARE, title: trip.manifest.name, description: trip.manifest.description, ...trip.share };
     const vars = {
+      shareMeta: renderShareMeta(registry, `${trip.slug}/`, share),
       palette: trip.palette,
       headerArt: escapeHtml(trip.headerArt || ''),
       iconQuery: iconQuery(trip),
@@ -252,24 +292,27 @@ export async function build({ check = false } = {}) {
     });
     await emitText(`${trip.slug}/sw.js`, swJs, check);
 
-    await emitBinary(pwaSource, `${trip.slug}/pwa.js`, check);
+    await emitBinary(await readFile(pwaSource), `${trip.slug}/pwa.js`, check);
 
     for (const file of SHARED_FONT_ASSETS) {
-      await emitBinary(path.join(root, 'assets', file), `${trip.slug}/assets/${file}`, check);
+      await emitBinary(await readFile(path.join(root, 'assets', file)), `${trip.slug}/assets/${file}`, check);
     }
     for (const file of trip.assets || []) {
-      await emitBinary(path.join(sourceRoot, 'trips', trip.slug, 'assets', file), `${trip.slug}/assets/${file}`, check);
+      await emitBinary(await readFile(path.join(sourceRoot, 'trips', trip.slug, 'assets', file)), `${trip.slug}/assets/${file}`, check);
     }
     for (const file of ICON_FILES) {
-      await emitBinary(path.join(sourceRoot, 'trips', trip.slug, 'icons', file), `${trip.slug}/icons/${file}`, check);
+      await emitBinary(await readFile(path.join(sourceRoot, 'trips', trip.slug, 'icons', file)), `${trip.slug}/icons/${file}`, check);
     }
-    await buildSlides(trip, check);
+    await buildSlides(trip, check, trip.slides && renderShareMeta(registry, `${trip.slug}/slides.html`, {
+      ...share, title: `${share.title} 슬라이드`, ...trip.slides.share
+    }));
   }
 
   hubTrips.sort((first, second) => first.start - second.start);
   const hubBanner = '<!-- Generated by npm run build from src/hub/index.html. Edit src/, not this file. -->\n';
   const hubHtml = (await assemble('hub/index.html', {
     siteTitle: escapeHtml(SITE_TITLE),
+    shareMeta: renderShareMeta(registry, '', { title: SITE_TITLE, ...registry.HUB_SHARE }),
     tripCards: hubTrips.map(renderTripCard).join('\n')
   })).replace('<!doctype html>\n', '<!doctype html>\n' + hubBanner);
   await emitText('index.html', hubHtml, check);

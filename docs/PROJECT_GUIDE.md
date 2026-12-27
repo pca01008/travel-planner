@@ -113,7 +113,7 @@ Validation uses `scripts/check-ci.mjs` for strict environment checks, child-proc
 | `src/app/utilities.js`, `ui-helpers.js` | Small shared helpers and status/storage-warning UI |
 | `src/trips/registry.mjs`, `src/trips/<slug>/*` | Multi-trip registry, per-trip settings, default itineraries, static photos and icons |
 | `src/hub/index.html`, `src/pwa/*` | Root trip-selector hub template and shared PWA/service-worker templates |
-| `src/trips/<slug>/slides.html`, `slide-assets/` | Optional presentation and its declared files, copied byte-for-byte to the same paths under `<slug>/` |
+| `src/trips/<slug>/slides.html`, `slide-assets/` | Optional deck with Open Graph tags inserted after the title. All other bytes and declared media are preserved. |
 
 Sources have explicit include order, not browser ES-module loading. Factories own migrated state and receive explicit collaborators; startup connects cyclic workflows with callbacks. Feature listeners bind once to stable roots and resolve current nodes after document replacement. Unit tests load complete factory files through `tests/helpers/factories.mjs`. `scripts/build-app.mjs` reads `src/trips/registry.mjs`, expands root-relative `@include` lines and allowlisted trip template tokens under `src/`, normalizes LF, and writes committed root `index.html` plus each `<slug>/` directory (`index.html`, `trip-config.js`, `manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/`, `assets/`). It rejects path escapes and cycles; `--check` rejects stale outputs without rewriting them. No runtime requests, bundler dependencies or extra runtime stylesheets are introduced. Exports remain self-contained. Search/edit `src/`; inspect generated output only for deployment/debugging.
 
@@ -192,6 +192,8 @@ Editor entry, refresh, and Realtime share one adoption rule: remote revisions mu
 ### Navigation and theme
 
 The build reads the trip list title, date range, and route from each trip configuration and sorts by `tripStart`. The shared trip header uses a relative link to the parent directory so the list works under the Pages project path. Standalone files show a mode label in its place.
+
+The builder adds static Open Graph tags to the hub, planners and slides. Each page has its own absolute URL. The [preview settings](OPERATIONS.md#link-previews) use public registry data. The Pages check verifies shared JPEGs in `assets/share/` separately from the offline shell. Downloaded HTML omits these tags.
 
 An optional registry `slides` entry makes the trip details and mini album sibling links to `./<slug>/` and `./<slug>/slides.html`. The hub loads only the album thumbnails or falls back to the trip icon. The presentation loads on navigation. The builder and Pages checker share the slide file list, including thumbnails. These files stay outside the app, offline shell and exports. See [updating slides](OPERATIONS.md#trip-slides).
 

@@ -28,6 +28,8 @@ On a card with a mini album, tap the trip details or **일정 보기** to open t
 
 **Dear Bali** currently shows the cover only. Use **일정 보기** on the Bali card for the daily itinerary.
 
+To share a trip in KakaoTalk, copy the link for the page you want to show. The trip list, planners and slides each have a separate preview. The title and image stay the same when you edit the itinerary.
+
 The header and app icon identify each trip. Bali shows sunrise over Ubud's rice terraces, and US West shows a canyon sunset. If an installed shortcut keeps its old icon, save any drafts and close the app. Review the icon update in Chrome or add the shortcut again from that trip's page.
 
 Section and Edit controls retain focus after pointer activation, including Safari/WebKit. Focus stays in the active dialog and returns to the opening control when it closes. Pressing the browser or mobile back button closes the active dialog (one level at a time for stacked dialogs) without leaving the app.

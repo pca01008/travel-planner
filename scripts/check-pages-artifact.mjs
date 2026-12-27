@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
-import { TRIPS } from '../src/trips/registry.mjs';
-import { slideFiles } from './build-app.mjs';
+import * as registry from '../src/trips/registry.mjs';
+import { shareFiles, slideFiles } from './build-app.mjs';
 
+const { TRIPS } = registry;
 const root = path.resolve(import.meta.dirname, '..');
 const site = path.resolve(process.argv[2] || '_site');
 
@@ -33,6 +34,7 @@ const required = new Set([
   'index.html',
   'assets/PretendardVariable-1.3.9.woff2',
   'assets/OFL-Pretendard.txt',
+  ...shareFiles(registry),
   ...(await Promise.all(TRIPS.map(async trip => [
     ...(await collectAppAssets(trip.slug)),
     ...slideFiles(trip),

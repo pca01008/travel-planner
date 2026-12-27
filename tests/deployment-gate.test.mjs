@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { TRIPS, ICON_FILES } from '../src/trips/registry.mjs';
+import { TRIPS, HUB_SHARE, ICON_FILES } from '../src/trips/registry.mjs';
 const workflow=await readFile(new URL('../.github/workflows/validate.yml',import.meta.url),'utf8');
 const SAMPLE_SHA='0123456789abcdef0123456789abcdef01234567';
 const OTHER_SHA='fedcba9876543210fedcba9876543210fedcba98';
@@ -106,7 +106,9 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
 
   const complete=[
     'index.html','assets/PretendardVariable-1.3.9.woff2','assets/OFL-Pretendard.txt',
+    `assets/share/${HUB_SHARE.image}`,
     ...TRIPS.flatMap(trip=>[
+      ...[trip.share, trip.slides?.share].filter(item=>item?.image).map(item=>`assets/share/${item.image}`),
       `${trip.slug}/index.html`,`${trip.slug}/trip-config.js`,`${trip.slug}/sw.js`,`${trip.slug}/pwa.js`,`${trip.slug}/manifest.webmanifest`,
       `${trip.slug}/assets/PretendardVariable-1.3.9.woff2`,`${trip.slug}/assets/OFL-Pretendard.txt`,
       ...ICON_FILES.map(icon=>`${trip.slug}/icons/${icon}`),
@@ -123,7 +125,8 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
   for(const name of complete){await mkdir(path.dirname(path.join(site,name)),{recursive:true});await copyFile(path.join(root,name),path.join(site,name));}
   assert.equal(check(),0);
 
-  for(const critical of ['us-west-2027/icons/icon-512.png','us-west-2027/assets/map-airbnb.9f74cd61fac3.webp','us-west-2027/assets/canyon-sunset.webp','bali-2027/index.html','bali-2027/assets/ubud-morning.webp','bali-2027/icons/icon-192.png','assets/OFL-Pretendard.txt','daylight/trip-config.js']){
+  for(const critical of ['us-west-2027/icons/icon-512.png','us-west-2027/assets/map-airbnb.9f74cd61fac3.webp','us-west-2027/assets/canyon-sunset.webp','bali-2027/index.html','bali-2027/assets/ubud-morning.webp','bali-2027/icons/icon-192.png','assets/OFL-Pretendard.txt','daylight/trip-config.js',
+    ...complete.filter(name=>name.startsWith('assets/share/'))]){
     await rm(path.join(site,critical));
     assert.notEqual(check(),0,`Omitting ${critical} must fail deployment gate`);
     await copyFile(path.join(root,critical),path.join(site,critical));

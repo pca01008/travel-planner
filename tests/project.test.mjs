@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_TRIP_SLUG, TRIPS } from '../src/trips/registry.mjs';
+import { parse } from 'parse5';
+import { DEFAULT_TRIP_SLUG, HUB_SHARE, SITE_URL, TRIPS } from '../src/trips/registry.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const appHtmlPath = path.join(root, DEFAULT_TRIP_SLUG, 'index.html');
@@ -17,9 +18,48 @@ test('핵심 배포 파일이 존재한다', async () => {
   contents.forEach((content, index) => assert.ok(content.length > 0, `${files[index]}가 비어 있습니다.`));
 });
 
-test('슬라이드 직접 방문자는 여행 목록으로 돌아갈 수 있다', async () => {
+test('여행 목록, 일정, 슬라이드의 정적 Open Graph 정보는 각 페이지와 공개 썸네일을 가리킨다', async () => {
+  assert.match(SITE_URL, /^https:\/\/[^?#]+\/$/);
+  const pages = [['', HUB_SHARE.image]];
+  for (const { slug, share, slides } of TRIPS) {
+    const image = share?.image ?? HUB_SHARE.image;
+    pages.push([`${slug}/`, image]);
+    if (slides) pages.push([`${slug}/slides.html`, slides.share?.image ?? image]);
+  }
+  for (const [page, image] of pages) {
+    const file = page.endsWith('.html') ? page : page + 'index.html';
+    const html = await readFile(path.join(root, file), 'utf8');
+    // Parse only the static head before large embedded fonts and app scripts.
+    const doc = parse(html.split(/<style\b|<script\b/i, 1)[0]);
+    const head = doc.childNodes.find(n => n.tagName === 'html').childNodes.find(n => n.tagName === 'head');
+    const og = new Map();
+    for (const node of head.childNodes.filter(n => n.tagName === 'meta')) {
+      const { property, content } = Object.fromEntries(node.attrs.map(a => [a.name, a.value]));
+      if (!property?.startsWith('og:')) continue;
+      assert.ok(content?.trim() && !og.has(property), `${file}: ${property}`);
+      og.set(property, content);
+    }
+    assert.equal(og.get('og:url'), SITE_URL + page, file);
+    assert.equal(og.get('og:type'), 'website');
+    for (const key of ['og:title', 'og:description', 'og:image:alt']) assert.ok(og.has(key), `${file}: ${key}`);
+    assert.equal(og.get('og:image'), `${SITE_URL}assets/share/${image}`, file);
+    const jpg = await readFile(path.join(root, 'assets/share', image));
+    assert.equal(og.get('og:image:type'), 'image/jpeg');
+    assert.equal(jpg.readUInt16BE(0), 0xffd8);
+    const frame = jpg.findIndex((byte, i) => byte === 0xff && [0xc0, 0xc2].includes(jpg[i + 1]));
+    assert.ok(frame > 0, file);
+    assert.equal(jpg.readUInt16BE(frame + 7), 800);
+    assert.equal(jpg.readUInt16BE(frame + 5), 400);
+    assert.equal(og.get('og:image:width'), '800');
+    assert.equal(og.get('og:image:height'), '400');
+  }
+});
+
+test('슬라이드 빌드는 공유 태그 외에 원본과 여행 목록 링크를 유지한다', async () => {
   for (const trip of TRIPS.filter(trip => trip.slides)) {
     const html = await readFile(path.join(root, trip.slug, 'slides.html'), 'utf8');
+    const source = await readFile(path.join(root, 'src/trips', trip.slug, 'slides.html'), 'utf8');
+    assert.ok(html.replace(/\n<meta property="og:[^>]+>/g, '') === source, trip.slug);
     const links = html.match(/<a\b[^>]*\bhref=["']\.\.\/["'][^>]*>[\s\S]*?<\/a>/gi) || [];
     assert.ok(links.some(link => link.includes('여행 목록')), `${trip.slug} 슬라이드에 여행 목록 링크가 없습니다.`);
   }
