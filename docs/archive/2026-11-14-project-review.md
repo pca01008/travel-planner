@@ -11,7 +11,7 @@ Fix Undo and editor field names first. Then protect the newest cached itinerary 
 - Reviewed source: `a178b19`, branch `codex/modularize-travel-app`.
 - Scope: functionality, desktop/mobile UI, accessibility, data integrity, test coverage, and deployment-test boundaries.
 - Deliverable: review and proposed work only. App sources, generated output, dependencies, SQL, and live data were not changed; no commit, push, or deployment was performed.
-- Existing untracked `docs/REVIEW_2026-11-14_PROGRESS.md` was preserved. Its scheduled implementation/release plan is separate from this report-only task.
+- Existing untracked [checkpoint](2026-11-14-review-checkpoint.md) was preserved. Its scheduled implementation/release plan is separate from this report-only task.
 - Evidence is from the current local source and isolated synthetic fixtures, not historical audit results or production accounts.
 
 ## First-principles assessment

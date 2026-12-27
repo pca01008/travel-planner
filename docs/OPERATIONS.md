@@ -543,7 +543,9 @@ Sandbox `ERR_NETWORK_ACCESS_DENIED` on localhost is an environment failure, not 
 
 ## Backup and data management
 
-Follow [data policy](USER_GUIDE.md#planning-policy)/[layout](DIRECTORY_PLAN.md).
+Follow the [data policy](USER_GUIDE.md#planning-policy) and [directory guide](DIRECTORY_PLAN.md).
+
+Use `work/` for local QA sessions and screenshots, and `work/logs/` for command output. Create these directories as needed. Keep reusable checks in `tests/` or `scripts/` after reviewing them for private inputs and machine-specific paths. Git ignores `work/` and Pages excludes it. Keep credentials in the existing secret store. Preserve useful local evidence separately before cleanup.
 
 - Export important states with photos. Git does not back up server data; versions retain 50 only.
 - Clean Storage only after checking current/all retained version references. UI deletion differs from file deletion.

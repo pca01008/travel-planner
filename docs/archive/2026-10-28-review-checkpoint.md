@@ -2,7 +2,7 @@
 
 ## Resume instructions
 
-Status: **complete, including resumed verification**. Read this file first, then [the report](archive/2026-10-28-project-review.md). Interrupted auth/UI probes completed with final IDs and stronger assertions. App fixes and deployment remain outside scope.
+Status: **complete, including resumed verification**. Read this file first, then [the report](2026-10-28-project-review.md). Interrupted auth/UI probes completed with final IDs and stronger assertions. App fixes and deployment remain outside scope.
 
 ## Scope and constraints
 

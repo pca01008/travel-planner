@@ -10,7 +10,7 @@ An owner can say “1월 24일 오후 6시에 저녁 식사 추가해 줘.” On
 
 | Contract | Implementation reference |
 |---|---|
-| Trip `us-west-2027` uses schema 6 and KRW/USD. Match a calendar date against `days[].date` and use its one-based `.dayN` panel. Some travel days contain both KST and PST events. | [Trip settings](../src/trip/config.js) · [Trip dates](../src/trip/days.js) · [Day rendering](../src/app/config.js) |
+| Trip `us-west-2027` uses schema 6 and KRW/USD. Match a calendar date against `days[].date` and use its one-based `.dayN` panel. Some travel days contain both KST and PST events. | [Trip settings](../src/trips/us-west-2027/config.js) · [Trip dates](../src/trips/us-west-2027/days.js) · [Day rendering](../src/app/config.js) |
 | One row in `trip_documents` holds the entire published document. `content.html` includes the schedule. Expenses, rates, checks and other fields travel in the same save. The website adds a `.timeline-row` at the end of the selected day. | [Document adapter](../src/app/document.js) · [Schedule editor](../src/app/schedule-editor.js) |
 | `save_trip_document` checks the authenticated editor and expected revision, updates the document and writes a version in one transaction. It returns `version_id`, `revision` and `updated_at`. The server retains the latest 50 versions and caps the note at 120 characters. | [RPC and authorization](../supabase_setup.sql) · [Client calls](../src/app/trip-repository.js) |
 | The version list displays the note, ID and save time. **미리보기** opens that snapshot. **비교** compares the selected snapshot with the current screen. The database records the editor account as `created_by`. The `AI ·` note is the visible label. | [Version UI](../src/app/versions.js) · [User guide](USER_GUIDE.md) |

@@ -43,7 +43,7 @@ Windows verification completed on November 7, 2026 (KST) against application com
 - Playwright 1.62.1: 16/16 Chromium suites and 6/6 Firefox/WebKit functional groups passed. The longest Chromium suite was drafts at 211.9s of its 300s deadline. All suites stayed below the timing warning threshold.
 - WebKit exercised theme selection through the keyboard. Chromium covered the visual checks.
 
-The [checkpoint](../REVIEW_2026-11-06_PROGRESS.md) identifies the local logs.
+The [checkpoint](2026-11-06-review-checkpoint.md) identifies the local logs.
 
 ## Release
 
