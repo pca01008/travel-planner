@@ -158,6 +158,8 @@ Shared setup creates public documents, private editors, revision RPC, history, a
 
 Before launch check title/dates/route, tab count/order, PREP/day/ledger initial rules, clocks/offset, login/save/restore, photo prefix, `sw.js` `SHELL_PATHS`/`VERSION`, offline reimport, `npm test`/Actions. Keeping US West configuration leaves that trip unchanged. One project can share health checks; another needs fresh SQL/function/token/schedule.
 
+Bali's `짐바란 → 우붓` route is provisional. Update [`routeLabel`](../src/trips/bali-2027/config.js) and rebuild when the trip plan confirms which areas to visit.
+
 ### Link previews
 
 Keep `SITE_URL` in [the registry](../src/trips/registry.mjs) set to the public HTTPS project URL with its trailing slash. For a new thumbnail, put a public [800 × 400 JPEG](https://devtalk.kakao.com/t/og-image-og/139618) in `assets/share/` and set `image` (filename only) and `alt` together under `HUB_SHARE`, the trip's `share`, or `slides.share`. Use a fresh filename when replacing an image. Trip previews default to the hub image and manifest text. Slides inherit the trip image unless overridden. Set `title` and `description` to customize the text.
