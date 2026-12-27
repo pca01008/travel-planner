@@ -162,7 +162,8 @@ Before launch check title/dates/route, tab count/order, PREP/day/ledger initial 
 
 1. Review the HTML and media for public use. Copy the complete document to `src/trips/<slug>/slides.html`. Keep a **여행 목록** link to `../` in the website copy when replacing the deck. Use relative links under the Pages prefix and keep optional media in the adjacent `slide-assets/` directory.
 2. In `src/trips/registry.mjs`, set `slides: { assets: [] }` for a self-contained deck or list paths relative to that directory, e.g. `slides: { assets: ['cover.webp', 'images/day1.jpg'] }`. Keep the app's `assets` separate. Remove the entry to retire a deck.
-3. Run `npm run build` and `npm test`. The build removes retired files from the generated slide paths. Check mode rejects missing, changed or retired outputs. Review the hub, source and generated files together. Check direct entry, Back, rotation and media under the project prefix.
+3. For a mini album, add up to three small images to `slide-assets/` and list them back to front in `slides.thumbnails`, e.g. `['night.webp', 'canyon.webp']`. The last image is the cover. No duplicate entry in `slides.assets` is needed. Omit thumbnails to use the trip icon.
+4. Run `npm run build` and `npm test`. The build removes retired files from the generated slide paths. Check mode rejects missing, changed or retired outputs. Review the hub, source and generated files together. Check both card links, direct entry, Back, rotation and media under the project prefix.
 
 <a id="validation"></a>
 

@@ -111,7 +111,10 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
       `${trip.slug}/assets/PretendardVariable-1.3.9.woff2`,`${trip.slug}/assets/OFL-Pretendard.txt`,
       ...ICON_FILES.map(icon=>`${trip.slug}/icons/${icon}`),
       ...(trip.assets||[]).map(asset=>`${trip.slug}/assets/${asset}`),
-      ...(trip.slides ? [`${trip.slug}/slides.html`, ...trip.slides.assets.map(asset=>`${trip.slug}/slide-assets/${asset}`)] : [])
+      ...(trip.slides ? [
+        `${trip.slug}/slides.html`,
+        ...[...trip.slides.assets, ...(trip.slides.thumbnails || [])].map(asset=>`${trip.slug}/slide-assets/${asset}`)
+      ] : [])
     ]),
     'daylight/index.html','daylight/trip-config.js','daylight/sw.js','daylight/pwa.js','daylight/manifest.webmanifest',
     'daylight/icons/icon.svg','daylight/icons/icon-192.png','daylight/icons/icon-512.png','daylight/icons/apple-touch-icon.png',
@@ -146,11 +149,11 @@ test('Pages checks declared slide bytes outside the worker and rejects retired f
   }
   await mkdir(path.join(root, 'src/trips'), { recursive: true });
   const registry = path.join(root, 'src/trips/registry.mjs');
-  await writeFile(registry, "export const TRIPS = [{ slug: 'trip', slides: { assets: ['a.jpg'] } }];");
-  const deck = 'trip/slides.html', asset = 'trip/slide-assets/a.jpg';
+  await writeFile(registry, "export const TRIPS = [{ slug: 'trip', slides: { assets: ['a.jpg'], thumbnails: ['thumb.webp'] } }];");
+  const deck = 'trip/slides.html', asset = 'trip/slide-assets/a.jpg', thumb = 'trip/slide-assets/thumb.webp';
   for (const dir of [root, site]) {
     for (const file of ['index.html', 'assets/PretendardVariable-1.3.9.woff2', 'assets/OFL-Pretendard.txt',
-      'trip/assets/OFL-Pretendard.txt', deck, asset]) {
+      'trip/assets/OFL-Pretendard.txt', deck, asset, thumb]) {
       await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
       await writeFile(path.join(dir, file), 'fixture');
     }
@@ -161,7 +164,7 @@ test('Pages checks declared slide bytes outside the worker and rejects retired f
     }
   }
   check();
-  for (const file of [deck, asset]) {
+  for (const file of [deck, asset, thumb]) {
     await rm(path.join(site, file));
     check(/ENOENT/);
     await writeFile(path.join(site, file), 'stale!!');
@@ -173,6 +176,8 @@ test('Pages checks declared slide bytes outside the worker and rejects retired f
   await rm(path.join(site, deck));
   check(/Unexpected published slide file: trip\/slide-assets\/a.jpg/);
   await rm(path.join(site, asset));
+  check(/Unexpected published slide file: trip\/slide-assets\/thumb.webp/);
+  await rm(path.join(site, thumb));
   check();
 });
 

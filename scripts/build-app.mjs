@@ -40,31 +40,32 @@ function iconQuery(trip) {
 
 function renderTripCard({ trip, title, dates, route }) {
   const slug = escapeHtml(trip.slug);
-  const summary = [
-    `      <img class="trip-card-icon" src="./${slug}/icons/icon.svg${iconQuery(trip)}" alt="" width="32" height="32">`,
-    '      <div class="trip-card-copy">',
-    `        <strong id="trip-title-${slug}">${escapeHtml(title)}</strong>`,
-    `        <span class="trip-details" id="trip-details-${slug}"><span>${escapeHtml(dates)}</span> <span>${escapeHtml(route)}</span></span>`,
-    '      </div>'
-  ];
+  const name = escapeHtml(title);
+  const icon = `./${slug}/icons/icon.svg${iconQuery(trip)}`;
+  const summary = `<img class="trip-card-icon" src="${icon}" alt="" width="38" height="38">
+        <strong id="trip-title-${slug}">${name}</strong>
+        <span class="trip-details" id="trip-details-${slug}"><span>${escapeHtml(dates)}</span> <span>${escapeHtml(route)}</span></span>`;
   if (trip.slides) {
-    const name = escapeHtml(title);
-    return [
-      '    <div class="trip-card trip-with-slides">',
-      ...summary,
-      '      <div class="trip-actions">',
-      `        <a href="./${slug}/" aria-label="여행 일정 열기 (${name})" aria-describedby="trip-details-${slug}">여행 일정 열기</a>`,
-      `        <a href="./${slug}/slides.html" aria-label="여행 계획 슬라이드 (${name})">여행 계획 슬라이드</a>`,
-      '      </div>',
-      '    </div>'
-    ].join('\n');
+    const photos = (trip.slides.thumbnails || []).map(file => `./${slug}/slide-assets/${escapeHtml(file)}`);
+    if (!photos.length) photos.push(icon);
+    return `    <div class="trip-card trip-with-slides">
+      <a class="trip-plan" href="./${slug}/" aria-label="일정 보기 (${name})" aria-describedby="trip-details-${slug}">
+        ${summary}
+        <span class="trip-open">일정 보기<span class="trip-chevron" aria-hidden="true"></span></span>
+      </a>
+      <a class="trip-slides" href="./${slug}/slides.html" aria-label="슬라이드 보기 (${name})">
+        <span class="trip-album" aria-hidden="true">
+          ${photos.map(src => `<img src="${src}" alt="" width="68" height="47">`).join('\n          ')}
+          <svg viewBox="0 0 24 24"><path d="M9 6.9Q9 5.7 10.2 6.4L18 11Q19.5 12 18 13L10.2 17.6Q9 18.3 9 17.1Z"/></svg>
+        </span>
+        슬라이드
+      </a>
+    </div>`;
   }
-  return [
-    `    <a class="trip-card" href="./${slug}/" aria-labelledby="trip-title-${slug}" aria-describedby="trip-details-${slug}">`,
-    ...summary,
-    '      <span class="trip-chevron" aria-hidden="true"></span>',
-    '    </a>'
-  ].join('\n');
+  return `    <a class="trip-card" href="./${slug}/" aria-labelledby="trip-title-${slug}" aria-describedby="trip-details-${slug}">
+        ${summary}
+        <span class="trip-chevron" aria-hidden="true"></span>
+    </a>`;
 }
 
 function renderManifest(trip) {
@@ -175,7 +176,9 @@ async function emitBinary(sourceAbs, outputRelative, check) {
 export function slideFiles({ slug, slides }) {
   if (!slides) return [];
   const files = [`${slug}/slides.html`];
-  for (const asset of slides.assets) {
+  const { assets, thumbnails = [] } = slides;
+  if (!Array.isArray(thumbnails) || thumbnails.length > 3) throw new Error(`Invalid slide thumbnails for ${slug}`);
+  for (const asset of [...assets, ...thumbnails]) {
     if (/[\\:#?%]/.test(asset) || asset.split('/').some(part => !part || part.startsWith('.'))) {
       throw new Error(`Invalid slide asset: ${asset}`);
     }

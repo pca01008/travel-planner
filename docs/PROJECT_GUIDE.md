@@ -193,7 +193,7 @@ Editor entry, refresh, and Realtime share one adoption rule: remote revisions mu
 
 The build reads the trip list title, date range, and route from each trip configuration and sorts by `tripStart`. The shared trip header uses a relative link to the parent directory so the list works under the Pages project path. Standalone files show a mode label in its place.
 
-An optional registry `slides` entry makes the hub render sibling links to `./<slug>/` and `./<slug>/slides.html`. The browser loads the deck only on navigation. The builder and Pages checker share the slide file list. Slides stay outside the app, offline shell and exports. See [updating slides](OPERATIONS.md#trip-slides).
+An optional registry `slides` entry makes the trip details and mini album sibling links to `./<slug>/` and `./<slug>/slides.html`. The hub loads only the album thumbnails or falls back to the trip icon. The presentation loads on navigation. The builder and Pages checker share the slide file list, including thumbnails. These files stay outside the app, offline shell and exports. See [updating slides](OPERATIONS.md#trip-slides).
 
 The registry's `headerArt` enables `src/styles/landscape-header.css` for US West (`canyon`) and Bali (`ubud`). Each palette defines the cover, shading and crop. Register the cover under the trip's `assets` for offline use. The trip list, app and manifest share the trip's versioned icons. Exports inline the palette cover and versioned `--header-mark` as data URLs. Failed requests remove the corresponding rule and use a plain header or omit the mark. See the [Ubud review](archive/2026-12-15-ubud-header.md).
 

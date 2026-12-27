@@ -186,7 +186,7 @@ test('slides are optional per trip, byte-exact and retired independently of the 
   run();
   const original = await read('index.html');
   const worker = await read('late/sw.js');
-  assert.doesNotMatch(original, /slides\.html|여행 계획 슬라이드/);
+  assert.doesNotMatch(original, /slides\.html|슬라이드|trip-album/);
   assert.equal(original.match(/<a class="trip-card"/g).length, 2);
 
   late.slides = { assets: ['images/cover.webp'] };
@@ -200,7 +200,11 @@ test('slides are optional per trip, byte-exact and retired independently of the 
   const one = await read('index.html');
   assert.match(one, /<a class="trip-card" href="\.\/early\/"/);
   assert.deepEqual([...one.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ['./early/', './late/', './late/slides.html']);
-  assert.match(one, /aria-label="여행 일정 열기 \(late trip\)"[^>]*>여행 일정 열기<\/a>\s*<a [^>]*aria-label="여행 계획 슬라이드 \(late trip\)">여행 계획 슬라이드<\/a>/);
+  const [, plan, album] = one.match(/<a [^>]*>.*?<\/a>/gs);
+  assert.match(plan, /aria-label="일정 보기 \(late trip\)"/);
+  assert.match(plan, /<strong[^>]*>late trip<\/strong>.*>일정 보기</s);
+  assert.match(album, /aria-label="슬라이드 보기 \(late trip\)"/);
+  assert.match(album, /class="trip-album" aria-hidden="true">\s*<img src="\.\/late\/icons\/icon.svg" alt=""/);
   assert.doesNotMatch(one, /cover\.webp|slide-assets|iframe/);
   assert.equal(await read('late/sw.js'), worker);
   assert.equal(await read('late/slides.html'), deck);
@@ -212,13 +216,25 @@ test('slides are optional per trip, byte-exact and retired independently of the 
   await rm(path.join(root, 'late/slides.html'));
   run(['--check'], /slides\.html is stale \(missing\)/);
 
-  early.slides = { assets: [] };
+  const thumbnails = ['first.webp', 'second.webp', 'front.webp'];
+  early.slides = { assets: [], thumbnails: ['../index.html'] };
+  await register();
+  run([], /Invalid slide asset/);
+  early.slides = { assets: [], thumbnails };
   await register();
   await writeFile(path.join(root, 'src/trips/early/slides.html'), deck);
+  run([], /ENOENT.*first\.webp/);
+  await mkdir(path.join(root, 'src/trips/early/slide-assets'));
+  for (const file of thumbnails) await writeFile(path.join(root, 'src/trips/early/slide-assets', file), image);
   run();
   const both = await read('index.html');
   assert.deepEqual([...both.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ['./early/', './early/slides.html', './late/', './late/slides.html']);
-  assert.equal(both.match(/>여행 계획 슬라이드<\/a>/g).length, 2);
+  assert.equal(both.match(/슬라이드\s*<\/a>/g).length, 2);
+  assert.deepEqual([...both.matchAll(/src="\.\/early\/slide-assets\/([^"]+)"/g)].map(m => m[1]), thumbnails);
+  assert.doesNotMatch(await read('early/sw.js'), /slide-assets|slides\.html/);
+  await writeFile(path.join(root, 'early/slide-assets/front.webp'), 'stale');
+  run(['--check'], /front\.webp is stale/);
+  run();
   assert.doesNotMatch(both, /<a class="trip-card"/);
   await writeFile(path.join(root, 'early/slides.html'), 'old');
   run(['--check'], /slides\.html is stale/);
@@ -240,5 +256,6 @@ test('slides are optional per trip, byte-exact and retired independently of the 
   assert.equal(await read('index.html'), original);
   await assert.rejects(read('late/slides.html'), { code: 'ENOENT' });
   await assert.rejects(read('early/slides.html'), { code: 'ENOENT' });
+  await assert.rejects(read('early/slide-assets/front.webp'), { code: 'ENOENT' });
   assert.equal(await read('src/trips/early/slides.html'), deck);
 });

@@ -24,7 +24,7 @@ The app is publicly readable. Keep original confirmations and personal informati
 
 Choose a trip on the [trip list](https://pca01008.github.io/travel-planner/). Trips show dates and routes and appear earliest departure first. Use **여행 목록** at the top of either trip to return to the list.
 
-For trips with slides, choose **여행 일정 열기** for the planner or **여행 계획 슬라이드** for a full-screen preview in the same tab. Slides show a snapshot and do not update when the itinerary changes. Use **여행 목록** to reach the list even if you opened a slide link directly. Other trip cards open the planner directly.
+On a card with a mini album, tap the trip details or **일정 보기** to open the planner. Tap the photos or **슬라이드** to view the presentation in the same tab. Slides show a snapshot and do not update when the itinerary changes. Use **여행 목록** to return from the slides. On other cards, tap anywhere to open the planner.
 
 The header and app icon identify each trip. Bali shows sunrise over Ubud's rice terraces, and US West shows a canyon sunset. If an installed shortcut keeps its old icon, save any drafts and close the app. Review the icon update in Chrome or add the shortcut again from that trip's page.
 

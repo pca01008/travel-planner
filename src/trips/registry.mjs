@@ -24,7 +24,10 @@ export const TRIPS = [
     swVersion: 'v7',
     iconVersion: 'canyon',
     headerArt: 'canyon',
-    slides: { assets: [] },
+    slides: {
+      assets: [],
+      thumbnails: ['antelope.webp', 'las-vegas.webp', 'grand-canyon.webp']
+    },
     chrome: {
       lightThemeColor: '#142b3d',
       darkThemeColor: '#101923',
