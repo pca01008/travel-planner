@@ -9,23 +9,63 @@
 <style>
 @font-face{font-family:"Pretendard Variable";font-style:normal;font-weight:100 900;font-display:swap;src:url("./assets/PretendardVariable-1.3.9.woff2") format("woff2")}
 *{box-sizing:border-box}
-:root{color-scheme:light dark;--bg:#f4f6f9;--surface:#fff;--ink:#18243a;--line:#dde4ee;--interaction:#50637a;--hover:#f8fbff}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1720;--surface:#182330;--ink:#e7eef6;--line:#2d3d50;--interaction:#a8b8ca;--hover:#213041}}
+:root{color-scheme:light dark;--bg:#f2f5f9;--surface:#fff;--ink:#152338;--line:#dce3eb;--interaction:#536479;--hover:#f8faff;--accent:#2156c2}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1823;--surface:#1b2939;--ink:#f3f7ff;--line:#354658;--interaction:#b1c1d5;--hover:#233349;--accent:#afccff}}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI",sans-serif}
 main{max-width:592px;margin:0 auto;padding:clamp(28px,7vw,58px) 18px 32px}
 h1{margin:0 0 16px;font-size:clamp(24px,4vw,30px);font-weight:750;letter-spacing:-.035em;line-height:1.25}
-.trip-list{display:grid;gap:8px}
-.trip-card{display:grid;grid-template-columns:32px minmax(0,1fr) 12px;align-items:center;gap:12px;min-height:56px;padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:inherit;text-decoration:none}
-.trip-card:hover{background:var(--hover);border-color:var(--interaction)}
-.trip-card:focus-visible{outline:2px solid var(--interaction);outline-offset:2px}
-.trip-card-icon{display:block;border-radius:8px}
-.trip-card-copy{display:grid;gap:3px;min-width:0}
-.trip-card strong{font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
-.trip-details{display:flex;flex-wrap:wrap;gap:1px 12px;color:var(--interaction);font-size:13px;line-height:1.4}
+.trip-list{display:grid;gap:10px}
+a{color:inherit;text-decoration:none;touch-action:manipulation}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:2px;z-index:1}
+.trip-card{display:grid;border:1px solid var(--line);border-radius:17px;background:var(--surface);box-shadow:0 2px 5px #0e263605;--icon:38px;--gap:12px}
+a.trip-card,.trip-plan{grid-template-columns:var(--icon) minmax(0,1fr) auto;align-items:center;gap:4px var(--gap);padding:14px}
+.trip-card-icon{grid-row:1/3;width:var(--icon);height:var(--icon);border-radius:28%}
+.trip-card strong{font-size:17px;font-weight:730;line-height:1.3;letter-spacing:-.025em;overflow-wrap:anywhere}
+.trip-details{grid-column:2;display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--interaction);font-size:13px;font-weight:480;line-height:1.35}
 .trip-details span{overflow-wrap:anywhere}
 .trip-details span:first-child{font-variant-numeric:tabular-nums}
-.trip-chevron{width:7px;height:7px;justify-self:center;border:solid var(--interaction);border-width:0 1.6px 1.6px 0;transform:rotate(-45deg)}
-@media(max-width:480px){.trip-details{display:grid}}
+.trip-chevron{width:7px;height:7px;margin-right:4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+a.trip-card>.trip-chevron{grid-area:1/3/3;color:var(--interaction)}
+.trip-with-slides{grid-template-columns:minmax(0,1fr) 132px}
+.trip-plan{display:grid;grid-template-columns:var(--icon) minmax(0,1fr);align-content:center;padding:20px 5px 20px 16px;border-radius:16px 0 0 16px}
+.trip-plan .trip-card-icon{align-self:start;margin-top:2px}
+.trip-open{grid-column:2;display:flex;align-items:center;gap:5px;margin-top:6px;color:var(--accent);font-size:14px;font-weight:670;line-height:1.25}
+.trip-slides{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:19px 5px 14px;font-size:13px;font-weight:680;border-radius:0 16px 16px 0}
+.trip-slides::before{content:"";position:absolute;inset:17px auto 17px 0;width:1px;background:var(--line)}
+.trip-album{display:grid;place-items:center;position:relative;width:68px;height:47px;transform:rotate(4deg)}
+.trip-album img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;border:2px solid #fffcf8;border-radius:8px;box-shadow:0 2px 5px #12233e33}
+.trip-album img:nth-last-of-type(3){transform:translate(-6px,-4px) rotate(-17deg)}
+.trip-album img:nth-last-of-type(2){transform:translate(4px,-3px) rotate(5deg)}
+.trip-album svg{width:25px;height:25px;fill:#1e2438;transform:rotate(-4deg);border-radius:50%;background:#fffffff7;box-shadow:0 1px 5px #17152780}
+@media(hover:hover){
+ a.trip-card:hover,.trip-plan:hover{background:var(--hover)}
+ .trip-slides:hover{color:var(--accent)}
+}
+@media(prefers-reduced-motion:no-preference){
+ a,.trip-album img{transition:transform .2s,background-color .18s}
+ a:active{transform:scale(.975)}
+ .trip-slides:is(:hover,:focus-visible) img:nth-last-of-type(3){transform:translate(-9px,-7px) rotate(-24deg)}
+ .trip-slides:is(:hover,:focus-visible) img:nth-last-of-type(2){transform:translate(8px,-5px) rotate(10deg)}
+}
+@media(max-width:480px){
+ .trip-with-slides{grid-template-columns:minmax(0,1fr) 112px}
+ .trip-plan{padding-block:17px}
+ .trip-details{display:grid}
+}
+@media(max-width:374px){
+ .trip-card{--icon:32px;--gap:9px}
+ .trip-with-slides{grid-template-columns:minmax(0,1fr) 92px}
+ .trip-plan{padding-left:12px}
+ .trip-card strong{font-size:16px}
+ .trip-details{font-size:12px}
+ .trip-open{font-size:13px}
+ .trip-album{width:60px;height:43px}
+}
+@media(max-width:337px){
+ .trip-plan{--icon:28px}
+ .trip-plan .trip-card-icon{grid-row:1;margin:0}
+ .trip-plan .trip-details,.trip-open{grid-column:1/-1}
+}
 </style>
 </head>
 <body>

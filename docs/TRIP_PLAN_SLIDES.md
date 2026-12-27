@@ -1,6 +1,8 @@
 # Trip plan slides · 여행 계획 슬라이드
 
-**Status — Planned.** Option B is selected. Add **여행 계획 슬라이드** only to the root **여행 선택** page. Each trip can link to an independently authored, full-viewport HTML presentation. The slide author supplies the HTML and artwork separately.
+**Status — Implemented with mini albums.** The selector uses **일정 보기** and **슬라이드** and loads thumbnail images for each album. See [current behavior](USER_GUIDE.md#screens-and-navigation), [build mapping](PROJECT_GUIDE.md#source-modules) and [deck updates](OPERATIONS.md#trip-slides).
+
+The original proposal and checklist below record the design intent. Some labels and image-loading details changed during implementation.
 
 ## Hub layout
 

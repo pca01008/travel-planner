@@ -13,7 +13,7 @@ import {
   validateChromiumSuiteCoverage
 } from '../scripts/browser-suites.mjs';
 import { parseBrowserArgs } from '../scripts/check-browsers.mjs';
-import { mkdtemp,mkdir,readdir,readFile,writeFile } from 'node:fs/promises';
+import { mkdtemp,mkdir,readdir,readFile,writeFile,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -123,8 +123,9 @@ test('child exit failure, setup failure, deadline and cancellation remain distin
   const controller=new AbortController();setTimeout(()=>controller.abort(),60);
   assert.equal((await runCommand(process.execPath,['-e','setInterval(()=>{},1000)'],{signal:controller.signal,stdio:'ignore'})).status,'cancelled');
 });
-test('actual generated-output check rejects changed source without repairing output',async()=>{
+async function buildFixture(t) {
   const root=await mkdtemp(path.join(tmpdir(),'westbound-stale-output-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(path.join(root,'scripts'));
   const trips = ['late', 'early'].map(slug => ({
     slug,
@@ -138,7 +139,8 @@ test('actual generated-output check rejects changed source without repairing out
   await mkdir(path.join(root,'assets'),{recursive:true});
   const script=path.join(root,'scripts/build-app.mjs');
   await writeFile(script,await readFile(new URL('../scripts/build-app.mjs',import.meta.url)));
-  await writeFile(path.join(root,'src/trips/registry.mjs'),`export const ICON_FILES = ['icon.svg'];\nexport const TRIPS = ${JSON.stringify(trips)};\n`);
+  const register = () => writeFile(path.join(root,'src/trips/registry.mjs'),`export const ICON_FILES = ['icon.svg'];\nexport const TRIPS = ${JSON.stringify(trips)};\n`);
+  await register();
   await writeFile(path.join(root,'src/hub/index.html'),'<!doctype html>\n<main>{{tripCards}}</main>\n');
   const source=path.join(root,'src/index.html');
   await writeFile(source,'<!doctype html>\n<p>Fixture {{lightThemeColor}}</p>\n');
@@ -154,6 +156,11 @@ test('actual generated-output check rejects changed source without repairing out
   }
   await writeFile(path.join(root,'src/pwa/pwa.js'),'// pwa\n');
   await writeFile(path.join(root,'src/pwa/sw.template.js'),'const VERSION="{{swVersion}}";const SHELL_PATHS={{shellPaths}};\n');
+  return { root, source, trips, register, script };
+}
+
+test('actual generated-output check rejects changed source without repairing output',async t=>{
+  const { root, source, script } = await buildFixture(t);
   assert.equal(spawnSync(process.execPath,[script]).status,0);
   const hub = await readFile(path.join(root, 'index.html'), 'utf8');
   assert.match(hub, /href="\.\/early\/"[\s\S]*2027\. 01\. 02 – 01\. 08[\s\S]*A &amp; B → C[\s\S]*href="\.\/late\/"/);
@@ -162,4 +169,93 @@ test('actual generated-output check rejects changed source without repairing out
   const result=spawnSync(process.execPath,[script,'--check'],{encoding:'utf8'});
   assert.notEqual(result.status,0);assert.match(result.stderr,/is stale/);
   assert.equal(await readFile(path.join(root,'early/index.html'),'utf8'),before);
+});
+
+test('slides are optional per trip, byte-exact and retired independently of the app', async t => {
+  const { root, trips: [late, early], register, script } = await buildFixture(t);
+  const run = (args = [], error) => {
+    const result = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+    if (!error) return assert.equal(result.status, 0, result.stderr);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, error);
+  };
+  const read = file => readFile(path.join(root, file), 'utf8');
+  const deck = '<!doctype html>\r\n<title>{{palette}}</title>\r\n';
+  const image = Buffer.from([0, 255, 13, 10]);
+  const asset = 'late/slide-assets/images/cover.webp';
+  run();
+  const original = await read('index.html');
+  const worker = await read('late/sw.js');
+  assert.doesNotMatch(original, /slides\.html|슬라이드|trip-album/);
+  assert.equal(original.match(/<a class="trip-card"/g).length, 2);
+
+  late.slides = { assets: ['images/cover.webp'] };
+  await register();
+  run([], /ENOENT.*slides\.html/);
+  await writeFile(path.join(root, 'src/trips/late/slides.html'), deck);
+  run([], /ENOENT.*cover\.webp/);
+  await mkdir(path.join(root, 'src/trips/late/slide-assets/images'), { recursive: true });
+  await writeFile(path.join(root, 'src/trips', asset), image);
+  run();
+  const one = await read('index.html');
+  assert.match(one, /<a class="trip-card" href="\.\/early\/"/);
+  assert.deepEqual([...one.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ['./early/', './late/', './late/slides.html']);
+  const [, plan, album] = one.match(/<a [^>]*>.*?<\/a>/gs);
+  assert.match(plan, /aria-label="일정 보기 \(late trip\)"/);
+  assert.match(plan, /<strong[^>]*>late trip<\/strong>.*>일정 보기</s);
+  assert.match(album, /aria-label="슬라이드 보기 \(late trip\)"/);
+  assert.match(album, /class="trip-album" aria-hidden="true">\s*<img src="\.\/late\/icons\/icon.svg" alt=""/);
+  assert.doesNotMatch(one, /cover\.webp|slide-assets|iframe/);
+  assert.equal(await read('late/sw.js'), worker);
+  assert.equal(await read('late/slides.html'), deck);
+  assert.deepEqual(await readFile(path.join(root, asset)), image);
+  run(['--check']);
+  await writeFile(path.join(root, asset), 'wrong');
+  run(['--check'], /cover\.webp is stale/);
+  assert.equal(await read(asset), 'wrong');
+  await rm(path.join(root, 'late/slides.html'));
+  run(['--check'], /slides\.html is stale \(missing\)/);
+
+  const thumbnails = ['first.webp', 'second.webp', 'front.webp'];
+  early.slides = { assets: [], thumbnails: ['../index.html'] };
+  await register();
+  run([], /Invalid slide asset/);
+  early.slides = { assets: [], thumbnails };
+  await register();
+  await writeFile(path.join(root, 'src/trips/early/slides.html'), deck);
+  run([], /ENOENT.*first\.webp/);
+  await mkdir(path.join(root, 'src/trips/early/slide-assets'));
+  for (const file of thumbnails) await writeFile(path.join(root, 'src/trips/early/slide-assets', file), image);
+  run();
+  const both = await read('index.html');
+  assert.deepEqual([...both.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ['./early/', './early/slides.html', './late/', './late/slides.html']);
+  assert.equal(both.match(/슬라이드\s*<\/a>/g).length, 2);
+  assert.deepEqual([...both.matchAll(/src="\.\/early\/slide-assets\/([^"]+)"/g)].map(m => m[1]), thumbnails);
+  assert.doesNotMatch(await read('early/sw.js'), /slide-assets|slides\.html/);
+  await writeFile(path.join(root, 'early/slide-assets/front.webp'), 'stale');
+  run(['--check'], /front\.webp is stale/);
+  run();
+  assert.doesNotMatch(both, /<a class="trip-card"/);
+  await writeFile(path.join(root, 'early/slides.html'), 'old');
+  run(['--check'], /slides\.html is stale/);
+
+  late.slides.assets = ['../index.html'];
+  await register();
+  run([], /Invalid slide asset/);
+  late.slides.assets = [];
+  await register();
+  run(['--check'], /cover\.webp is stale \(retired\)/);
+  run();
+  await assert.rejects(read(asset), { code: 'ENOENT' });
+  delete late.slides;
+  delete early.slides;
+  await register();
+  run(['--check'], /slides\.html is stale \(retired\)/);
+  run();
+  run(['--check']);
+  assert.equal(await read('index.html'), original);
+  await assert.rejects(read('late/slides.html'), { code: 'ENOENT' });
+  await assert.rejects(read('early/slides.html'), { code: 'ENOENT' });
+  await assert.rejects(read('early/slide-assets/front.webp'), { code: 'ENOENT' });
+  assert.equal(await read('src/trips/early/slides.html'), deck);
 });

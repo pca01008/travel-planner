@@ -1,1 +1,6 @@
 * text=auto eol=lf
+
+# Preserve supplied presentation bytes, including embedded media and line endings.
+slides.html binary
+*/slide-assets/** -text
+src/trips/*/slide-assets/** -text

@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
 import { TRIPS } from '../src/trips/registry.mjs';
+import { slideFiles } from './build-app.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const site = path.resolve(process.argv[2] || '_site');
@@ -34,6 +35,7 @@ const required = new Set([
   'assets/OFL-Pretendard.txt',
   ...(await Promise.all(TRIPS.map(async trip => [
     ...(await collectAppAssets(trip.slug)),
+    ...slideFiles(trip),
     `${trip.slug}/assets/OFL-Pretendard.txt`
   ]))).flat(),
   ...(await collectAppAssets('daylight'))
@@ -50,7 +52,14 @@ const forbidden = new Set(['docs', 'work', 'src', 'scripts', 'tests', 'node_modu
 async function inspect(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     assert.ok(!entry.isSymbolicLink() && !forbidden.has(entry.name) && !entry.name.startsWith('.') && !entry.name.endsWith('.log'), `Unexpected publication: ${path.join(dir, entry.name)}`);
-    if (entry.isDirectory()) await inspect(path.join(dir, entry.name));
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) await inspect(file);
+    else {
+      const name = path.relative(site, file).split(path.sep).join('/');
+      if (/^[^/]+\/(slides\.html$|slide-assets\/)/.test(name)) {
+        assert.ok(required.has(name), `Unexpected published slide file: ${name}`);
+      }
+    }
   }
 }
 await inspect(site);
