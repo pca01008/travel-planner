@@ -34,12 +34,12 @@ The following paths and same-tab navigation are proposed defaults. The hub and p
 - Open in the same tab so Back returns to the selector. Include a **여행 목록** link to `../` so visitors who open the slide URL directly can also reach the hub.
 - Use only material suitable for public viewing. The presentation is a curated snapshot. Changes to the shared itinerary do not update it automatically. It requires no planner session, Supabase connection, draft access or embedded app.
 
-Slide design, content, transitions and playback controls belong to the separate HTML project. The integration only publishes files and links to them.
+Slide design, content, transitions and playback controls belong to the separate HTML project. The website provides links, [sharing previews](OPERATIONS.md#link-previews) and publication.
 
 ## Integration work
 
 1. **Enable each trip when ready.** In [the trip registry](../src/trips/registry.mjs), propose an optional `slides` field. Omit it until the deck is ready. Use `slides: { assets: [] }` for a single file or `slides: { assets: ['cover.webp', 'deck.css'] }` for files relative to `slide-assets/`. Keep these separate from `trip.assets`, which feeds the app's offline cache.
-2. **Publish the supplied files.** In [the builder](../scripts/build-app.mjs), copy the enabled trip's `slides.html` and listed assets unchanged from `src/trips/<slug>/` to `<slug>/` with the same layout. Reuse `emitBinary()` for build and check mode. Fail on a missing declared file. Remove obsolete published files when retiring a deck or asset, since removing a link alone leaves its URL public.
+2. **Publish the supplied files.** Keep the source layout and preserve the deck apart from the [generated preview tags](PROJECT_GUIDE.md#source-modules). Fail on a missing declared file. Remove obsolete published files when retiring a deck or asset, since removing a link alone leaves its URL public.
 3. **Render the actions.** In `renderTripCard()`, replace the enclosing anchor for enabled trips with a non-interactive container holding the two links. Avoid nested controls. Update [hub styles](../src/hub/index.html) and keep the existing generated trip list. No iframe, runtime file probes or changes to the trip app are needed.
 4. **Check publication.** Extend [the Pages artifact check](../scripts/check-pages-artifact.mjs) to verify enabled HTML and asset bytes explicitly. These files are outside the service worker's shell list. Follow the [source map](PROJECT_GUIDE.md#source-modules) and [deployment procedure](OPERATIONS.md#deployment).
 

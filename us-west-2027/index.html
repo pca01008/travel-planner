@@ -6,6 +6,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#142b3d">
 <meta name="color-scheme" content="only light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Travel Planner">
+<meta property="og:url" content="https://pca01008.github.io/travel-planner/us-west-2027/">
+<meta property="og:title" content="미국 서부 2027">
+<meta property="og:description" content="라스베이거스와 로스앤젤레스 여행 일정, 준비물, 경비">
+<meta property="og:image" content="https://pca01008.github.io/travel-planner/assets/share/us-west.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="400">
+<meta property="og:image:alt" content="노을이 붉게 물든 미국 서부의 협곡">
 <script id="tripThemeBootstrap">
 (() => {
   'use strict';
@@ -5805,7 +5815,7 @@ function createExportsController({$,CONFIG,EXPORT_BASE_NAME,TRANSIENT_MARKUP_SEL
     resetArtifactTheme(root);
     root.dataset.artifactType=type;
     root.dataset.exportView=JSON.stringify(captureView());
-    root.querySelectorAll('#pwaRegistration,#tripFontPreload,link[rel="manifest"],link[rel="icon"],link[rel="apple-touch-icon"],script[src*="supabase"]').forEach(el=>el.remove());
+    root.querySelectorAll('meta[property^="og:"],#pwaRegistration,#tripFontPreload,link[rel="manifest"],link[rel="icon"],link[rel="apple-touch-icon"],script[src*="supabase"]').forEach(el=>el.remove());
     const label=document.createElement('span');
     label.className='trip-list-link file-label';
     label.textContent=type==='editable'?'오프라인 작업본':'읽기 전용';

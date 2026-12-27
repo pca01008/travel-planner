@@ -1,5 +1,11 @@
 // Single source of truth for multi-trip builds, validation, CLI and Pages checks.
 export const SITE_TITLE = 'Travel Planner';
+export const SITE_URL = 'https://pca01008.github.io/travel-planner/';
+export const HUB_SHARE = {
+  image: 'planner.jpg',
+  alt: '협곡과 야자수 풍경을 나란히 담은 Travel Planner 앨범',
+  description: '여행별 일정과 준비물, 경비를 확인하고 사진으로 여행 코스를 둘러보세요.'
+};
 export const DEFAULT_TRIP_SLUG = 'us-west-2027';
 
 export const SHARED_FONT_ASSETS = [
@@ -24,7 +30,14 @@ export const TRIPS = [
     swVersion: 'v7',
     iconVersion: 'canyon',
     headerArt: 'canyon',
+    share: { image: 'us-west.jpg', alt: '노을이 붉게 물든 미국 서부의 협곡' },
     slides: {
+      share: {
+        image: 'out-west.jpg',
+        alt: '그랜드캐니언 전경을 담은 Out West 표지',
+        title: 'Out West · 미국 서부 여행',
+        description: '라스베이거스에서 LA까지, 사진으로 보는 여정'
+      },
       assets: [],
       thumbnails: ['antelope.webp', 'las-vegas.webp', 'grand-canyon.webp']
     },
@@ -56,7 +69,14 @@ export const TRIPS = [
     swVersion: 'v5',
     iconVersion: 'ubud2',
     headerArt: 'ubud',
+    share: { image: 'bali.jpg', alt: '아침 햇살이 비치는 발리 우붓의 계단식 논과 야자수' },
     slides: {
+      share: {
+        image: 'dear-bali.jpg',
+        alt: '발리 해안의 노을을 담은 Dear Bali 표지',
+        title: 'Dear Bali · 발리 신혼여행',
+        description: '발리의 바다와 노을로 시작하는 신혼여행'
+      },
       assets: [],
       thumbnails: ['coast.webp']
     },
