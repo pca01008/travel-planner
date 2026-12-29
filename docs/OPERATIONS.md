@@ -11,7 +11,7 @@ Source for setup, reuse, testing, deployment, DB health, and troubleshooting. Se
 - [Updates](#updates)
 - [New trips](#new-trip) · [Multi-trip rollout (Bali & repo rename)](MULTI_TRIP_ROLLOUT.md)
 - [Validation](#validation)
-- [Deployment](#deployment)
+- [Deployment](#deployment) · [Repository security](#repository-security)
 - [DB health](#db-health)
 - [Troubleshooting](#troubleshooting)
 - [UI concepts](#ui-concepts)
@@ -339,6 +339,12 @@ Active settings rechecked October 28: Pages source `workflow`/`built`; main requ
 Bump the trip's `swVersion` for changes to the cache list, strategy or cached icons, images and fonts. Link previews are outside the cache. Retain the bundled font and license when deploying or reusing the app. See [typography](PROJECT_GUIDE.md#typography) for loading and export behavior. SDK updates must synchronize the pinned HTML URL/SRI and worker `SDK_URL`/`SDK_INTEGRITY`. Close old windows for activation after saving edits.
 
 Update `iconVersion` and `swVersion` together when replacing install artwork or fixing SW caching. For raster-master trips like Bali, keep `src/trips/<slug>/icons/icon.svg` and its matching 512px `icon-512.png` together and run `./scripts/generate-icons.ps1 -Slug <slug>` to normalize `icon-512.png` to standard 8-bit sRGB PNG and resize to 180 and 192 pixels. US West uses the polygon SVG directly with `-Slug us-west-2027`. Run `npm run build` and `npm test` afterward, then verify real Android Chrome installation after deployment; see [the December 2026 PWA install record](archive/2026-12-22-chrome-pwa-install-fix.md).
+
+### Repository security
+
+Keep GitHub secret scanning, repository push protection, Dependabot alerts and Dependabot security updates enabled. Verify these settings separately when moving or copying the repository. Review security PRs through the normal validation and deployment gates. Secret scanning covers supported credentials and cannot ensure that travel details are safe to publish.
+
+Run `npm audit` with development dependencies included. The trip CLI uses `parse5` for itinerary and PREP edits. Keep the exact dependency and lockfile in sync, then run `npm ci` and `npm test` after upgrades. Version 8.1.1 fixes [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84).
 
 <a id="db-health"></a>
 
