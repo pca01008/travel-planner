@@ -1,7 +1,7 @@
 # Cross-Validation of `docs/UI_REVIEW_DRAFT.md`
 
 Date: 2026-12-16
-Reviewed target: `docs/UI_REVIEW_DRAFT.md` (with prototype `docs/ui-concepts/version-review.html`)
+Reviewed target: `docs/UI_REVIEW_DRAFT.md` (with prototype `docs/ui-concepts/version-review.html`). The [December 22 plan](archive/2026-12-22-travel-ui-plan.md) and [local examples](archive/2026-12-22-version-review.html) are archived. File and line references below use the original checkout.
 Validated against: `src/`, `supabase_setup.sql`, `scripts/trip-add*.mjs`, browser/unit tests, and `docs/{USER,PROJECT,OPERATIONS}_GUIDE.md`.
 
 ## 1. Summary

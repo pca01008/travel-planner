@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>여행 플래너 · 화면 개선안 검토</title>
+<style>
+@font-face{font-family:Pretendard;src:url("../../assets/PretendardVariable-1.3.9.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--paper:#fff;--bg:#f1f4f8;--ink:#142944;--sub:#526680;--line:#d9e1eb;--accent:#a93f35;--tint:#fceeea;--navy:#172e50;--good:#146851;--soft:#e6f5ef;--shadow:0 12px 32px #12315d0c}
+@media(prefers-color-scheme:dark){
+:root{color-scheme:dark;--paper:#182536;--bg:#101a28;--ink:#eef4fb;--sub:#b4c4d9;--line:#384a61;--accent:#ffa394;--tint:#402c31;--navy:#2c507d;--good:#8fdfbd;--soft:#1c4139}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:9px 12px;min-width:0}
+button,select,summary{cursor:pointer}
+button{font-size:14px;min-height:44px;font-weight:660;transition:background-color .15s}
+button:hover:not(:disabled){background:var(--bg);border-color:var(--sub)}
+button:disabled{opacity:.53;cursor:default}
+button.primary,button.primary:hover:not(:disabled){background:var(--navy);color:white;border-color:transparent}
+button.danger,button.danger:hover:not(:disabled){background:#a93f35;color:white;border-color:transparent}
+button.plain{border-color:transparent;background:transparent}
+button[aria-pressed=true],nav button[aria-current]{color:var(--accent);background:var(--tint);border-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(23px,2.3vw,31px);letter-spacing:-.035em;line-height:1.3}
+h2{font-size:20px;letter-spacing:-.03em}
+h3{font-size:16px}
+small,.sub{font-size:13px;color:var(--sub)}
+.row,.spread,.directions,.pair{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spread,.directions{justify-content:space-between}
+.stack{display:grid;gap:12px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.bar{background:var(--paper);border-bottom:1px solid var(--line)}
+.wrap{max-width:1380px;margin:auto;padding:0 clamp(16px,3vw,48px)}
+.bar .wrap{min-height:72px}
+.brand{font-size:18px;letter-spacing:-.04em}
+.brand span{color:var(--sub);font-weight:500;margin-left:9px;padding-left:12px;border-left:1px solid var(--line)}
+#progress{color:var(--sub);font-weight:600;font-size:14px}
+.layout{display:grid;grid-template-columns:225px minmax(0,1fr);gap:clamp(20px,3vw,48px);padding-block:28px 44px}
+nav{align-self:start;position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto;padding:3px 5px 4px 2px}
+nav h3{margin:14px 10px 7px;color:var(--sub);font-size:13px}
+nav h3:first-child{margin-top:0}
+nav button{width:100%;display:flex;align-items:center;gap:9px;min-height:37px;padding:7px 9px;background:transparent;border:0;text-align:left;font-weight:550}
+nav button[aria-current]{font-weight:750}
+nav small{font-size:12px;letter-spacing:.02em}
+nav button i{margin-left:auto;font-size:11px;font-style:normal;color:var(--good)}
+main{min-width:0}
+#chooser{display:none}
+.intro{margin:0 0 21px}
+#subtitle{margin-top:6px;color:var(--sub);font-size:14px}
+.columns{display:grid;grid-template-columns:minmax(345px,1.35fr) minmax(280px,1fr);gap:clamp(18px,2.5vw,38px);align-items:start}
+.demo{min-width:0}
+#screen{height:clamp(510px,73dvh,745px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:var(--shadow);isolation:isolate;position:relative}
+.head,.foot{flex:none;padding:13px 19px;gap:8px;background:var(--paper)}
+.head{border-bottom:1px solid var(--line)}
+.head>.spread>button{margin-right:-7px}
+.foot{border-top:1px solid var(--line)}
+.pair{display:flex;flex-wrap:nowrap}
+.pair>*{flex:1}
+.scroller{min-height:0;overflow:auto;padding:16px 20px;flex:1;scrollbar-width:thin;scroll-padding-block:12px}
+.filters{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.filters button{padding:6px 11px;min-height:44px;background:transparent;border-color:transparent;color:var(--sub)}
+.filters button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.date{font-size:13px;color:var(--sub);margin:18px 0 4px;font-weight:650}
+.date:first-child{margin-top:0}
+.version{padding:13px 0 13px 19px;margin-left:5px;border-left:2px solid var(--line);position:relative}
+.version:before{content:"";position:absolute;top:21px;left:-5px;border-radius:50%;height:8px;width:8px;background:var(--sub);box-shadow:0 0 0 4px var(--paper)}
+.version.latest:before{background:var(--good)}
+.version .sub{margin-top:4px}
+.version strong{font-size:16px}
+.compact{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:7px;align-items:center}
+.compact>button{grid-column:2;grid-row:1/3}
+.compact details{grid-column:1/-1}
+.compact summary{font-weight:500;color:var(--sub);font-size:13px}
+.compact:has(details[open])>button{grid-row:1}
+.compact:has(details:not([open])) details{grid-column:1}
+.badge{display:inline-block;font-size:12px;font-weight:700;color:var(--good);background:var(--soft);border-radius:6px;padding:3px 7px}
+.tag{color:var(--accent);background:var(--tint)}
+.tools{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.tools button{padding:7px 16px}
+.tools details{margin-left:auto}
+summary{font-size:14px;font-weight:650;padding-block:11px}
+.tools summary{font-weight:500;font-size:13px;color:var(--sub)}
+.tools details[open]{width:100%}
+.alert,.well,.success{padding:13px 15px;border-radius:11px;font-size:14px;line-height:1.6}
+.alert{background:var(--tint);color:var(--accent)}
+.well{background:var(--bg)}
+.success{background:var(--soft);color:var(--good)}
+.change{padding-block:10px;border-top:1px solid var(--line);font-size:14px}
+.change span{display:block;margin-top:4px;color:var(--sub)}
+.change b{color:var(--ink)}
+.diff summary{font-size:16px}
+aside{min-width:0}
+.info{padding:20px;background:var(--paper);border-radius:15px;border:1px solid var(--line);gap:17px}
+.info p{font-size:14px;line-height:1.65}
+.info p strong{display:block;font-size:14px;margin-bottom:4px}
+.info .how{color:var(--sub)}
+#options:empty{display:none}
+#opinions{padding-top:18px;border-top:1px solid var(--line)}
+textarea,input:not([type=checkbox]),select{width:100%;font-size:16px}
+textarea{min-height:76px;resize:vertical}
+textarea::placeholder,input::placeholder{color:var(--sub)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--navy)}
+.directions{margin-top:14px}
+.directions button{padding-inline:12px}
+#screen label{font-size:14px;font-weight:600}
+#screen input,#screen select{margin-top:5px}
+.check{display:flex;align-items:center;gap:8px;min-height:54px}
+.check small{margin-left:auto}
+.deadlines{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.deadlines button{padding-inline:1px;font-size:13px}
+.deadlines b{display:block}
+.timeline{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.timeline time{font-weight:650;color:var(--sub);font-size:14px}
+.timeline p{font-size:14px;color:var(--sub);margin-top:6px}
+#screen h2{font-size:19px}
+#screen h2:focus{outline:none}
+#feedback{margin-top:10px}
+@media(max-width:1080px){
+.layout{grid-template-columns:1fr;gap:18px}
+nav{display:none}
+#chooser{display:block;max-width:420px}
+}
+@media(max-width:730px){
+.columns{grid-template-columns:minmax(0,1fr)}
+aside,.info{display:contents}
+#options{grid-row:1;gap:7px}
+#options>small,#options>p{font-size:13px}
+#options h3{display:none}
+#opinions{padding-bottom:5px}
+.directions{margin-top:0}
+.wrap{padding-inline:14px}
+.layout{padding-top:15px}
+.bar .wrap{min-height:62px}
+.brand{font-size:16px}
+.brand span{display:none}
+#progress{font-size:12px}
+#download{padding:7px 9px;font-size:13px}
+.intro{margin-bottom:14px}
+#screen{height:clamp(450px,68dvh,620px);border-radius:14px}
+.head,.foot{padding:9px 13px}
+.scroller{padding:13px}
+.filters{gap:0}
+.filters button{flex:1;padding:6px 3px}
+.info{padding:16px}
+.version{padding-left:13px}
+.tools button{padding-inline:11px}
+.pair button{padding-inline:5px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap spread">
+    <strong class="brand">여행 플래너<span>화면 개선안 검토</span></strong>
+    <div class="row"><span id="progress" role="status"></span><button id="download">검토표 내려받기</button></div>
+  </div>
+</header>
+<div class="layout wrap">
+  <nav id="index" aria-label="검토 항목"></nav>
+  <select id="chooser" aria-label="검토 항목 선택"></select>
+  <main>
+    <div class="intro">
+      <h1 id="title" tabindex="-1"></h1>
+      <p id="subtitle"></p>
+    </div>
+    <div class="columns">
+      <section class="demo" aria-label="예시 화면">
+        <div id="screen"></div>
+        <div class="spread" id="feedback">
+          <small>가상 여행 · 실제 저장과 복원 없음</small><button class="plain" id="restart">예시 다시 시작</button>
+        </div>
+      </section>
+      <aside>
+        <div class="info stack">
+          <div id="options" class="stack"></div>
+          <p id="problem"></p>
+          <p id="proposal"></p>
+          <p class="how" id="try"></p>
+          <section class="stack" id="opinions" aria-label="검토 의견">
+            <h3>내 의견</h3>
+            <div id="votes" class="pair"></div>
+            <textarea id="memo" rows="2" aria-label="검토 메모" placeholder="수정할 점이나 선택 이유"></textarea>
+            <small id="stored" role="status"></small>
+          </section>
+        </div>
+        <div class="directions"><button id="prev">← 이전</button><button id="next" class="primary">다음 항목 →</button></div>
+      </aside>
+    </div>
+  </main>
+</div>
+<script>
+
+'use strict';
+const $ = id=>document.getElementById(id);
+const topics = [
+ ['V1','버전 관리 버튼','목록에서 어떤 동작을 바로 쓸까요?','현재는 모든 행에 붉은 ‘비교·복원’이 반복됩니다. 눌러도 바로 복원되지는 않지만, 비교만 하려는 사람도 망설일 수 있습니다.','도구에서 ‘버전 관리’로 들어갑니다. A안은 ‘미리보기’와 ‘비교’를 모두 보여 주고, 실제 공개는 마지막 확인에서만 강조합니다.','세 배치를 바꿔 보세요. #124를 비교하고 복원 확인까지 진행하거나 닫기 후 도구에서 다시 열어 보세요.','2차'],
+ ['V2','복원 전 비교 기준','최신 공개본에서 무엇이 바뀔까요?','미리보기 중 같은 버전을 다시 비교하면 현재 화면과 일치해 차이가 없다고 나옵니다.','최신 공개본 → 선택본을 고정하고 초안이 대체될 때 별도로 경고합니다. 공개본과 같으면 복원을 막습니다.','미리보기를 열었다가 비교로 돌아오세요. 최신본과 동일한 예시와 새 저장 감지도 확인하세요.','1차'],
+ ['V3','긴 변경 내역','마지막 변경까지 빠짐없이 확인합니다.','현재는 그룹마다 80건을 넘는 변경이 안내 없이 잘립니다.','그룹별 전체 건수와 표시한 건수를 함께 보여 줍니다. 접고 펼쳐도 확인한 범위를 유지합니다.','일정 84건 중 처음 5건 아래의 더보기를 누르세요. 마지막 변경과 다른 그룹도 확인하세요.','1차'],
+ ['V4','오류와 재시도','실패한 항목에서 바로 다시 시도합니다.','목록을 내리면 상단 오류 문구와 닫기가 함께 사라집니다.','제목과 닫기를 고정하고, 실패한 행과 목록 자체에 각각 다시 시도 버튼을 둡니다.','실패한 #76에서 재시도하세요. 목록 전체 오류도 선택해 보세요.','1차'],
+ ['V5','최신본과 미리보기','지금 보는 버전과 공개본을 구별합니다.','버전 번호와 시각만으로 현재 상태를 구분하기 어렵습니다.','확인한 최신 공개본과 미리보기 중인 버전에 서로 다른 글자 표식을 붙입니다.','다른 저장본을 미리본 뒤 저장 기록으로 돌아와 표시가 옮겨갔는지 확인하세요.','2차'],
+ ['V6','저장 요약과 필터','기록을 읽기 전에 필요한 버전을 좁힙니다.','‘편집 완료’나 ‘준비 체크 변경’이 반복되어 내용을 찾기 어렵습니다.','직접 쓴 메모를 유지하고 저장 당시의 변경 요약을 붙입니다. AI와 준비 등으로 골라 봅니다. 분류 정보가 없는 기록은 전체에 남깁니다.','‘AI’와 ‘준비’를 선택해 보세요. 저장 당시 요약과 지금 복원할 때의 차이도 비교하세요.','5차'],
+ ['V7','날짜와 상세 정보','날짜별로 묶고 시각은 분까지만 표시합니다.','파일 크기와 초 단위 시각이 제목과 같은 자리를 차지합니다.','오늘과 어제를 구분하고 버전 번호를 유지합니다. 정확한 저장 시각과 크기는 상세에서 확인합니다.','어제 기록으로 내려가 상세를 펼쳐 보세요. 예시 시각은 한국 시간입니다.','2차'],
+ ['U1','미리보기 종료','스크롤해도 버전 번호와 종료가 남습니다.','모바일에서 종료 버튼이 고정 도구 아래 가려질 수 있습니다.','읽기 전용 표시와 종료를 같은 줄에 고정합니다. 종료하면 기존 초안으로 돌아갑니다.','일정을 끝까지 내린 후 종료하세요. 미리보기 전 초안이 돌아오는지 보세요.','3차'],
+ ['U2','미저장 범위','준비 탭에서도 남아 있는 가계부 초안을 확인합니다.','‘저장 대기 중’만으로는 다른 탭의 변경을 알기 어렵습니다.','저장 대상과 건수를 표시합니다. 준비 체크는 즉시 공유하고 일정과 가계부는 따로 저장합니다.','준비 항목을 체크한 뒤 가계부 미저장 표시를 확인하고 공유 저장을 눌러 보세요.','3차'],
+ ['U3','일정 편집 도구','자주 쓰는 편집 동작을 먼저 보여 줍니다.','시간, 사진, 지도, 참고 링크 등을 모든 일정에 펼치면 본문이 밀립니다.','시간과 제목은 바로 수정하고 나머지는 해당 일정의 더보기에서 찾습니다. 초기화는 별도로 둡니다.','시간이나 제목을 고치고 더보기에서 메모를 입력한 뒤 편집 완료를 눌러 보세요.','3차'],
+ ['U4','일정 이동과 고정 메뉴','날짜와 보기 전환이 서로 가리지 않게 합니다.','날짜나 탭을 바꾼 뒤 고정 도구가 시간표 버튼을 덮을 수 있습니다.','고정 영역을 한 덩어리로 묶고 본문만 아래에서 스크롤합니다. 날짜를 바꿔도 선택한 보기를 유지합니다.','아래로 내린 뒤 날짜와 일별 일정·시간표를 번갈아 선택하세요.','3차'],
+ ['U5','준비 목록 필터','건수가 표시된 버튼으로 바로 좁혀 봅니다.','기한 집계와 정렬 버튼이 여러 줄을 차지합니다.','전체, 임박, 미정, 완료 필터에 건수를 넣고 기한순으로 정렬합니다. 지난 항목도 따로 확인할 수 있습니다.','필터를 바꾸거나 항목을 완료해 건수와 목록이 함께 바뀌는지 확인하세요.','4차'],
+ ['U6','가계부 설정','환율과 카테고리 설정을 한곳에 모읍니다.','상단과 환율 영역에서 같은 설정 창을 엽니다.','가계부 상단 한 곳에서 설정을 엽니다. 환율 변경은 새 자동 계산에만 적용합니다.','환율을 바꿔 적용하고 기존 내역 금액이 그대로인지 확인하세요.','4차'],
+ ['U7','경비 연속 입력','한 건을 마치면 새 내역을 바로 확인합니다.','경비 추가 뒤에도 입력 폼이 펼쳐져 목록을 가립니다.','기본은 추가 후 접기입니다. ‘계속 입력’을 켜면 날짜와 분류를 유지하고 항목과 금액만 비웁니다.','예시 경비를 추가한 뒤 다시 열어 계속 입력을 켜 보세요. 공유 저장은 별도입니다.','4차'],
+ ['U8','시간표 표시 범위','모바일 1일 보기는 유지합니다.','현재도 처음 열 때 620px 이하에서는 1일, 넓은 화면에서는 전체로 시작합니다. 열린 상태에서 폭을 줄이면 전체 보기가 남을 수 있습니다.','직접 선택한 범위는 유지하고, 선택 전에는 화면 폭 변화에 맞춰 기본 범위를 바꾸는 안입니다.','좁게와 넓게를 바꾼 뒤 범위를 직접 골라 보세요. 날짜 제목을 누르면 그날만 표시합니다.','4차 검토']
+];
+const variants=['A · 두 버튼','B · 비교만','C · 펼치기'];
+const entries=['도구 안에 두기','상단에 바로 표시'];
+const notes=['두 동작을 한 번에 찾을 수 있습니다. 목록이 길어집니다.','한 줄에 더 많은 기록이 보입니다. 미리보기는 비교 화면에서 엽니다.','제목을 누르면 해당 기록의 동작만 펼쳐집니다. 한 번 더 눌러야 합니다.'];
+const key='travel-review-20261216-v1';
+let saved={}, durable=true;
+try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{durable=false}
+let index=0, state, mode=0, entry=0;
+const choices=['채택','수정','보류'];
+const record=()=>saved[topics[index][0]]??={};
+function storeReview(){
+  try{localStorage.setItem(key,JSON.stringify(saved));durable=true}catch{durable=false}
+  updateProgress();
+}
+function updateProgress(){
+  const count=topics.filter(([id])=>saved[id]?.vote).length;
+  $('progress').textContent=`${count} / ${topics.length} 검토`;
+  $('stored').textContent=durable?'의견은 이 브라우저에만 보관됩니다.':'현재 창에만 남습니다. 닫기 전에 검토표를 내려받으세요.';
+  document.querySelectorAll('nav button').forEach((el,i)=>{
+    el.querySelector('i').textContent=saved[topics[i][0]]?.vote||'';
+    if(i===index)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');
+  });
+  $('chooser').value=index;
+}
+function download(){
+  const lines=topics.map(([id,title])=>{
+    const r=saved[id]||{};
+    return `${id}  ${title}  /  ${r.vote||'미검토'}${id==='V1'&&r.variant!=null?'  /  '+variants[r.variant]+'  /  '+entries[r.entry??0]:''}\n${r.memo||''}`;
+  });
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob(['\ufeff여행 플래너 화면 검토표\n\n'+lines.join('\n\n')],{type:'text/plain;charset=utf-8'}));
+  link.download='여행-화면-검토표.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+}
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;');
+function button(text,action,cls='',extra=''){
+  return `<button type="button" class="${cls}" data-act="${action}" ${extra}>${text}</button>`;
+}
+function toggle(labels,prefix,active){
+  return labels.map((text,i)=>button(text,`${prefix}:${i}`,'',`aria-pressed="${i===active}"`)).join('');
+}
+function start(){
+  state={page:['list','diff','diff','list','list','list','list','preview','prep','edit','nav','prep','settings','add','range'][index],
+    id:index===2?119:124,filter:0,preview:[1,4,7].includes(index)?124:null,error:index===3?'row':'',
+    rows:5,open:null,draft:[1,7,8].includes(index),day:0,table:false,range:null,wide:false,rate:1450,
+    checks:[false,false,false,false,true,false],expenses:[],entry:true,repeat:false,category:'식비',date:'2027-01-21'};
+  render();
+}
+function select(i,focus=true){
+  index=i;
+  const [id,name,title,problem,proposal,tip,phase]=topics[i];
+  mode=Number.isInteger(saved.V1?.variant)?saved.V1.variant:0;
+  entry=saved.V1?.entry??0;
+  $('title').textContent=name;
+  $('subtitle').textContent=`${id}  ·  ${phase}  /  ${title}`;
+  $('problem').innerHTML='<strong>현재 화면</strong>'+problem;
+  $('proposal').innerHTML='<strong>제안</strong>'+proposal;
+  $('try').innerHTML='<strong>확인해 볼 동작</strong>'+tip;
+  $('memo').value=record().memo||'';
+  $('votes').innerHTML=toggle(choices,'vote',choices.indexOf(record().vote));
+  $('prev').disabled=i===0;
+  $('next').textContent=i===topics.length-1?'처음으로 ↑':'다음 항목 →';
+  history.replaceState(null,'','#'+id);
+  updateProgress();start();
+  if(focus){$('title').focus({preventScroll:true});window.scrollTo(0,0)}
+}
+function init(){
+  topics.forEach(([id,name],i)=>{
+    if(i===0||i===7)$('index').insertAdjacentHTML('beforeend',`<h3>${i===0?'버전 관리':'여행 화면'}</h3>`);
+    $('index').insertAdjacentHTML('beforeend',button(`<small>${id}</small>${name}<i></i>`,`select:${i}`));
+    $('chooser').add(new Option(`${id}  ${name}`,i));
+  });
+  $('chooser').onchange=e=>select(+e.target.value);
+  $('prev').onclick=()=>select(index-1);
+  $('next').onclick=()=>select((index+1)%topics.length);
+  $('restart').onclick=start;
+  $('download').onclick=download;
+  $('memo').oninput=e=>{record().memo=e.target.value;storeReview()};
+  const fromHash=()=>select(Math.max(0,topics.findIndex(([id])=>'#'+id===location.hash)),false);
+  window.addEventListener('hashchange',fromHash);
+  fromHash();
+}
+// Sample records and comparisons stay in this page.
+const versions=[
+ [125,'라스베이거스 일정 확정','12:00','일정 2건 수정 · 가계부 1건 추가','일정 가계부'],
+ [124,'공항 이동 추가','11:42','일정 1건 추가','AI 일정'],
+ [123,'출국 준비','10:25','준비 2건 완료','준비'],
+ [122,'렌터카 결제','09:12','가계부 1건 추가','가계부'],
+ [121,'호텔 체크인 시간 변경','21:30','일정 1건 수정','일정'],
+ [119,'여행 계획 초안','18:08','일정 30건 추가','일정'],
+ [76,'편집 완료','19:46','요약 없음','']
+];
+const names=['공항에서 호텔로 이동','호텔 체크인','벨라지오 분수','저녁 예약','야경 산책','숙소 복귀'];
+const times=['09:00','14:00','16:00','18:00','20:00','22:00'];
+const chosen=()=>versions.find(v=>v[0]===state.id);
+const head=(title,actions='',more='')=>`<div class="head"><div class="spread"><h2 tabindex="-1">${title}</h2>${actions}</div>${more}</div>`;
+const body=html=>`<div class="scroller" tabindex="0">${html}</div>`;
+const foot=html=>`<div class="foot pair">${html}</div>`;
+function options(){
+  if(index===0)return `<h3>목록 버튼 배치</h3><div class="pair">${toggle(variants,'mode',mode)}</div><p>${notes[mode]}</p>
+    <div class="pair" aria-label="버전 관리 진입 위치">${toggle(entries,'entryPoint',entry)}</div>
+    <small>${saved.V1?.variant!=null?'기록한 선택 · '+variants[saved.V1.variant]+' / '+entries[saved.V1.entry??0]:'진입 위치를 누르면 여행 화면으로 이동합니다. 의견을 선택하면 두 배치도 기록됩니다.'}</small>`;
+  if(index===1)return `<div class="pair">${toggle(['#124 복원','#125 동일','새 저장 감지'],'case',state.stale?2:state.id===125?1:0)}</div>`;
+  if(index===3)return `<div class="pair">${toggle(['항목 오류','목록 오류'],'fail',state.error==='list'?1:state.error==='row'?0:-1)}</div>`;
+  if(index===14)return `<div class="pair">${toggle(['좁게 · 390px','넓게 · 1024px'],'width',+state.wide)}</div><small>모의 화면 폭에 따른 범위 선택을 보여 줍니다.</small>`;
+  return '';
+}
+function versionRow([id,title,time,summary,tags]){
+  const latest=id===125,preview=state.preview===id;
+  const badge=latest?'<span class="badge">최신 공개본</span>':preview?'<span class="badge tag">미리보기 중</span>':'';
+  const error=state.error==='row'&&id===76;
+  const name=(tags.includes('AI')?'AI · ':'')+title;
+  const action=(text,key,cls='')=>button(text,key+':'+id,cls,`aria-label="#${id} ${text}"`);
+  const open=state.open===id;
+  const expand=mode===2&&!error;
+  const detail=`<details><summary>상세</summary><small>2026. 12. ${id>=122?16:id>=119?15:12}. ${time}:04 KST · ${id-42}.6 KB</small></details>`;
+  if(mode===1&&!error)return `<div class="version compact ${latest?'latest':''}" data-version="${id}">
+    <div class="row"><strong>${name}</strong>${badge}</div>
+    ${action(latest?'공개본 보기':'비교',latest?'preview':'diff',latest?'':'primary')}
+    <details><summary>#${id} · ${time} · ${summary}</summary><small>2026. 12. ${id>=122?16:id>=119?15:12}. ${time}:04 KST · ${id-42}.6 KB</small></details>
+  </div>`;
+  return `<div class="version ${latest?'latest':''}" data-version="${id}">
+    <div class="spread">${expand?button(`${name} ${open?'⌃':'⌄'}`,'open:'+id,'plain',`aria-expanded="${open}"`):`<strong>${name}</strong>`}${badge}</div>
+    <div class="sub">#${id} · ${time} · ${summary}</div>
+    ${error?`<div class="alert spread" role="alert">불러오지 못했어요.${button('다시 시도','retry:'+id)}</div>`:
+    expand&&!open?'':`<div class="tools">${action(latest?'공개본 보기':'미리보기','preview')}${latest?'':action('비교','diff','primary')}${detail}</div>`}
+  </div>`;
+}
+function list(){
+  const filters=['전체','일정','준비','가계부','AI'];
+  const visible=versions.filter(v=>!state.filter||v[4].includes(filters[state.filter]));
+  const groups=['오늘 · 12월 16일','어제 · 12월 15일','12월 12일'];
+  let html='';
+  groups.forEach((label,i)=>{
+    const rows=visible.filter(([id])=>(id>=122?0:id>=119?1:2)===i);
+    if(rows.length)html+=`<div class="date">${label}</div>`+rows.map(versionRow).join('');
+  });
+  if(state.error==='list')html=`<div class="alert stack" role="alert">저장 기록을 불러오지 못했어요.${button('목록 다시 시도','retry')}</div>`;
+  return head('저장 기록',button('닫기','home','plain'),`<div class="filters">${toggle(filters,'filter',state.filter)}</div>`)+body(html);
+}
+function differences(){
+  const id=state.id;
+  if(id===125)return [];
+  const changes=[['일정',[['수정 · 공항 이동','09:00','10:30'],['수정 · 호텔 체크인','14:00','15:00']]],
+    ['가계부',[['삭제 · 렌터카 보증금','₩30,000','삭제']]]];
+  if(id<124)changes[0][1][0]=['삭제 · 공항 이동','09:00','삭제'];
+  if(id<123)changes.push(['준비',[['여권 사본','완료','미완료'],['로밍 신청','완료','미완료']]]);
+  if(id<122)changes[1][1].push(['삭제 · 렌터카 결제','₩290,000','삭제']);
+  if(id<=119)for(let i=2;i<84;i++){
+    changes[0][1].push([`DAY ${Math.floor(i/8)+1} · 일정 ${i%8+1} 시간`,`${9+i%8}:00`,`${9+i%8}:30`]);
+  }
+  if(state.refreshed)changes.push(['최신 추가분',[['삭제 · 저녁 예약 메모','창가 자리','삭제']]]);
+  return changes;
+}
+function diff(){
+  const s=state, groups=differences(),total=groups.reduce((n,g)=>n+g[1].length,0);
+  const version=s.refreshed?126:125;
+  const headline=`최신 공개본 #${version} → #${s.id}`;
+  const warn=s.draft?'<div class="alert">복원하면 미저장 가계부 1건이 사라집니다. 공개본과의 차이에는 포함되지 않습니다.</div>':'';
+  return head('복원 전 비교',button('목록','list','plain'),`<strong>${headline}</strong><p class="sub">${chosen()[1]} · 총 ${total}건 변경</p>`)+body(`<div class="stack">
+    ${s.stale?`<div class="alert stack" role="alert">다른 사람이 새 버전을 저장했습니다.${button('최신본과 다시 비교','refresh')}</div>`:''}
+    ${warn}
+    ${groups.length?groups.map(([label,rows],i)=>{
+      const count=Math.min(s.rows,rows.length);
+      return `<details class="diff" open><summary>${label} · ${count} / ${rows.length}건</summary>
+        ${rows.slice(0,count).map(([name,before,after])=>`<div class="change">${name}<span>${before} → <b>${after}</b></span></div>`).join('')}
+        ${rows.length>count?button(`나머지 ${rows.length-count}건 더보기`,'more:'+i):''}</details>`;
+    }).join(''):'<p class="success">최신 공개본과 같습니다. 복원이 필요 없습니다.</p>'}
+    </div>`)+foot(button('미리보기','preview:'+s.id)+button('이 버전 복원','confirm','primary',!total||s.stale?'disabled':''));
+}
+function historyScreen(){
+  const s=state;
+  switch(s.page){
+    case 'home':return head('미서부 여행','',`<div class="tools">${button('편집 시작','','primary','disabled')}${s.pending?button('변경사항 저장','','','disabled'):''}${entry?button('버전 관리','list'):''}${button('도구','menu','',`aria-expanded="${!!s.menu}"`)}</div>
+      <label class="row"><input type="checkbox" id="pending" ${s.pending?'checked':''}>미저장 상태로 보기</label>`)+
+      body((s.menu?`<div class="well stack">${button('내보내기','','','disabled')}${entry?'':button('버전 관리','list')}${button('로그아웃','','','disabled')}</div>`:'')+`<h3 class="date">1월 21일 · 라스베이거스</h3>`+schedule(0,false));
+    case 'list':return list();
+    case 'diff':return diff();
+    case 'confirm':return head('복원 확인')+body(`<div class="stack"><h2>선택한 기록(#${s.id})을 새 버전으로 공개할까요?</h2>
+      <p>${chosen()[1]}</p><p>여행 전체에 적용됩니다. 기존 공개본은 저장 기록에 남습니다.</p>
+      ${s.draft?'<p class="alert">미저장 가계부 1건이 사라집니다. 보관하려면 취소하고 초안을 먼저 저장하세요.</p>':''}
+      <small>예시 화면에서만 완료됩니다.</small></div>`)+foot(button('취소','diff:'+s.id)+button('복원하고 공개','done','danger'));
+    case 'done':return head('복원 결과')+body(`<div class="success">예시 복원 완료 · #${s.id} → 새 공개본 #${s.refreshed?127:126}</div>`)+foot(button('예시 처음으로','restart'));
+    case 'preview':return head(`#${s.id} ${s.id===125?'공개본':'미리보기'}`,button('종료','exit'),`<div class="spread"><small>읽기 전용 · 1월 21일</small><div class="row">${button('저장 기록','list','plain')}${s.id===125?'':button('비교','diff:'+s.id,'primary')}</div></div>`)+body(schedule(0,false,s.id));
+    case 'returned':return head('미서부 여행')+body('<p class="success">초안으로 돌아왔습니다. 가계부 1건 미저장</p>'+schedule(0,false))+foot(button('다시 미리보기','preview:124'));
+  }
+}
+function schedule(day,table,id=125){
+  const titles=day?['브런치','캐니언 투어','전망대 산책','기념품 쇼핑','스테이크 저녁','호텔 복귀']:names;
+  return titles.map((name,i)=>{
+    if(!day&&i===0&&id<124)return '';
+    const time=!day&&id<125&&i<2?['10:30','15:00'][i]:times[i];
+    return `<div class="timeline"><time>${time}</time><div ${table?'class="well"':''}><strong>${name}</strong><p>${table?'현지 시각':(day?['카페에서 아침 식사','투어 버스 탑승','사진 촬영','선물 고르기','예약 번호 확인','짐 정리']:['국제선 도착층에서 만나기','프런트에 예약 확인서 제시','호텔 앞에서 도보로 이동','식당 위치 확인','스트립 거리 둘러보기','다음 날 준비물 확인'])[i]}</p></div></div>`;
+  }).join('');
+}
+function prep(){
+  const s=state;
+  const items=['여권 만료일 확인','여행자 보험 가입','공항 이동 예약','로밍 신청','항공권 발권','짐 꾸리기'];
+  const labels=['전체','지남','임박','여유','미정','완료'];
+  const type=i=>s.checks[i]?5:[1,2,2,4,4,3][i];
+  const count=i=>items.filter((_,j)=>!i||type(j)===i).length;
+  const order=items.map((_,i)=>i).sort((a,b)=>s.manual?Number(s.checks[a])-Number(s.checks[b]):type(a)-type(b));
+  const list=order.map(i=>s.filter&&s.filter!==type(i)?'':`<label class="check"><input type="checkbox" data-check="${i}" ${s.checks[i]?'checked':''}>${items[i]}<small>${labels[type(i)]}</small></label>`).join('');
+  return head('여행 준비',`<small>${count(5)} / ${items.length} 완료</small>`,
+    index===8?`<div class="spread well">${s.draft?'가계부 1건 미저장'+button('공유 저장','save','primary'):'미저장 변경 없음'}</div>`:
+      `<div class="filters deadlines">${toggle(labels.map((l,i)=>l+' <b>'+count(i)+'</b>'),'filter',s.filter)}</div>`)+
+    body(`<div class="spread sub">체크하면 바로 공유됩니다.${index===11?button(s.manual?'목록순 ⇅':'기한순 ⇅','sort','plain'):''}</div>${list||'<p class="well">해당하는 준비 항목이 없습니다.</p>'}<div role="status" class="success" ${s.message?'':'hidden'}>${s.message||''}</div>`);
+}
+function edit(){
+  const s=state;
+  return head('일정 편집',button(s.read?'다시 편집':'편집 완료','edit','primary'))+
+    body(`<div class="stack"><small>1월 21일 · 목요일</small>
+      ${s.read?`<p class="well">${esc(s.time||times[0])} · ${esc(s.title||names[0])}</p><p>${esc(s.note||'')}</p><small>편집 확인용 예시입니다.</small>`:
+        `<label>시간<input type="time" data-field="time" value="${esc(s.time??times[0])}"></label>
+        <label>제목<input data-field="title" value="${esc(s.title??names[0])}"></label>
+        <details><summary>더보기 · 메모, 사진, 지도</summary>
+        <label>상세 메모<textarea data-field="note">${esc(s.note||'')}</textarea></label>
+        <small>사진·지도 위치 예시 · 첨부 기능 제외</small></details>`}
+      ${schedule(0,false,123)}</div>`);
+}
+function itinerary(){
+  const s=state;
+  if(index===10)return head('여행 일정',`<small>DAY ${s.day+1}</small>`,
+    `<div class="filters">${toggle(['1월 21일','1월 22일'],'day',s.day)}</div><div class="pair">${toggle(['일별 일정','시간표'],'table',+s.table)}</div>`)+body(schedule(s.day,s.table));
+  const all=s.range??s.wide;
+  return head('여행 시간표',`<div class="row">${toggle(['1일','전체'],'range',+all)}</div>`,
+    `<p class="sub">${s.range==null?'화면 폭에 따른 기본값':'직접 선택한 범위 유지'} · 현지 시간</p>`)+
+    body(all?`<div class="pair">${[0,1].map(i=>button('1월 '+(21+i)+'일','date:'+i)).join('')}</div>`+times.map((t,i)=>`<div class="pair change"><div class="well">${t}<br>${names[i]}</div><div class="well">${t}<br>${['브런치','캐니언 투어','전망대 산책','기념품 쇼핑','스테이크 저녁','호텔 복귀'][i]}</div></div>`).join(''):
+      `<div class="pair">${toggle(['1월 21일','1월 22일'],'date',s.day)}</div>`+schedule(s.day,true));
+}
+const money=n=>'₩'+n.toLocaleString('ko-KR');
+function ledger(){
+  const s=state;
+  if(s.settings)return head('가계부 설정')+body(`<form class="stack" id="settings">
+    <label>1 USD당 원화<input type="number" required step="any" min="0.01" max="999999" name="rate" value="${s.rate}"></label>
+    <small>새 자동 계산에만 적용됩니다.</small><label>카테고리 이름<input name="category" required maxlength="20" pattern=".*\\S.*" value="${esc(s.category)}"></label>
+    <div class="pair">${button('취소','cancel')}<button class="primary">적용 후 닫기</button></div></form>`);
+  const total=s.expenses.reduce((n,e)=>n+e.amount,0)+29000;
+  return head('가계부',index===12?button('가계부 설정','settings'):`<small>${s.expenses.length?'경비 '+s.expenses.length+'건 미저장':'보기 모드'}</small>`)+body(`<div class="stack">
+    <div class="well spread"><div>총 지출<h2>${money(total)}</h2></div><small>1 USD = ${money(s.rate)}</small></div>
+    ${s.message?`<p class="success" role="status">${s.message}</p>`:''}
+    ${index===13?(s.entry?`<form id="expense" class="stack">
+      <div class="pair"><label style="min-width:0">날짜<input type="date" name="date" required value="${esc(s.date)}"></label>
+      <label>카테고리<select name="category">${['식비','교통','숙소'].map(c=>`<option ${c===s.category?'selected':''}>${c}</option>`).join('')}</select></label></div>
+      <label>항목<input name="name" required maxlength="80" pattern=".*\\S.*" value="${s.expenses.length?'':'점심'}"></label>
+      <label>원화 금액<input type="number" required min="1" max="999999999" name="amount" value="${s.expenses.length?'':'18000'}"></label>
+      <label class="row"><input type="checkbox" name="repeat" ${s.repeat?'checked':''}>계속 입력</label><button class="primary">경비 추가</button>
+      </form>`:button('새 경비 추가','entry','primary')):''}
+    <h3>지출 내역</h3>
+    ${s.expenses.map(e=>`<div class="spread">${esc(e.name)}<b>${money(e.amount)}</b><small>${esc(e.date)} · ${esc(e.category)}</small></div>`).join('')}
+    <div class="spread"><strong>공항 식사</strong><b>₩29,000</b></div><small>${index===12?esc(s.category):'식비'} · $20.00 · 적용 환율 ₩1,450</small></div>`);
+}
+function render(focus=false,keep=false){
+  const old=$('screen').querySelector('.scroller')?.scrollTop||0;
+  $('options').innerHTML=options();
+  $('screen').innerHTML=index<=7?historyScreen():index===8||index===11?prep():index===9?edit():index===10||index===14?itinerary():ledger();
+  const scroll=$('screen').querySelector('.scroller');
+  if(keep)scroll.scrollTop=old;
+  if(state.error==='row')scroll.scrollTop=scroll.scrollHeight;
+  if(focus)$('screen').querySelector('h2')?.focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-act]');
+  if(!btn)return;
+  const [action,value]=btn.dataset.act.split(':'),v=Number(value),s=state;
+  let keep=false;
+  switch(action){
+    case 'select':return select(v);
+    case 'vote':
+      const unchanged=index!==0||(record().variant===mode&&record().entry===entry);
+      record().vote=unchanged&&record().vote===choices[v]?'':choices[v];
+      if(index===0){record().variant=record().vote?mode:null;record().entry=record().vote?entry:null}
+      storeReview();
+      $('votes').innerHTML=toggle(choices,'vote',choices.indexOf(record().vote));
+      $('options').innerHTML=options();
+      $('votes').children[v].focus({preventScroll:true});return;
+    case 'mode':mode=v;s.page='list';s.open=null;s.filter=0;s.preview=null;break;
+    case 'entryPoint':entry=v;s.page='home';s.menu=false;s.preview=null;break;
+    case 'case':s.stale=v===2;s.refreshed=false;s.id=v===1?125:124;s.page='diff';break;
+    case 'fail':s.page='list';s.filter=0;s.error=v?'list':'row';break;
+    case 'retry':s.error='';if(v){s.id=v;s.page='diff'}break;
+    case 'refresh':s.stale=false;s.refreshed=true;break;
+    case 'home':s.page=s.preview?'preview':'home';if(s.preview)s.id=s.preview;s.menu=false;break;
+    case 'menu':s.menu=!s.menu;break;
+    case 'list':s.page='list';s.filter=0;s.stale=false;s.refreshed=false;break;
+    case 'open':s.open=s.open===v?null:v;keep=true;break;
+    case 'filter':s.filter=v;break;
+    case 'preview':case 'diff':
+      if(s.page==='list')s.scroll=$('screen').querySelector('.scroller').scrollTop;
+      s.page=action;s.id=v;
+      if(action==='preview')s.preview=v;
+      break;
+    case 'exit':s.preview=null;s.page=index===7?'returned':'list';break;
+    case 'confirm':if(s.id===125||s.stale)return;s.page='confirm';break;
+    case 'done':s.page='done';break;
+    case 'restart':return start();
+    case 'more':{
+      const details=[...$('screen').querySelectorAll('details')].map(el=>el.open);
+      s.rows=Infinity;render(false,true);
+      $('screen').querySelectorAll('details').forEach((el,i)=>el.open=details[i]);
+      const first=$('screen').querySelectorAll('.diff')[v].querySelectorAll('.change')[5];
+      first.tabIndex=-1;first.focus({preventScroll:true});return;
+    }
+    case 'save':s.draft=false;s.message='가계부 1건 공유 저장 완료 · 예시';break;
+    case 'sort':s.manual=!s.manual;break;
+    case 'edit':s.read=!s.read;break;
+    case 'day':s.day=v;break;
+    case 'date':s.day=v;s.range=false;break;
+    case 'table':s.table=!!v;break;
+    case 'range':s.range=!!v;break;
+    case 'width':s.wide=!!v;break;
+    case 'settings':s.settings=true;break;
+    case 'cancel':s.settings=false;break;
+    case 'entry':s.entry=true;break;
+    default:return;
+  }
+  render(true,keep);
+  if(['list','exit'].includes(action)&&s.scroll)$('screen').querySelector('.scroller').scrollTop=s.scroll;
+  const replacement=document.querySelector(`[data-act="${btn.dataset.act}"]`);
+  if(replacement&&['filter','mode','entryPoint','case','open','day','width','range','table','date'].includes(action))replacement.focus({preventScroll:true});
+});
+$('screen').oninput=e=>{
+  const field=e.target.dataset.field;
+  if(field)state[field]=e.target.value;
+};
+$('screen').onchange=e=>{
+  if(e.target.id==='pending'){state.pending=e.target.checked;render();$('pending').focus({preventScroll:true});return}
+  const id=e.target.dataset.check;
+  if(id==null)return;
+  state.checks[id]=e.target.checked;
+  state.message='준비 체크 공유 완료 · 예시';
+  render(true,true);
+  $('screen').querySelector(`[data-check="${id}"]`)?.focus({preventScroll:true});
+};
+$('screen').onsubmit=e=>{
+  e.preventDefault();
+  const form=new FormData(e.target),s=state;
+  s.category=form.get('category').trim();
+  if(e.target.id==='settings'){
+    s.rate=Number(form.get('rate'));s.settings=false;s.message='설정 적용 · 아직 공유되지 않았습니다.';
+  }else{
+    s.date=form.get('date');
+    s.expenses.unshift({name:form.get('name').trim(),category:s.category,date:s.date,amount:Number(form.get('amount'))});
+    s.entry=s.repeat=form.has('repeat');s.message='초안에 경비를 추가했습니다.';
+  }
+  render(true);
+  if(s.repeat)$('screen').querySelector('[name=name]').focus();
+};
+init();
+</script>
+</body>
+</html>
