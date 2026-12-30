@@ -97,6 +97,8 @@ Unsaved drafts: IndexedDB in the current browser
 
 | Topic | Reference |
 |---|---|
+| December 22 travel UI decisions | [Plan](docs/archive/2026-12-22-travel-ui-plan.md) · [Interactive examples (open locally)](docs/archive/2026-12-22-version-review.html) · [Original review](docs/UI_REVIEW_CROSS_VALIDATION.md) |
+| Parallel browser checks | [Plan](docs/BROWSER_CI_PARALLEL_PLAN.md) · [December 20 rollout](docs/archive/2026-12-20-browser-ci-parallel.md) |
 | December 12 audit and fixes | [2026-12-12 project review](docs/archive/2026-12-12-project-review.md) |
 | December 4 audit and fixes | [2026-12-04 project review](docs/archive/2026-12-04-project-review.md) |
 | November 14 audit and fixes | [Project review](docs/archive/2026-11-14-project-review.md) · [Checkpoint](docs/archive/2026-11-14-review-checkpoint.md) |
