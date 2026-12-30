@@ -209,6 +209,10 @@ Run `npm run build` and `npm test`. After deployment, check the exact shared URL
 
 ### Trip slides
 
+The website builds from `src/trips/<slug>/slides.html`. A planning repository merge alone leaves the published deck at its previous revision.
+
+For US West, compare the approved `2027-us-west/결과물/Out-West.html` with `src/trips/us-west-2027/slides.html`. Refresh the reviewed slide data, photos, layout and schedule together. Preserve the website's **여행 목록** link and gallery credits, including the schedule revision and image sources. After deployment, open the changed slides from the hub and verify the actual images and **세부 일정**.
+
 The Bali deck is a static copy of `2027-bali/결과물/Dear-Bali.html` in the planning repository. After editing the original, refresh `src/trips/bali-2027/slides.html` and update `slide-assets/coast.webp` if the cover photo changed.
 
 1. Review the HTML and media for public use. Copy the complete document to `src/trips/<slug>/slides.html`. Keep the `<title>` before embedded media and omit Open Graph tags. The builder adds [link previews](#link-previews). Keep a **여행 목록** link to `../` in the website copy when replacing the deck. Use relative links under the Pages prefix and keep optional media in the adjacent `slide-assets/` directory.
