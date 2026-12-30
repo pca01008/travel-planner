@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
+import { parseFragment } from 'parse5';
 import { loadFactory } from './helpers/factories.mjs';
 
 const currency = loadFactory('currency', {schemaVersion:6});
@@ -136,7 +137,7 @@ test('server incremental migration matches installed RPC and checks schema under
   assert.match(body(setup),/is_trip_editor/);assert.match(body(setup),/p_expected_revision <> current_revision/);
 });
 
-test('ledger settings and category dialogs detect concurrent remote changes while allowing unrelated edits', async () => {
+function ledgerFixture() {
   const nodes = new Map();
   const makeNode = id => {
     const listeners = new Map();
@@ -154,7 +155,7 @@ test('ledger settings and category dialogs detect concurrent remote changes whil
     if (!nodes.has(key)) nodes.set(key, makeNode(key));
     return nodes.get(key);
   };
-  let pendingRemoteState = null, nextChoice = 'cancel', mutations = 0;
+  const fixture = { pendingRemoteState: null, nextChoice: 'cancel', mutations: 0 };
   const choices = [], statuses = [];
   const docListeners = new Map();
   const controller = loadFactory('ledgerController', {
@@ -169,23 +170,276 @@ test('ledger settings and category dialogs detect concurrent remote changes whil
     calculateExpenseInput: api.calculateExpenseInput, clone: structuredClone,
     currencyLabel: currency.currencyLabel, decorateButtonIcons: () => {},
     documentAdapter: { migrationNotice: () => '' },
-    documentSession: { snapshot: () => ({ pendingDraft: false, pendingRemoteState }) },
-    emptyExpenseInput: api.emptyExpenseInput, escapeHtml: value => String(value ?? ''),
-    finishMutation: () => { mutations++; },
+    documentSession: { snapshot: () => ({ pendingDraft: false, pendingRemoteState: fixture.pendingRemoteState, lastSavedState: fixture.baseline }) },
+    emptyExpenseInput: api.emptyExpenseInput, escapeHtml: value => String(value ?? '')
+      .replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;'),
+    finishMutation: () => { fixture.mutations++; },
     formatKrw: value => '₩' + value, formatUsd: value => '$' + value,
     isOperationBusy: () => false, isQuotePaidExpense: api.isQuotePaidExpense, parseLedgerRate: api.parseLedgerRate,
-    requireEditor: async (_purpose, fn) => fn?.(), resetInactivityTimer: () => {},
+    requireEditor: async (_purpose, fn) => { fixture.beforeAction?.(); return fn?.(); }, resetInactivityTimer: () => {},
     setFieldError: () => {}, setStatus: msg => statuses.push(msg),
-    showChoice: async opts => { choices.push(opts); return nextChoice; },
+    showChoice: async opts => { choices.push(opts); fixture.duringChoice?.(); return fixture.nextChoice; },
     showDialog: el => { el.hidden = false; }, summarizeLedgerTotals: api.summarizeLedgerTotals, todayLocal: () => '2027-01-21',
     uid: p => p + '-1', updateDirtyState: () => {}
   }, {
+    queueMicrotask, CSS: { escape: String },
     document: {
       querySelector: () => null, getElementById: () => null,
       addEventListener(type, fn){ docListeners.set(type, fn); }
     }
   });
   controller.bindLedgerControls();
+  return Object.assign(fixture, { controller, $, choices, statuses });
+}
+
+const meal = {id:'meal',name:'lunch',date:'',categoryId:'food',amountSource:'krw',amountKrw:1000,amountUsd:null,appliedExchangeRate:null};
+
+function ledgerButtons(html) {
+  const buttons = [];
+  function visit(node) {
+    if (node.tagName === 'button') buttons.push(Object.fromEntries(node.attrs.map(attr => [attr.name, attr.value])));
+    node.childNodes?.forEach(visit);
+  }
+  visit(parseFragment(html));
+  return buttons;
+}
+
+test('expense and category actions expose their escaped target names', () => {
+  const { controller, $ } = ledgerFixture();
+  const state = controller.readLedgerState();
+  const category = 'Cafe "A" & B';
+  const expense = 'Coffee <A> "iced"';
+  state.categories[0].name = category;
+  state.expenses = [{ ...meal, name: expense }];
+  controller.restoreLedgerState(state);
+  controller.renderLedger();
+  for (const [selector, name, actions] of [
+    ['#expenses', expense, ['edit-expense','remove-expense']],
+    ['#settingsCategoryList', category, ['category-edit','category-delete']]
+  ]) {
+    const buttons = ledgerButtons($(selector).innerHTML);
+    const names = actions.map(action => buttons.find(button => 'data-'+action in button)['aria-label']);
+    assert.deepEqual(names, [name+' 수정',name+' 삭제']);
+  }
+});
+
+test('ledger rendering preserves category order, shares and movement boundaries', () => {
+  const { controller, $ } = ledgerFixture();
+  const state = controller.readLedgerState();
+  state.expenses = [
+    { ...meal, id:'misc-payment', categoryId:'misc', amountKrw:2000 },
+    meal, { ...meal, id:'snack', amountKrw:1000, amountSource:'both', amountUsd:1 }
+  ];
+  controller.restoreLedgerState(state);
+  controller.renderLedger();
+  const summary = $('#categorySummary').innerHTML;
+  assert.match(summary, /식비.*2건 · 50%.*₩2,000.*달러 \$1.00 포함.*기타.*1건 · 50%.*₩2,000/);
+  assert.doesNotMatch(summary, /삭제된 카테고리/);
+  const moves = ledgerButtons($('#expenses').innerHTML).filter(button => button['data-move-expense']);
+  assert.deepEqual(moves.map(button => [button['data-move-expense'], button['data-move-direction'], 'disabled' in button]), [
+    ['misc-payment','-1',true], ['misc-payment','1',false], ['meal','-1',false],
+    ['meal','1',false], ['snack','-1',false], ['snack','1',true]
+  ]);
+  assert.deepEqual(controller.readLedgerState(), state);
+  controller.restoreLedgerState({ ...state, expenses: [{ ...meal, amountKrw:0, amountSource:'usd', amountUsd:0.01 }] });
+  controller.renderLedger();
+  assert.match($('#categorySummary').innerHTML, /1건 · 0%/);
+  assert.ok(ledgerButtons($('#expenses').innerHTML).filter(button => button['data-move-expense']).every(button => 'disabled' in button));
+});
+
+test('expense deletion rechecks the selected row after confirmation and authentication', async () => {
+  const changed = { ...meal, amountKrw: 2000 };
+  for (const [live, pending, allowed] of [
+    [[changed], null, false], [[], null, false], [[meal], [changed], false], [[meal], [], false],
+    [[meal], [meal, { ...meal, id:'other' }], true]
+  ]) {
+    const fixture = ledgerFixture();
+    const { controller } = fixture;
+    fixture.baseline = { ...controller.readLedgerState(), expenses: [meal] };
+    controller.restoreLedgerState(fixture.baseline);
+    fixture.nextChoice = 'delete';
+    fixture.beforeAction = () => {
+      controller.restoreLedgerState({ ...fixture.baseline, expenses: live });
+      if (pending) fixture.pendingRemoteState = { state: { expenses: pending } };
+    };
+    await controller.deleteExpense(meal.id);
+    assert.deepEqual(controller.readLedgerState().expenses, allowed ? [] : live);
+    assert.equal(fixture.mutations, Number(allowed));
+    if (!allowed) assert.match(fixture.statuses.at(-1), /변경/);
+  }
+});
+
+test('unrelated pending changes do not block deleting a private expense or editing it again', async () => {
+  for (const shared of [[], [meal]]) {
+    const fixture = ledgerFixture();
+    const { controller, $ } = fixture;
+    fixture.baseline = { ...controller.readLedgerState(), expenses: shared };
+    fixture.pendingRemoteState = { state: { expenses: [...shared, { ...meal, id: 'other' }] } };
+    controller.restoreLedgerState({ ...fixture.baseline, expenses: [{ ...meal, name: 'draft' }] });
+    controller.openExpenseDialog(meal.id);
+    $('#expenseEditName').value = 'dinner';
+    await controller.saveExpenseChanges();
+    assert.equal(controller.readLedgerState().expenses[0].name, 'dinner');
+    fixture.nextChoice = 'delete';
+    await controller.deleteExpense(meal.id);
+    assert.deepEqual(controller.readLedgerState().expenses, []);
+    assert.equal(fixture.mutations, 2);
+  }
+});
+
+test('stale expense and category messages remain accessible in the active dialog', async () => {
+  const fixture = ledgerFixture();
+  const { controller, $ } = fixture;
+  const state = { ...controller.readLedgerState(), expenses: [meal] };
+  controller.restoreLedgerState(state);
+  controller.openExpenseDialog(meal.id);
+  $('#expenseEditName').value = 'draft';
+  controller.restoreLedgerState({ ...state, expenses: [{ ...meal, name:'remote' }] });
+  await controller.saveExpenseChanges();
+  assert.equal($('#expenseDialog').hidden, false);
+  assert.equal($('#expenseEditName').value, 'draft');
+  assert.equal($('#expenseConflict').hidden, false);
+  assert.match($('#expenseConflict').textContent, /변경/);
+  controller.openExpenseDialog(meal.id);
+  assert.equal($('#expenseConflict').hidden, true);
+  $('#expenseEditCancel').click();
+  controller.openLedgerSettings();
+  fixture.nextChoice = 'delete';
+  fixture.beforeAction = () => controller.restoreLedgerState({ ...state, expenses: [] });
+  await controller.deleteCategory('food');
+  assert.equal($('#categoryConflict').hidden, false);
+  assert.match($('#categoryConflict').textContent, /변경/);
+  controller.openLedgerSettings();
+  assert.equal($('#categoryConflict').hidden, true);
+  assert.equal(fixture.mutations, 0);
+});
+
+test('category deletion confirms the affected expenses even when the count is unchanged', async () => {
+  const newMeal = { ...meal, id: 'second' };
+  const other = { ...meal, id: 'taxi', categoryId: 'misc' };
+  for (const [live, pending, allowed] of [
+    [[newMeal], null, false], [[meal, newMeal], null, false],
+    [[meal], [newMeal], false], [[meal], [], false],
+    [[meal, other], [other, meal], true], [[meal, newMeal], [meal, other], true]
+  ]) {
+    const fixture = ledgerFixture();
+    const { controller } = fixture;
+    fixture.baseline = { ...controller.readLedgerState(), expenses: [meal] };
+    const initial = allowed ? live : [meal];
+    controller.restoreLedgerState({ ...fixture.baseline, expenses: initial });
+    fixture.nextChoice = 'delete';
+    fixture.beforeAction = () => {
+      controller.restoreLedgerState({ ...fixture.baseline, expenses: live });
+      if (pending) fixture.pendingRemoteState = { state: { ...fixture.baseline, expenses: pending } };
+    };
+    await controller.deleteCategory('food');
+    const state = controller.readLedgerState();
+    assert.equal(state.categories.some(category => category.id === 'food'), !allowed);
+    assert.deepEqual(state.expenses, live.map(item => allowed && item.categoryId === 'food'
+      ? { ...item, categoryId: 'deleted' } : item));
+    assert.equal(fixture.mutations, Number(allowed));
+    if (!allowed) assert.match(fixture.statuses.at(-1), /변경/);
+  }
+});
+
+test('retyping the opening rate never undoes a shared change or creates a draft', async () => {
+  for (const pending of [false, true]) {
+    const fixture = ledgerFixture();
+    const { controller, $ } = fixture;
+    controller.openLedgerSettings();
+    const input = $('#settingsExchangeRate');
+    input.value = '1234';
+    input.trigger('input');
+    const state = { ...controller.readLedgerState(), exchangeRate: 1500 };
+    if (pending) fixture.pendingRemoteState = { state };
+    else controller.restoreLedgerState(state);
+    controller.renderLedger();
+    input.value = '1,300';
+    input.trigger('input');
+    assert.equal(await controller.updateExchangeRate(), true);
+    assert.equal(controller.readLedgerState().exchangeRate, pending ? 1300 : 1500);
+    assert.equal(fixture.choices.length, 0);
+    assert.equal(fixture.mutations, 0);
+  }
+});
+
+test('editing a refreshed rate uses the value that was visible when typing began', async () => {
+  const fixture = ledgerFixture();
+  const { controller, $ } = fixture;
+  controller.openLedgerSettings();
+  controller.restoreLedgerState({ ...controller.readLedgerState(), exchangeRate: 1500 });
+  controller.renderLedger();
+  const input = $('#settingsExchangeRate');
+  assert.equal(input.value, '1500');
+  input.value = '1400';
+  input.trigger('input');
+  assert.equal(await controller.updateExchangeRate(), true);
+  assert.equal(controller.readLedgerState().exchangeRate, 1400);
+  assert.equal(fixture.choices.length, 0);
+});
+
+test('an overwrite cannot confirm a newer rate that arrived during the prompt', async () => {
+  const fixture = ledgerFixture();
+  const { controller, $ } = fixture;
+  controller.openLedgerSettings();
+  $('#settingsExchangeRate').value = '1400';
+  $('#settingsExchangeRate').trigger('input');
+  fixture.pendingRemoteState = { state: { exchangeRate: 1500 } };
+  fixture.nextChoice = 'overwrite';
+  fixture.duringChoice = () => { fixture.pendingRemoteState = { state: { exchangeRate: 1600 } }; };
+  assert.equal(await controller.updateExchangeRate(), false);
+  assert.equal(fixture.mutations, 0);
+  assert.equal($('#settingsExchangeRate').value, '1400');
+  assert.equal(await controller.updateExchangeRate(), true);
+  assert.match(fixture.choices.at(-1).message, /1600/);
+  assert.equal(controller.readLedgerState().exchangeRate, 1400);
+});
+
+test('a pending change elsewhere leaves a private category editable', async () => {
+  const fixture = ledgerFixture();
+  const { controller, $ } = fixture;
+  fixture.baseline = controller.readLedgerState();
+  fixture.pendingRemoteState = { state: { ...fixture.baseline, exchangeRate: 1400 } };
+  controller.openCategoryDialog();
+  $('#categoryName').value = 'new';
+  await controller.saveCategory();
+  controller.openCategoryDialog('category-1');
+  $('#categoryName').value = 'renamed';
+  await controller.saveCategory();
+  assert.equal(controller.readLedgerState().categories.find(c => c.id === 'category-1').name, 'renamed');
+  assert.equal(fixture.choices.length, 0);
+});
+
+test('category overwrite only authorizes the category version that was shown', async () => {
+  for (const change of ['rename', 'delete', 'refresh', 'other']) {
+    const fixture = ledgerFixture();
+    const { controller, $ } = fixture;
+    controller.openCategoryDialog('food');
+    $('#categoryName').value = 'draft';
+    const state = controller.readLedgerState();
+    const renamed = name => ({...state, categories: state.categories.map(c => c.id === 'food' ? {...c, name} : c)});
+    if (change === 'refresh') controller.restoreLedgerState(renamed('first'));
+    else fixture.pendingRemoteState = { state: renamed('first') };
+    fixture.nextChoice = 'overwrite';
+    fixture.duringChoice = () => {
+      if (change === 'refresh') controller.restoreLedgerState(renamed('second'));
+      if (change === 'rename') fixture.pendingRemoteState = { state: renamed('second') };
+      if (change === 'delete') fixture.pendingRemoteState = { state: { categories: [] } };
+      if (change === 'other') fixture.pendingRemoteState = { state: { ...renamed('first'), exchangeRate: 999 } };
+    };
+    await controller.saveCategory();
+    assert.match(fixture.choices[0].message, /first/);
+    assert.equal(fixture.mutations, Number(change === 'other'), change);
+    assert.equal($('#categoryDialog').hidden, change === 'other');
+    assert.equal($('#categoryName').value, 'draft');
+    assert.equal(controller.readLedgerState().categories[0].name,
+      change === 'other' ? 'draft' : change === 'refresh' ? 'second' : state.categories[0].name);
+  }
+});
+
+test('ledger settings and category dialogs detect concurrent remote changes while allowing unrelated edits', async () => {
+  const fixture = ledgerFixture();
+  const { controller, $, choices, statuses } = fixture;
 
   // 1. Exchange rate conflict: A opens at 1300, types 1400; B delivers 1500.
   controller.openLedgerSettings();
@@ -195,19 +449,19 @@ test('ledger settings and category dialogs detect concurrent remote changes whil
   controller.renderLedger();
   assert.equal($('#settingsExchangeRate').value, '1400');
 
-  nextChoice = 'cancel';
+  fixture.nextChoice = 'cancel';
   assert.equal(await controller.updateExchangeRate(), false);
   assert.equal(choices.length, 1);
   assert.match(choices[0].message, /1500/);
   assert.match(choices[0].message, /1400/);
   assert.equal(controller.readLedgerState().exchangeRate, 1500);
-  assert.equal(mutations, 0);
+  assert.equal(fixture.mutations, 0);
 
-  nextChoice = 'remote';
+  fixture.nextChoice = 'remote';
   assert.equal(await controller.updateExchangeRate(), true);
   assert.equal(controller.readLedgerState().exchangeRate, 1500);
   assert.equal($('#settingsExchangeRate').value, '1500');
-  assert.equal(mutations, 0);
+  assert.equal(fixture.mutations, 0);
 
   // A private expense delays the incoming revision. Only adopt the chosen rate.
   const fixed={id:'existing',name:'meal',date:'',categoryId:'food',amountSource:'usd',amountUsd:10,amountKrw:14500,appliedExchangeRate:1450};
@@ -215,29 +469,29 @@ test('ledger settings and category dialogs detect concurrent remote changes whil
   controller.openLedgerSettings();
   $('#settingsExchangeRate').value='1600';
   $('#settingsExchangeRate').trigger('input');
-  pendingRemoteState={row:{revision:11},state:{exchangeRate:1500,exchangeRateUpdated:'2027-01-22T00:00:00Z'}};
-  nextChoice='cancel';
+  fixture.pendingRemoteState={row:{revision:11},state:{exchangeRate:1500,exchangeRateUpdated:'2027-01-22T00:00:00Z'}};
+  fixture.nextChoice='cancel';
   assert.equal(await controller.updateExchangeRate(),false);
   assert.equal(controller.readLedgerState().exchangeRate,1450);
-  nextChoice='remote';
+  fixture.nextChoice='remote';
   assert.equal(await controller.updateExchangeRate(),true);
   const adopted=controller.readLedgerState();
   assert.equal(adopted.exchangeRate,1500);
-  assert.equal(adopted.exchangeRateUpdated,pendingRemoteState.state.exchangeRateUpdated);
+  assert.equal(adopted.exchangeRateUpdated,fixture.pendingRemoteState.state.exchangeRateUpdated);
   assert.deepEqual(adopted.expenses,[fixed]);
   assert.equal(api.calculateExpenseInput({...api.emptyExpenseInput(),usd:'10'},adopted.exchangeRate).money.amountKrw,15000);
-  assert.equal(mutations,1);
+  assert.equal(fixture.mutations,1);
 
   // Dirty-tab pendingRemoteState rate conflict with overwrite choice.
   controller.openLedgerSettings();
   $('#settingsExchangeRate').value = '1420';
   $('#settingsExchangeRate').trigger('input');
-  pendingRemoteState = { state: { exchangeRate: 1550, categories: controller.readLedgerState().categories } };
-  nextChoice = 'overwrite';
+  fixture.pendingRemoteState = { state: { exchangeRate: 1550, categories: controller.readLedgerState().categories } };
+  fixture.nextChoice = 'overwrite';
   assert.equal(await controller.updateExchangeRate(), true);
   assert.equal(controller.readLedgerState().exchangeRate, 1420);
-  assert.equal(mutations, 2);
-  pendingRemoteState = null;
+  assert.equal(fixture.mutations, 2);
+  fixture.pendingRemoteState = null;
 
   // Unrelated remote edit (rate stays 1420) proceeds without prompt.
   const choicesBefore = choices.length;
@@ -256,7 +510,7 @@ test('ledger settings and category dialogs detect concurrent remote changes whil
     ...controller.readLedgerState(),
     categories: controller.readLedgerState().categories.map(c => c.id === 'food' ? { ...c, name: '외식' } : c)
   });
-  nextChoice = 'cancel';
+  fixture.nextChoice = 'cancel';
   await controller.saveCategory();
   assert.equal(choices.length, choicesBefore + 1);
   assert.match(choices.at(-1).message, /외식/);

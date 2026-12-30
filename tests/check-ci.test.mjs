@@ -159,6 +159,21 @@ async function buildFixture(t) {
   return { root, source, trips, register, script };
 }
 
+test('build rejects a mislabeled legacy snapshot before embedding it', async t => {
+  const { root, script, trips: [trip], register } = await buildFixture(t);
+  Object.assign(trip, { tripId: trip.slug, schemaVersion: 6 });
+  await register();
+  const file = path.join(root, 'src/trips', trip.slug, 'snapshot.json');
+  const snapshot = { tripId: trip.tripId, revision: 1, content: { schemaVersion: 6, html: '<p>test</p>' } };
+  await writeFile(file, JSON.stringify(snapshot));
+  assert.equal(spawnSync(process.execPath, [script]).status, 0);
+  snapshot.content.currencyCodes = { base: 'KRW', quote: 'IDR' };
+  await writeFile(file, JSON.stringify(snapshot));
+  const result = spawnSync(process.execPath, [script], { encoding: 'utf8' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /currencyCodes mismatch/);
+});
+
 test('actual generated-output check rejects changed source without repairing output',async t=>{
   const { root, source, script } = await buildFixture(t);
   assert.equal(spawnSync(process.execPath,[script]).status,0);

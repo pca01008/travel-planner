@@ -12,7 +12,7 @@ Two travelers. Follow the two-user scope in [AGENTS.md](AGENTS.md).
 
 ## Product Purpose
 
-Share and manage a US West trip itinerary, preparation tasks, expenses, and photos. [README.md](README.md) owns the overview and documentation index.
+Two travelers share itineraries, preparation tasks, expenses and photos across separate trips. [README.md](README.md) lists the active trips and their currencies.
 
 ## Capabilities and Constraints
 

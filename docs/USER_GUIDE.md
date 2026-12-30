@@ -43,7 +43,7 @@ Use the [US West app](https://pca01008.github.io/travel-planner/us-west-2027/) f
 Viewing requires no login; editing requires a designated Supabase editor account. Login distinguishes password errors from server connection failures. Retry later after connection failures; failed login does not delete drafts.
 
 - Choose itinerary, PREP, or ledger in the fixed left sidebar on desktop (1024px and wider — including trip summary, D-day, live section counts, and status), or bottom navigation on smaller screens.
-- The initial screen uses the device date: PREP before travel, that day's itinerary during travel, ledger afterward.
+- The initial screen follows the device date. It opens PREP before travel, the day's itinerary during travel and the ledger afterward. A gap in the dates opens the most recent scheduled day. The countdown uses the home time zone.
 - Date selection and daily itinerary/timetable controls appear only in itinerary. Selected day/view survive menu changes in the current session. Opening itinerary before/after travel initially selects day one. Date tabs support arrows, Home, and End.
 - Navigation preserves edits and expense inputs. Clock/shared-document updates preserve the selected menu/day.
 - The header shows the trip title, D-day status, travel dates and route, and Seoul and destination clocks with an automatic offset.
@@ -82,7 +82,7 @@ Draft-storage failure means recent edits may exist only in the current tab. Save
 - After adding an event time, events with an exact clock time are inserted in chronological order for their time zone (textual labels and unspecified times append to the bottom), the viewport scrolls to keep the new row clear of sticky bars, and focus moves to the new title. Changing an existing event's start time or time zone to an exact clock time similarly repositions and scrolls to it, while manual up/down controls still let you customize order; undo reverses both the time change and move in one step. Type into title, location/note, detail note, and caution fields without deleting placeholders. Placeholders are not saved. Viewing shows Untitled for an empty title, preserves line breaks in memos and detail notes, and hides empty notes/cautions. Existing text remains. Textual time labels, reference link names, and photo captions are selected on opening their editor for replacement.
 - In edit mode, tap the displayed time (including **미정**) to change it, or focus it with Tab and press Enter or Space. Closing the dialog returns focus to the time on the same event. Choose **이 날짜에 일정 추가** to create a new event.
 - Enter four digits for the start and optional end times over the faded `09:00`. The colon is skipped. All four digits are required because the example is not a value. Leave the end blank for a start time only, or leave both blank for an unspecified time. Typing overwrites selected digits. Deleting restores placeholders. Textual mode supports morning, afternoon, unspecified, etc. Time-zone labels such as KST remain separate and apply to both ends. End before start means next day. Cancel leaves the event unchanged. Applied edits support undo/redo.
-- Event category defaults to Auto using title/secondary tags. Manually select sightseeing, food, transport, accommodation, rest, or other to override category/color. Manual selection survives title changes; Auto reclassifies the current title. Categories survive saving, recovery, undo/redo, and offline copies, and appear in version/import comparisons.
+- Event category defaults to Auto using title/secondary tags. Manually select sightseeing, food, transport, accommodation/rest, or other to override category/color. Manual selection survives title changes; Auto reclassifies the current title. Categories survive saving, recovery, undo/redo, and offline copies, and appear in version/import comparisons.
 
 ## Timetable
 
@@ -105,27 +105,35 @@ The [photo CLI](OPERATIONS.md#attach-photos) can add pictures to multiple events
 
 ## Ledger
 
-The current trip uses KRW/USD. Other trips may show a different configured pair; inputs, totals and exports use those currencies and their decimal precision. The manual rate always means one unit of the second currency in the first currency. A currency-mismatch message requires restoring the trip configuration; existing expenses are never relabeled automatically.
+Both trips total spending in whole Korean won (KRW). The second currency depends on the trip. The manual rate is the number of won for **one** unit of that currency.
 
-- Enter date, category, description, KRW, and optional USD. KRW uses integers; USD allows two decimals; thousands separators are accepted. Actual changes require authentication and remain private until Save changes.
-- KRW is the base currency. Entering KRW alone keeps USD blank (`null`) with no automatic conversion; you may optionally enter USD manually alongside it without overwriting KRW.
-- Entering USD into an empty KRW field automatically calculates KRW using the manual exchange rate and displays a hint. Editing or clearing KRW switches it to manual mode without snapping the field back to the calculated value, so you can delete digits cleanly and type a custom KRW amount.
-- With USD entered and KRW cleared, a hint previews the automatic KRW amount; submitting with KRW left blank saves the automatically calculated KRW, or select **자동 계산** to fill it immediately. Clearing USD while KRW is automatic clears both; clearing manual USD leaves KRW intact and USD blank.
-- Manual amounts must be positive. Calculated base results may round to zero. Correct invalid input before adding.
-- Remote saving, app resume, reconnection, Undo/Redo, and version preview exit preserve unadded input (and cursor position during refresh/save). Deleted categories fall back to available ones. Discard, reset, and sign-out clear all unadded fields and amounts together. Input has no draft protection until Add. Press Enter (outside IME composition) in single-line inputs to submit ledger entries, dialogs, or save version notes.
-- Ledger totals appear at the top, followed by a compact exchange-rate bar, then the expense entry card; use **가계부 설정** in the action bar to edit the exchange rate or categories. On screens narrower than 768px, the entry card starts collapsed behind **새 경비 추가하기** (automatically expanding whenever unsubmitted input is present) and collapses again after a successful Add unless **계속 입력** is switched on (keeping date and category and returning focus to the description field); wider screens keep the entry expanded. Category totals include item count, share percentage, and a progress bar.
-- The date starts at today. Clear it to add an undated expense. The field stays blank through repeated additions until you choose a date. Editing an undated expense also keeps the date blank.
-- Move an expense with its up/down buttons. Keyboard focus follows the expense and switches direction at the first or last row. After deletion, focus moves to the nearest remaining expense or the new expense field.
-- Ledger settings manages the manual rate and categories. Choosing the shared rate during a conflict uses it for new calculations and keeps existing amounts intact. Rate edits apply only with Apply and close (also Enter/Esc). Invalid input keeps the dialog open with a field error; correct it or use Revert rate to restore the current rate. Category deletion moves its expenses to Deleted category. Empty category names or expense descriptions in editing dialogs show an error beside the input; correct the field and apply again.
-- The ledger summary shows one base-currency (KRW) total-spending card with a breakdown below it: base-only payments (`krw`) plus quote-currency payments (`usd` and manual `both`, showing the quote total and its base equivalent). Earlier KRW entries that retain an auto-calculated USD value count as KRW payments in totals and lists while preserving their stored USD value for CSV and name-only edits. Budget controls and expense filters are absent.
-- Category totals follow the same rule: base-only categories display KRW alone, quote-only categories display `KRW (USD)`, and mixed categories display `KRW (달러 USD 포함)` (using the configured quote currency label) so subset inclusion is explicit.
-- Expense rows display KRW alone for KRW-paid items (`krw`), and `KRW (USD)` with the quote amount in teal for USD/manual-pair items (`usd`/`both`), keeping automatic-calculation labels beside calculated KRW amounts. Currency symbols and parentheses distinguish amounts in both themes and print.
-- CSV exports all entries, including unsaved changes, in screen order. Columns: date, description, category, KRW amount, USD amount, calculated currency, applied exchange rate. USD amount, calculated currency, and applied rate are empty for KRW-only items; the last two are empty for manual pairs. Empty ledgers export headers only.
-- Rates affect **new calculations only**. Added amounts stay fixed. Editing name/date/category preserves amounts (including earlier saved KRW entries with auto-calculated USD) and the applied rate; editing amounts uses the current rule and rate. If the entry changes remotely during editing, cancel and inspect the latest entry.
-- Remote rate changes update only automatic KRW results (or empty-KRW fallback previews) in unadded input; manual entries remain unchanged.
-- Legacy entries receive the opposite amount once using the document rate as the **conversion baseline**. An initial notice explains differences from the previous KRW-equivalent total. Historical transaction rates are not reconstructed. Missing/invalid rates produce a default-rate notice.
-- Legacy precision, including fractional KRW, survives until amount editing. KRW display rounds while CSV preserves source precision, so displayed sums can differ from CSV totals.
-- Reorder with up/down buttons, then save. Deletion requires confirmation. Ledger entry inputs and row actions have at least 44px touch areas.
+| Trip | Second currency | Accepted input | Example at an illustrative rate |
+| --- | --- | --- | --- |
+| US West | US dollars (USD) | Up to two decimals | USD 10.25 at 1,450 gives ₩14,863 |
+| Bali | Indonesian rupiah (IDR) | Whole rupiah | IDR 100,050 at 0.09 gives ₩9,005 |
+
+### Add an expense
+
+1. Use **새 경비 추가하기** if the entry card is collapsed on a narrow screen. Choose a category, enter a description and check the date. Clear today's date for an undated payment. The date stays blank until you choose one.
+2. Enter a positive amount in either currency or both. Thousands separators are accepted. A KRW-only entry leaves the second currency blank. Enter both to keep the exact amounts you paid.
+3. For automatic conversion, enter USD or IDR with KRW blank. The result rounds to whole won and can be zero. Typing KRW switches to manual entry. If you clear KRW, the hint previews the calculated value. Leave it blank when adding or press **자동 계산** to fill it. Clearing the second currency removes an automatic KRW value and keeps a manual one.
+4. Choose **경비 추가** or press Enter after finishing text composition. Sign in if asked. **계속 입력** keeps the date and category and returns focus to the description. Otherwise, the form collapses after adding on screens narrower than 768px. Save changes to share the entry.
+
+Unsubmitted input survives app refreshes, saving, reconnection, Undo/Redo and preview exit. The form reopens if it contains input. Check the replacement category if yours disappears. Draft protection starts when you add the expense. Discard, reset and sign-out clear unsubmitted input.
+
+### Edit and review
+
+- Open **가계부 설정** to manage rates and categories. Choose **적용 후 닫기** or press Enter or Escape to check and apply the rate. Fix invalid input or choose **환율 되돌리기**. Returning to the starting value leaves shared changes intact. If the rate changes during confirmation, review the latest value before overwriting.
+- New rates update automatic previews. Added amounts keep their original rate when you edit only the date, description or category. Changing amounts uses the current rate. If the expense changes while editing or confirming deletion, review the latest entry before trying again.
+- Use the arrows to reorder expenses. Focus follows the row, switches direction at the ends and moves to the nearest entry or entry form after deletion. Deletion requires confirmation.
+- Deleting a category moves its expenses to **삭제된 카테고리**. Review the list if the affected expenses change during confirmation. The rename dialog keeps your input if the category changes again.
+- The spending card separates KRW-only payments from payments in USD or IDR. A payment entered in both currencies counts once. Category summaries show counts, shares and totals. Parentheses show the second currency, with **포함** for a mixed category.
+
+### CSV and older payments
+
+CSV includes all entries in screen order, including unsaved changes. Columns are date, description, category, KRW, USD or IDR, calculated currency and applied rate. KRW-only entries leave the last three blank. Manual pairs leave the last two blank. An empty ledger exports headers only.
+
+Older KRW payments in US West may retain a calculated USD amount. They count as KRW payments, and CSV preserves the stored USD amount. One-time conversion uses the document rate or a default if the rate is missing or invalid. The initial notice explains differences. Older fractional KRW amounts keep their precision until you edit the amounts, so displayed totals can differ from CSV sums. If a currency mismatch appears, restore the original trip configuration before editing.
 
 ## Versions and restoration
 
@@ -137,7 +145,7 @@ Up to 50 saved versions retain notes and optional area metadata. Open **버전 �
 
 Find published CLI edits to the itinerary, PREP or ledger in **버전 관리** using the **AI** filter or the `AI ·` note. Match **#** to the receipt, then inspect **미리보기**, **공개본 보기** or **비교**. CLI changes publish immediately and leave your browser drafts private. Review any newer version before saving your draft. See [local editing](OPERATIONS.md#trip-edit).
 
-Version, import and save-conflict comparisons show an event's old date → new date when it moves between days, including moves that preserve overall order.
+Version, import and save-conflict comparisons show an event's old date → new date when it moves between days. They also report changes to the relative order of events, PREP items, expenses and categories, even when other entries were added or removed.
 
 Photo replacements appear as an image change even when the ID and description stay the same. Unchanged photos embedded by the current offline exporter compare equal to their online originals.
 
@@ -154,7 +162,7 @@ Undo is temporary editing history; versions are server history. Restore saves th
 - Saving offline downloads a new working copy. Online Import edited copy compares against the latest public document. Applying creates a draft; separate Save publishes it.
 - If applying would replace an unsaved draft, the comparison shows a warning. Choose Export draft to download an offline working copy, then select the import file again.
 - Cancel or Escape stops a pending import. Selecting another file or signing out also cancels it; delayed results cannot replace your draft or reopen an error. Apply is unavailable while its read is running.
-- Wrong-trip, incomplete, corrupt, and unsupported files are rejected without replacing the current draft. If application fails, the previous screen and unsaved edits remain available; retry or download a fresh working copy. Old copies retain itinerary/checks. Shared changes during comparison require reviewing refreshed differences before applying.
+- Wrong-trip, incomplete, corrupt and unsupported files leave the current draft intact. If the file is damaged, download another working copy from the original. Older copies retain the itinerary and checks. If shared data changes during comparison, review the updated differences before applying.
 - Read-only files let you navigate, filter, sort and view details. Editing, checking off items, CSV, import and server access are unavailable. Photos that could not be embedded, external maps and reference links need internet. Without JavaScript the reader shows all sections in order.
 - The existing app preserves Daylight importance flags/stay ranges during save/import but has no dedicated editor for them. Comparisons show missing metadata in old files/versions.
 

@@ -22,7 +22,7 @@ Source for setup, reuse, testing, deployment, DB health, and troubleshooting. Se
 
 ## Ledger schema 6 deployment and recovery
 
-1. Back up current JSON or an old-app offline copy separately. First conversion also retains localStorage `<tripId>_ledger_v5_backup`; browser storage does not replace backup. Root `*_EDITABLE_*.html` exports remain Git-ignored, never committed/deployed.
+1. Back up current JSON or an old-app offline copy separately. First conversion also retains localStorage `<tripId>_ledger_v5_backup`; browser storage does not replace backup. Default `*_EDITABLE_*.html`, `*_VIEW_ONLY_*.html` and `*_EXPENSES_*.csv` exports remain Git-ignored at any depth and rejected by the Pages artifact check.
 2. **Apply server SQL first:** `migrations/20261024_ledger_schema_guard.sql` for existing servers, `supabase_setup.sql` for new ones. RPC retains editor/revision locking and rejects lower-schema saves. No new tables/authorization model.
 3. Deploy the updated existing app and minimally compatible Daylight. Daylight remains schema 5 and rejects loading and saving schema-6 shared data; travelers on schema-6 trips use the main app. Shared data may remain old until the new app saves.
 4. Check dual amounts, recovery, and old-version restore, then save. Separately verify old open tabs cannot overwrite through full/PREP saves. Distinguish real-server evidence from mocks.
@@ -298,7 +298,7 @@ The paused Daylight artifact and an explicitly supplied pre-marker `VERSIONS_FIX
 | Input | `node scripts/check-inputs-browser.mjs`: desktop/mobile IME/noncancelable input/undo/import/export; keyboard open/Tab/Shift+Tab/Escape/Cancel/Apply focus for expense/category/time/photo dialogs, nested settings and replaced triggers; blank/whitespace category names and photo description/alt text, repeated submission/correction/reopen in both themes, invalid-photo document retention, local expense/map errors and viewport bounds; distant-date setup scrolls instantly before real clicks, while app transitions retain the tested motion preference |
 | Ledger | `node scripts/check-ledger-browser.mjs`: dual/category totals/rates/rounding/empty/delete/order; invalid rate pointer/Enter/Escape, precision loss, correction/revert/reopen, nested category rendering and unchanged timestamps in desktop/mobile and both themes, budget compatibility/old HTML/full CSV; 44px inputs/actions, spacing/containment/overflow, long names/high amounts, final-row navigation clearance and Modify hit testing at 320/390/1440px in both themes |
 | Compatibility | `node scripts/check-ledger-compat-browser.mjs`: future schema, Daylight/schema 6, corrupt drafts/write blocking/original retention |
-| Import | `node scripts/check-imports-browser.mjs`: real files, same-ID full/thumbnail replacements, equivalent Storage URLs/embedded bytes, unchanged offline photo round trips, Cancel/Escape during Apply, replacement/reversed comparison reads, session loss, duplicate Apply, DOM/baseline/history/durable-draft retention; 36 rejected inputs including 19 malformed structures, forced render failure/Undo/Redo/retry, date moves/cancel, sanitization/IDs/numbers, v4 content/checks/empty-day repair, changing revision/explicit save. `tests/import-lifecycle.test.mjs` adds deferred file/read/materialization results and errors, sign-out, reconfirmation and retry; `IMPORTS_FIXTURE_HTML` optionally serves earlier generated HTML |
+| Import | `node scripts/check-imports-browser.mjs`: real files, same-ID full/thumbnail replacements, equivalent Storage URLs/embedded bytes, unchanged offline photo round trips, Cancel/Escape during Apply, replacement/reversed comparison reads, session loss, duplicate Apply, DOM/baseline/history/durable-draft retention; 41 rejected inputs including 19 malformed structures, forced render failure/Undo/Redo/retry, date moves/cancel, sanitization/IDs/numbers, v4 content/checks/empty-day repair, changing revision/explicit save. `tests/import-lifecycle.test.mjs` adds deferred file/read/materialization results and errors, sign-out, reconfirmation and retry; `IMPORTS_FIXTURE_HTML` optionally serves earlier generated HTML |
 | Versions | `node scripts/check-versions-browser.mjs`: 54 desktop/mobile scenarios covering date moves with unchanged/reordered events, within-day reordering, combined date/title edits, unchanged state, close/Escape, reversed compare/preview selections, sign-out, stale list reopening, interrupted draft persistence, stalled reads with/without transport cancellation, visible errors and retry; `VERSIONS_FIXTURE_HTML` optionally serves an earlier generated HTML for regression proof |
 | PREP | `node scripts/check-prep-browser.mjs`: immediate save, auth cancel/failure/retry, list edits/draft protection, desktop/mobile editor geometry, focus-tracked button/keyboard/drag reordering, blank-row validation, per-item deadlines, summary counts and temporary due-date sorting; 24 checkbox/list response-loss cases with/without drafts: timeout before commit, committed timeout/transport/SDK failure, later remote changes, unavailable verification, explicit retry without duplicate versions |
 | Auth SDK | `node scripts/check-auth-browser.mjs`: actual SDK login errors/503/noneditor, delayed login Cancel/Esc/replacement purpose, delayed edit-start after peer sign-out, refresh/expiry, cross-tab logout, retained/recovered drafts/save |
@@ -329,7 +329,7 @@ Storage tests inject API failures, synchronous exceptions, quota, and transactio
 
 Draft virtual-time tests cover 29/30-minute warning/expiry, continue/save/discard, clean/deferred states, auth/resume expiry, signed-out refresh/reauthentication, desktop/mobile recover/delete/defer and preview exit.
 
-Imports use [schema-4 fixture](../tests/fixtures/import-v4.json)/actual file inputs. Fourteen wrong-trip/online/version/missing-data/broken-JSON cases retain UI/IndexedDB/server. Dangerous scripts/events/URLs/srcset are blocked while valid content survives. Mock revisions do not replace DB concurrency.
+Imports use [schema-4 fixture](../tests/fixtures/import-v4.json)/actual file inputs. Twenty-two wrong-trip/online/version/incomplete-copy/broken-JSON/damaged-amount cases plus 19 malformed-structure cases retain UI/IndexedDB/server. Dangerous scripts/events/URLs/srcset are blocked while valid content survives. Mock revisions do not replace DB concurrency.
 
 Photo transport tests in `tests/photos.test.mjs`/draft browser tests stall auth/HEAD/upload/download/body, verify duplicate responses, real timeout/cancel disconnection, no public save, retained drafts, busy cleanup/retry, print URL fallback/cancel preventing download. Limits are shortened only in tests; no production calls.
 
@@ -371,7 +371,7 @@ git diff --check
 
 Commit/push only within authorization. Verify tracking state/intended remote before claiming a push. Save trip content in the app.
 
-Pages publication runs through `required` → `pages-build` → main-push-only `deploy`. Checkout and build use the validated SHA. The artifact check verifies exact bytes for the hub, worker and manifest assets, font licenses, slide files and [link previews](#link-previews). It rejects authoring and test paths. Workflow concurrency cancels superseded runs and deploy checks that its SHA is still main. Pages source must be `workflow`. Inspect the actual source before activation. Work-branch and manual runs cannot publish. `_config.yml` excludes `docs`, `src`, scripts, tests, packages and SQL from Pages. Repository access remains. Deploy manifest, PWA scripts, icons and assets with HTML and config. Keep relative install paths. Omit manifest `id` so deployment-specific `start_url` identifies the app. Do not add `id: "./"`. Update names, description and Apple title for another trip.
+Pages publication runs through `required` → `pages-build` → main-push-only `deploy`. Checkout and build use the validated SHA. The artifact check verifies exact bytes for the hub, worker and manifest assets, font licenses, slide files and [link previews](#link-previews). It rejects authoring, test and default local export paths. Workflow concurrency cancels superseded runs and deploy checks that its SHA is still main. Pages source must be `workflow`. Inspect the actual source before activation. Work-branch and manual runs cannot publish. `_config.yml` excludes `docs`, `work`, `src`, scripts, tests, packages, SQL and internal review notes from Pages. Repository access remains. Deploy manifest, PWA scripts, icons and assets with HTML and config. Keep relative install paths. Omit manifest `id` so deployment-specific `start_url` identifies the app. Do not add `id: "./"`. Update names, description and Apple title for another trip.
 
 Recover by reverting the faulty release on a work branch, validating that candidate, then updating main through the same gate; never bypass validation or roll back live trip data. Branch protection capabilities and local Linux/device gaps remain in the dated evidence.
 
@@ -611,7 +611,7 @@ Follow the [data policy](USER_GUIDE.md#planning-policy) and [directory guide](DI
 
 Use `work/` for local QA sessions and screenshots, and `work/logs/` for command output. Create these directories as needed. Keep reusable checks in `tests/` or `scripts/` after reviewing them for private inputs and machine-specific paths. Git ignores `work/` and Pages excludes it. Keep credentials in the existing secret store. Preserve useful local evidence separately before cleanup.
 
-- Export important states with photos. Git does not back up server data; versions retain 50 only.
+- Export important states with photos. Versions retain only 50 saves. Keep editable copies, read-only copies and ledger CSVs outside the repository. All three can contain private edits. Git ignores the default export filenames at any depth and the Pages artifact check rejects them. Renamed copies need manual review.
 - Clean Storage only after checking current/all retained version references. UI deletion differs from file deletion.
 - Keep passwords/admin keys/tokens out of source; `.secrets/` ignored.
 - Preserve three local travel TXT notes/ignore rules. Historical requests are not new tasks; never copy booking details into public docs.
@@ -624,12 +624,15 @@ Use `work/` for local QA sessions and screenshots, and `work/logs/` for command 
 Published Supabase documents (`trip_documents`, including itinerary, PREP checklist, checks, and ledger) can be synced into `src/trips/<slug>/snapshot.json` and bundled into `<slug>/trip-config.js` as `window.TRIP_PUBLISHED_SNAPSHOT` for offline fallback and fast slow-network startup:
 
 ```sh
+npm run trip:sync -- --dry-run             # Read public rows and preview revisions without writes
 npm run trip:sync                          # Sync all registered trips and rebuild if changed
 npm run trip:sync -- --trip us-west-2027   # Sync one trip
 npm run trip:sync -- --respect-schedule    # Apply per-trip weekly/pre-trip cadence
 ```
 
-The script reads public `trip_documents` using each trip's configured publishable key (no editor password required), skips rewriting unchanged snapshots, refuses revision downgrades unless `--force` is passed, and validates schema/currency compatibility before rebuilding.
+The script reads public `trip_documents` using each trip's configured publishable key. An empty result keeps the current snapshot. Multiple rows, a missing or mismatched trip ID, or a revision outside the nonnegative safe integer range stop the sync. It skips unchanged snapshots, refuses revision downgrades unless `--force` is passed, and validates schema and currencies before rebuilding.
+
+All selected reads and validations finish before the first write. The 15-second timeout per trip includes the response body. If a read fails, fix it and rerun. A disk or build failure can still leave partial output. Check the diff and rebuild after resolving the error.
 
 `.github/workflows/sync-snapshots.yml` runs daily at 04:00 `Asia/Seoul` (`19:00 UTC`) with `--respect-schedule` (plus manual `workflow_dispatch`):
 - **Default cadence**: weekly on Sunday in each trip's `clocks.home.timeZone`.

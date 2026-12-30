@@ -10,6 +10,7 @@ const modules = {
   documentSession: ['document-session.js', 'createDocumentSession'],
   editing: ['editing.js', 'createEditingController'],
   timetable: ['timetable-core.js', 'createTimetableCore'],
+  timetableController: ['timetable.js', 'createTimetableController'],
   repository: ['trip-repository.js', 'createTripRepository'],
   currency: ['currency.js', 'createCurrencyPolicy'],
   ledger: ['ledger-domain.js', 'createLedgerDomain'],

@@ -135,6 +135,17 @@ function escapeInlineJson(value) {
     .replace(/\u2029/g, '\\u2029');
 }
 
+export function validateSnapshotCurrency(content, config, maxSchema, label) {
+  const legacy = { base: 'KRW', quote: 'USD' };
+  const expected = maxSchema === 7 ? config?.ledger?.currencies : legacy;
+  const codes = content.currencyCodes ?? (maxSchema === 6 ? legacy : null);
+  const pre7 = Number(content.schemaVersion ?? 0) < 7;
+  if (!expected || !codes || codes.base !== expected.base || codes.quote !== expected.quote ||
+      (pre7 && (codes.base !== legacy.base || codes.quote !== legacy.quote))) {
+    throw new Error(`${label}: schema-${maxSchema} currencyCodes mismatch.`);
+  }
+}
+
 async function readTripSnapshot(trip, config) {
   const snapshotPath = path.join(sourceRoot, 'trips', trip.slug, 'snapshot.json');
   let raw;
@@ -157,13 +168,7 @@ async function readTripSnapshot(trip, config) {
   if (!Number.isInteger(contentSchema) || contentSchema < 0 || contentSchema > maxSchema) {
     throw new Error(`${trip.slug}/snapshot.json: unsupported content schemaVersion (${snapshot.content.schemaVersion}).`);
   }
-  if (maxSchema === 7) {
-    const expected = config?.ledger?.currencies;
-    const actual = snapshot.content.currencyCodes;
-    if (!actual || actual.base !== expected?.base || actual.quote !== expected?.quote) {
-      throw new Error(`${trip.slug}/snapshot.json: schema-7 currencyCodes mismatch.`);
-    }
-  }
+  validateSnapshotCurrency(snapshot.content, config, maxSchema, `${trip.slug}/snapshot.json`);
   return snapshot;
 }
 

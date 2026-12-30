@@ -12,7 +12,7 @@ Work now focuses on the existing app. Further Daylight development and productio
 
 | Task | Open |
 | --- | --- |
-| Use the app | [Traveler guide](docs/USER_GUIDE.md) · [Trip data](docs/USER_GUIDE.md#planning-policy) |
+| Use the app | [Traveler guide](docs/USER_GUIDE.md) · [Ledger and currencies](docs/USER_GUIDE.md#ledger) · [Trip data](docs/USER_GUIDE.md#planning-policy) |
 | Change the app | [Source map](docs/PROJECT_GUIDE.md#source-modules) · [Directory guide](docs/DIRECTORY_PLAN.md) |
 | Build and publish | [Local setup](#getting-started) · [Validation](docs/OPERATIONS.md#validation) · [Deployment](docs/OPERATIONS.md#deployment) |
 | Review work | [Reference index](#reference-index) · [Dated records](docs/archive/2026-12-19-project-review.md) · [Validation TODO](docs/VALIDATION_TODO.md) |

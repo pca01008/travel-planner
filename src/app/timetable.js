@@ -19,7 +19,8 @@ let syncingDayRadio = false;
 
   function timetableClock(minutes){return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');}
   function timetableDate(index){const parts=configDateParts(TRIP_DAYS[index].date);return parts.month+'/'+parts.day;}
-  function timetableZoneName(date){return new Intl.DateTimeFormat('en-US',{timeZone:DESTINATION_TIME_ZONE,timeZoneName:'short'}).formatToParts(new Date(date+'T12:00:00Z')).find(part=>part.type==='timeZoneName')?.value||DESTINATION_TIME_ZONE;}
+  const zoneFormatter=new Intl.DateTimeFormat('en-US',{timeZone:DESTINATION_TIME_ZONE,timeZoneName:'short'});
+  function timetableZoneName(date){return zoneFormatter.formatToParts(new Date(date+'T12:00:00Z')).find(part=>part.type==='timeZoneName')?.value||DESTINATION_TIME_ZONE;}
   function destinationNowInfo(){
     const now=Number.isFinite(PREVIEW_NOW)?new Date(PREVIEW_NOW):new Date();
     const dateKey=typeof zonedDateKey==='function'?zonedDateKey(now,DESTINATION_TIME_ZONE):'';

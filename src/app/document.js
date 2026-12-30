@@ -11,7 +11,7 @@ let applyingHistory=false,moneyTemplateHtml="";
       if(label.hasAttribute('style')&&!label.getAttribute('style').trim())label.removeAttribute('style');
     });
   }
-  function validateDocumentMarkup(markup,{legacy=false,ledger=false}={}) {
+  function validateDocumentMarkup(markup,{legacy=false,ledger=false,checkCount}={}) {
     const template=document.createElement('template');template.innerHTML=markup;
     const root=template.content,expected=['prepday','moneyday',...TRIP_DAYS.map((_,index)=>'day'+(index+1))];
     const invalid=()=>{throw new Error('작업본의 필수 화면 구조가 없거나 손상되었습니다. 원본 페이지에서 작업본을 다시 내려받아 주세요.');};
@@ -32,7 +32,9 @@ let applyingHistory=false,moneyTemplateHtml="";
     }
     const prep=root.querySelector('.prepday');
     if(prep.querySelectorAll(':scope > .checklist').length!==1)invalid();
-    for(const label of prep.querySelectorAll('.checklist label')){
+    const labels=prep.querySelectorAll('.checklist label');
+    if(checkCount!==undefined&&labels.length!==checkCount)invalid();
+    for(const label of labels){
       if(label.querySelectorAll('input').length!==1||!label.querySelector('input[type="checkbox"]')||!label.querySelector('span'))invalid();
     }
     for(const day of root.querySelectorAll('.day:not(.prepday):not(.moneyday)')){
@@ -123,7 +125,8 @@ let applyingHistory=false,moneyTemplateHtml="";
         const markup=raw?.html || fallback?.html || '';
         const prepared=imported?validateDocumentMarkup(markup,{legacy:Number(raw?.schemaVersion||0)<5}):markup;
         const html=sanitizeMarkup(prepared,imported);
-        return imported?validateDocumentMarkup(html,{ledger:true}):html;
+        const checkCount=Number(raw?.schemaVersion)>=6?raw.checks?.length:undefined;
+        return imported?validateDocumentMarkup(html,{ledger:true,checkCount}):html;
       })(),
       expenses:(()=>{try{return normalizeExpenses(raw?.expenses,cats,Number.isFinite(rate)&&rate>0?rate:DEFAULT_EXCHANGE_RATE,Number(raw?.schemaVersion)||0);}catch(error){error.code='DOCUMENT_LEDGER';throw error;}})(),
       categories:cats,

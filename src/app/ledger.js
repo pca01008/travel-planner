@@ -142,11 +142,25 @@ function configureCurrencyLabels(){
     const quoteBaseEl=$('#totalQuoteBase');if(quoteBaseEl)quoteBaseEl.textContent=totals.hasQuotePaid?'('+totals.quotePaidBase+')':'';
     $('#exchangeRate').value=String(exchangeRate);$('#exchangeRateUpdated').textContent=exchangeRateUpdated?'수정 '+new Date(exchangeRateUpdated).toLocaleDateString('ko-KR'):'수동 환율';
     const select=$('#expenseCategory'),previous=select.value;setExpenseCategoryOptions(select,previous);
-    const totalKrwSum=expenses.reduce((sum,item)=>sum+(Number(item.amountKrw)||0),0);
-    $('#categorySummary').innerHTML=categories.map(category=>{const items=expenses.filter(item=>item.categoryId===category.id);if(!items.length)return '';const catKrw=items.reduce((sum,item)=>sum+(Number(item.amountKrw)||0),0),pct=totalKrwSum>0?Math.max(0,Math.min(100,Math.round((catKrw/totalKrwSum)*100))):0;return '<div class="category-total"><div class="category-total-top"><span class="category-label">'+escapeHtml(category.icon+' '+category.name)+'</span><span class="category-share">'+items.length+'건 · '+pct+'%</span></div><b class="ledger-amount">'+renderCategoryTotalAmount(items)+'</b><div class="category-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div></div>';}).join('')||'<div class="diff-empty">아직 카테고리별 내역이 없습니다.</div>';
-    if($('#settingsCategoryList'))$('#settingsCategoryList').innerHTML=categories.map(category=>'<span class="category-chip'+(category.system?' system':'')+'"><b>'+escapeHtml(category.icon)+'</b>'+escapeHtml(category.name)+(category.system?'':'<button data-category-edit="'+escapeHtml(category.id)+'" type="button">수정</button><button data-category-delete="'+escapeHtml(category.id)+'" type="button">삭제</button>')+'</span>').join('');
-    if($('#ledgerSettingsDialog')&&!$('#ledgerSettingsDialog').hidden&&!settingsRateTouched){$('#settingsExchangeRate').value=String(exchangeRate);}
-    $('#expenses').innerHTML=expenses.length?expenses.map(item=>{const category=getCategory(item.categoryId),id=escapeHtml(item.id),name=escapeHtml(item.name),index=expenses.findIndex(entry=>entry.id===item.id);return '<div class="expense" data-expense-id="'+id+'"><div class="expense-copy"><div class="expense-primary"><b>'+name+'</b></div><div class="expense-meta"><time class="expense-date" datetime="'+escapeHtml(item.date||'')+'">'+escapeHtml(formatExpenseDate(item.date))+'</time><span class="expense-category-badge">'+escapeHtml(category.icon+' '+category.name)+'</span></div></div><div class="expense-side"><strong class="expense-amount ledger-amount">'+renderLedgerAmounts(formatKrw(item.amountKrw),isQuotePaidExpense(item)?formatUsd(item.amountUsd):null,item.amountSource)+'</strong><div class="expense-actions"><button class="expense-action" data-icon="up" data-move-expense="'+id+'" data-move-direction="-1" type="button" aria-label="'+name+' 위로 이동" title="위로 이동"'+(index===0?' disabled':'')+'></button><button class="expense-action" data-icon="down" data-move-expense="'+id+'" data-move-direction="1" type="button" aria-label="'+name+' 아래로 이동" title="아래로 이동"'+(index===expenses.length-1?' disabled':'')+'></button><button class="expense-action" data-edit-expense="'+id+'" data-icon="edit" type="button">수정</button><button class="expense-action delete" data-remove-expense="'+id+'" type="button">삭제</button></div></div></div>';}).join(''):'<div class="remark">'+'아직 기록된 경비가 없습니다.'+'</div>';
+    const groups=new Map(categories.map(category=>[category.id,{category,items:[],sum:0}]));
+    let totalKrwSum=0;
+    for(const item of expenses){
+      const amount=Number(item.amountKrw)||0,group=groups.get(item.categoryId);
+      totalKrwSum+=amount;
+      if(group){group.items.push(item);group.sum+=amount;}
+    }
+    $('#categorySummary').innerHTML=Array.from(groups.values(),({category,items,sum})=>{
+      if(!items.length)return '';
+      const pct=totalKrwSum>0?Math.max(0,Math.min(100,Math.round((sum/totalKrwSum)*100))):0;
+      return '<div class="category-total"><div class="category-total-top"><span class="category-label">'+escapeHtml(category.icon+' '+category.name)+'</span><span class="category-share">'+items.length+'건 · '+pct+'%</span></div><b class="ledger-amount">'+renderCategoryTotalAmount(items)+'</b><div class="category-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div></div>';
+    }).join('')||'<div class="diff-empty">아직 카테고리별 내역이 없습니다.</div>';
+    if($('#settingsCategoryList'))$('#settingsCategoryList').innerHTML=categories.map(category=>'<span class="category-chip'+(category.system?' system':'')+'"><b>'+escapeHtml(category.icon)+'</b>'+escapeHtml(category.name)+(category.system?'':'<button data-category-edit="'+escapeHtml(category.id)+'" aria-label="'+escapeHtml(category.name)+' 수정" type="button">수정</button><button data-category-delete="'+escapeHtml(category.id)+'" aria-label="'+escapeHtml(category.name)+' 삭제" type="button">삭제</button>')+'</span>').join('');
+    if($('#ledgerSettingsDialog')&&!$('#ledgerSettingsDialog').hidden&&!settingsRateTouched)revertSettingsRate();
+    $('#expenses').innerHTML=expenses.length?expenses.map((item,index)=>{
+      const category=groups.get(item.categoryId)?.category||getCategory(item.categoryId);
+      const id=escapeHtml(item.id),name=escapeHtml(item.name);
+      return '<div class="expense" data-expense-id="'+id+'"><div class="expense-copy"><div class="expense-primary"><b>'+name+'</b></div><div class="expense-meta"><time class="expense-date" datetime="'+escapeHtml(item.date||'')+'">'+escapeHtml(formatExpenseDate(item.date))+'</time><span class="expense-category-badge">'+escapeHtml(category.icon+' '+category.name)+'</span></div></div><div class="expense-side"><strong class="expense-amount ledger-amount">'+renderLedgerAmounts(formatKrw(item.amountKrw),isQuotePaidExpense(item)?formatUsd(item.amountUsd):null,item.amountSource)+'</strong><div class="expense-actions"><button class="expense-action" data-icon="up" data-move-expense="'+id+'" data-move-direction="-1" type="button" aria-label="'+name+' 위로 이동" title="위로 이동"'+(index===0?' disabled':'')+'></button><button class="expense-action" data-icon="down" data-move-expense="'+id+'" data-move-direction="1" type="button" aria-label="'+name+' 아래로 이동" title="아래로 이동"'+(index===expenses.length-1?' disabled':'')+'></button><button class="expense-action" data-edit-expense="'+id+'" aria-label="'+name+' 수정" data-icon="edit" type="button">수정</button><button class="expense-action delete" data-remove-expense="'+id+'" aria-label="'+name+' 삭제" type="button">삭제</button></div></div></div>';
+    }).join(''):'<div class="remark">'+'아직 기록된 경비가 없습니다.'+'</div>';
     if(documentAdapter.migrationNotice()){let notice=$('#ledgerMigrationNotice');if(!notice){notice=document.createElement('p');notice.id='ledgerMigrationNotice';notice.className='remark';$('.expense-entry').before(notice);}notice.textContent=documentAdapter.migrationNotice();}
     const moneyBadge=$('#tab-money .nav-badge');if(moneyBadge)moneyBadge.textContent=expenses.length?expenses.length+'건':'';
     drawExpenseInput();
@@ -184,18 +198,33 @@ function configureCurrencyLabels(){
     },release);}catch(error){release();throw error;}
   }
   async function requestExpenseEdit(id){if(!expenses.some(item=>item.id===id))return;await requireEditor('ledger',()=>openExpenseDialog(id));}
+  function ledgerConflict(selector,message=''){
+    const alert=$(selector);
+    alert.hidden=!message;alert.textContent=message;
+    if(message)setStatus(message);
+  }
   function openExpenseDialog(id){
+    ledgerConflict('#expenseConflict');
     const item=expenses.find(entry=>entry.id===id);if(!item)return;editingExpenseId=id;expenseEditSnapshot=JSON.stringify(item);
     expenseEditInput={krw:item.amountSource==='usd'?'':String(item.amountKrw),usd:item.amountSource==='krw'||item.amountUsd===null?'':String(item.amountUsd),krwAuto:item.amountSource==='usd',original:clone(item),touched:false,composing:false};
     $('#expenseEditDate').value=item.date;setExpenseCategoryOptions($('#expenseEditCategory'),item.categoryId,item.categoryId===DELETED_CATEGORY_ID);$('#expenseEditName').value=item.name;setFieldError('expenseEditName');drawExpenseInput(true);showDialog($('#expenseDialog'));$('#expenseEditName').focus();
+  }
+  function expenseStillCurrent(id,snapshot,target){
+    if(!target||JSON.stringify(target)!==snapshot)return false;
+    const {pendingRemoteState,lastSavedState}=documentSession.snapshot();
+    if(!pendingRemoteState)return true;
+    const find=state=>state?.expenses?.find(entry=>entry.id===id);
+    const remote=JSON.stringify(find(pendingRemoteState.state));
+    // A private edit or addition may differ from both unchanged shared copies.
+    return remote===snapshot||Boolean(lastSavedState&&remote===JSON.stringify(find(lastSavedState)));
   }
   async function saveExpenseChanges(){
     if(!$('#expenseEditName').value.trim()){setFieldError('expenseEditName','항목을 입력해 주세요.');$('#expenseEditName').focus();return;}
     if(!drawExpenseInput(true,true))return;
     const id=editingExpenseId,snapshot=expenseEditSnapshot;
     await requireEditor('ledger',()=>{
-      const target=expenses.find(entry=>entry.id===id),remote=documentSession.snapshot().pendingRemoteState?.state?.expenses.find(entry=>entry.id===id);
-      if(!target||JSON.stringify(target)!==snapshot||(documentSession.snapshot().pendingRemoteState&&JSON.stringify(remote)!==snapshot)){setStatus('내역이 변경되었습니다. 취소 후 최신 내역을 다시 확인해 주세요.');return;}
+      const target=expenses.find(entry=>entry.id===id);
+      if(!expenseStillCurrent(id,snapshot,target)){ledgerConflict('#expenseConflict','내역이 변경되었습니다. 취소 후 최신 내역을 다시 확인해 주세요.');return;}
       const money=drawExpenseInput(true,true);if(!money)return;
       Object.assign(target,{name:$('#expenseEditName').value.trim(),date:$('#expenseEditDate').value,categoryId:$('#expenseEditCategory').value||'misc',...money});
       $('#expenseDialog').hidden=true;editingExpenseId=null;expenseEditInput=emptyExpenseInput();renderLedger();finishMutation();
@@ -222,10 +251,14 @@ function configureCurrencyLabels(){
   }
   async function deleteExpense(id){
     const item=expenses.find(x=>x.id===id);if(!item)return;
+    const snapshot=JSON.stringify(item);
     const choice=await showChoice({title:'가계부 항목을 삭제할까요?',message:item.name+' 항목을 삭제합니다.',choices:[{label:'취소',value:'cancel'},{label:'삭제',value:'delete',className:'action-danger'}]});
     if(choice!=='delete')return;
     await requireEditor('ledger',()=>{
-      const index=expenses.findIndex(item=>item.id===id);if(index<0)return;
+      const index=expenses.findIndex(item=>item.id===id);
+      if(!expenseStillCurrent(id,snapshot,expenses[index])){
+        setStatus('내역이 변경되었습니다. 최신 내역을 확인한 뒤 다시 시도해 주세요.');return;
+      }
       expenses.splice(index,1);
       const neighbor=expenses[index]||expenses[index-1];
       renderLedger();finishMutation();restoreExpenseFocus(neighbor?.id);
@@ -233,33 +266,45 @@ function configureCurrencyLabels(){
   }
   function renderIconPicker(){const names=['항공','숙박','식사','카페','자동차','택시','주유','주차','입장권','공연','자연','쇼핑','휴식','음료','선물','약','휴대폰','현금','상자','휴지통'],icons=ICON_CANDIDATES.includes(selectedCategoryIcon)?ICON_CANDIDATES:[...ICON_CANDIDATES,selectedCategoryIcon];const picker=$('#categoryIconPicker');picker.innerHTML=icons.map((icon,index)=>'<button class="'+(icon===selectedCategoryIcon?'active':'')+'" data-category-icon="'+escapeHtml(icon)+'" aria-label="'+(names[index]||'사용자 아이콘')+'" aria-pressed="'+(icon===selectedCategoryIcon)+'" type="button">'+escapeHtml(icon)+'</button>').join('');}
   function revertSettingsRate(){settingsRateTouched=false;settingsOpenedRate=exchangeRate;$('#settingsExchangeRate').value=String(exchangeRate);setFieldError('settingsExchangeRate');}
-  function openLedgerSettings(){renderLedger();revertSettingsRate();showDialog($('#ledgerSettingsDialog'));setStatus(documentSession.snapshot().pendingDraft?'가계부 설정 중 · 저장되지 않음':'가계부 설정');}
+  function openLedgerSettings(){ledgerConflict('#categoryConflict');renderLedger();revertSettingsRate();showDialog($('#ledgerSettingsDialog'));setStatus(documentSession.snapshot().pendingDraft?'가계부 설정 중 · 저장되지 않음':'가계부 설정');}
   function openCategoryDialog(id=null){const cat=id?categories.find(item=>item.id===id):null;if(id&&(!cat||cat.system))return;editingCategoryId=id;categoryEditSnapshot=cat?JSON.stringify(cat):null;selectedCategoryIcon=cat?.icon||'📦';$('#categoryTitle').textContent=id?'카테고리 수정':'카테고리 추가';$('#categoryName').value=cat?.name||'';setFieldError('categoryName');renderIconPicker();showDialog($('#categoryDialog'));$('#categoryName').focus();}
   async function saveCategory(){
     const name=$('#categoryName').value.trim();
     if(!name){setFieldError('categoryName','카테고리 이름을 입력해 주세요.');$('#categoryName').focus();return;}
     if(editingCategoryId){
-      const target=categories.find(item=>item.id===editingCategoryId);
-      const pendingRemote=documentSession.snapshot().pendingRemoteState;
-      const remote=pendingRemote?.state?.categories?.find(item=>item.id===editingCategoryId);
-      if(!target||target.system||(pendingRemote&&!remote)){
-        setStatus('카테고리가 다른 곳에서 삭제되었습니다. 취소 후 최신 목록을 확인해 주세요.');
+      const id=editingCategoryId;
+      const find=items=>items?.find(item=>item.id===id);
+      const target=find(categories);
+      const latestCategory=()=>{
+        const {pendingRemoteState,lastSavedState}=documentSession.snapshot();
+        if(pendingRemoteState){
+          const remote=find(pendingRemoteState.state.categories);
+          if(!lastSavedState||JSON.stringify(remote)!==JSON.stringify(find(lastSavedState.categories)))return remote;
+        }
+        return find(categories);
+      };
+      const latest=latestCategory();
+      if(!target||target.system||!latest||latest.system){
+        const message='카테고리가 다른 곳에서 삭제되었습니다. 취소 후 최신 목록을 확인해 주세요.';
+        setFieldError('categoryName',message);setStatus(message);
         return;
       }
-      const changedLive=categoryEditSnapshot!==null&&JSON.stringify(target)!==categoryEditSnapshot;
-      const changedPending=Boolean(pendingRemote&&categoryEditSnapshot!==null&&JSON.stringify(remote)!==categoryEditSnapshot);
-      if(changedLive||changedPending){
-        const latest=changedPending?remote:target;
+      const shown=JSON.stringify(latest);
+      if(shown!==categoryEditSnapshot){
         if(latest.name!==name||latest.icon!==selectedCategoryIcon){
           const choice=await showChoice({
             title:'다른 저장본에서 카테고리가 변경되었습니다.',
             message:'최신 공유 카테고리: '+latest.icon+' '+latest.name+'\n입력한 카테고리: '+selectedCategoryIcon+' '+name,
             choices:[{label:'취소',value:'cancel'},{label:'입력값으로 덮어쓰기',value:'overwrite',className:'action-primary'}]
           });
-          if(choice!=='overwrite')return;
+          if(choice!=='overwrite'||editingCategoryId!==id)return;
+          if(JSON.stringify(latestCategory())!==shown){
+            setFieldError('categoryName','카테고리가 다시 변경되었습니다. 확인 후 다시 적용해 주세요.');
+            $('#categoryName').focus();return;
+          }
         }
       }
-      const current=categories.find(item=>item.id===editingCategoryId);
+      const current=find(categories);
       if(!current||current.system)return;
       current.name=name;current.icon=selectedCategoryIcon;
     }else{
@@ -270,16 +315,21 @@ function configureCurrencyLabels(){
   }
   async function deleteCategory(id){
     const cat=categories.find(item=>item.id===id);if(!cat||cat.system)return;
-    const snapshot=JSON.stringify(cat);
-    const count=expenses.filter(x=>x.categoryId===id).length;
+    ledgerConflict('#categoryConflict');
+    // Reordering is harmless. Replacing one member with another changes the deletion.
+    const affected=state=>({
+      category:state?.categories?.find(item=>item.id===id),
+      members:(state?.expenses||[]).filter(item=>item.categoryId===id).map(item=>item.id).sort()
+    });
+    const confirmed=affected({categories,expenses}),count=confirmed.members.length;
+    const snapshot=JSON.stringify(confirmed);
     const choice=await showChoice({title:'카테고리를 삭제할까요?',message:count?count+'개 내역은 “삭제된 카테고리”로 이동합니다.':'이 카테고리를 삭제합니다.',choices:[{label:'취소',value:'cancel'},{label:'삭제',value:'delete',className:'action-danger'}]});
     if(choice!=='delete')return;
     await requireEditor('ledger',()=>{
-      const current=categories.find(item=>item.id===id);
-      const pendingRemote=documentSession.snapshot().pendingRemoteState;
-      const remote=pendingRemote?.state?.categories?.find(item=>item.id===id);
-      if(!current||current.system||JSON.stringify(current)!==snapshot||(pendingRemote&&JSON.stringify(remote)!==snapshot)){
-        setStatus('카테고리가 변경되었습니다. 최신 목록을 확인한 뒤 다시 시도해 주세요.');
+      const {pendingRemoteState,lastSavedState}=documentSession.snapshot();
+      const remoteChanged=pendingRemoteState&&JSON.stringify(affected(pendingRemoteState.state))!==JSON.stringify(affected(lastSavedState));
+      if(JSON.stringify(affected({categories,expenses}))!==snapshot||remoteChanged){
+        ledgerConflict('#categoryConflict','카테고리나 관련 내역이 변경되었습니다. 최신 목록을 확인한 뒤 다시 시도해 주세요.');
         return;
       }
       expenses.forEach(x=>{if(x.categoryId===id)x.categoryId=DELETED_CATEGORY_ID;});
@@ -292,9 +342,11 @@ function configureCurrencyLabels(){
   }
   async function updateExchangeRate(input=$('#settingsExchangeRate')){
     const value=validateExchangeRate(input,true);if(value===null)return false;
-    const pendingRate=documentSession.snapshot().pendingRemoteState?.state?.exchangeRate;
-    const latestSharedRate=Number.isFinite(pendingRate)?pendingRate:exchangeRate;
-    if(input.id==='settingsExchangeRate'&&settingsRateTouched&&settingsOpenedRate!==null&&value!==settingsOpenedRate&&latestSharedRate!==settingsOpenedRate&&value!==latestSharedRate){
+    const editingRate=input.id==='settingsExchangeRate'&&settingsRateTouched&&settingsOpenedRate!==null;
+    if(editingRate&&value===settingsOpenedRate){revertSettingsRate();return true;}
+    const sharedRate=()=>documentSession.snapshot().pendingRemoteState?.state?.exchangeRate??exchangeRate;
+    const latestSharedRate=sharedRate();
+    if(editingRate&&latestSharedRate!==settingsOpenedRate&&value!==latestSharedRate){
       const choice=await showChoice({
         title:'다른 저장본에서 환율이 변경되었습니다.',
         message:'열었을 때: 1 '+CURRENCY_CODES.quote+' = '+settingsOpenedRate+' '+CURRENCY_CODES.base+'\n최신 공유 환율: 1 '+CURRENCY_CODES.quote+' = '+latestSharedRate+' '+CURRENCY_CODES.base+'\n입력한 환율: 1 '+CURRENCY_CODES.quote+' = '+value+' '+CURRENCY_CODES.base,
@@ -312,6 +364,10 @@ function configureCurrencyLabels(){
         return true;
       }
       if(choice!=='overwrite')return false;
+      if(sharedRate()!==latestSharedRate){
+        setFieldError(input.id,'공유 환율이 다시 변경되었습니다. 확인 후 다시 적용해 주세요.');
+        input.focus();return false;
+      }
     }
     if(value!==exchangeRate){exchangeRate=value;exchangeRateUpdated=new Date().toISOString();settingsOpenedRate=value;renderLedger();finishMutation();setStatus('환율 변경됨 · 저장되지 않음');}
     return true;

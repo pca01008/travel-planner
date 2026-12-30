@@ -36,24 +36,29 @@ function createClocksController({$,CONFIG,DESTINATION_REFERENCE_LABEL,DESTINATIO
     onProgressTick?.();
   }
 
+  // Reuse the formatter for each configured zone, never its date-specific offset.
+  const formatters=new Map();
   function zonedParts(timestamp,timeZone) {
-    const formatter=new Intl.DateTimeFormat('ko-KR',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    let formatter=formatters.get(timeZone);
+    if(!formatter){
+      formatter=new Intl.DateTimeFormat('ko-KR',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+      formatters.set(timeZone,formatter);
+    }
     return Object.fromEntries(formatter.formatToParts(new Date(timestamp)).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
   }
   function zonedDateKey(timestamp,timeZone) {
     const parts=zonedParts(timestamp,timeZone);
     return parts.year+'-'+parts.month+'-'+parts.day;
   }
-  function timeZoneOffsetMinutes(timestamp,timeZone) {
-    const parts=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(timestamp));
-    const values=Object.fromEntries(parts.filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+  function timeZoneOffsetMinutes(timestamp,timeZone,values=zonedParts(timestamp,timeZone)) {
     return Math.round((Date.UTC(Number(values.year),Number(values.month)-1,Number(values.day),Number(values.hour),Number(values.minute),Number(values.second))-timestamp)/60000);
   }
   function updateWorldClocks() {
     const now=Number.isFinite(PREVIEW_NOW)?PREVIEW_NOW:Date.now(),home=zonedParts(now,HOME_TIME_ZONE),destination=zonedParts(now,DESTINATION_TIME_ZONE);
     $('#homeClock').textContent=home.hour+':'+home.minute;$('#destinationClock').textContent=destination.hour+':'+destination.minute;
     $('#homeDate').textContent=home.month+'.'+home.day+' '+home.weekday;$('#destinationDate').textContent=destination.month+'.'+destination.day+' '+destination.weekday;
-    const difference=timeZoneOffsetMinutes(now,HOME_TIME_ZONE)-timeZoneOffsetMinutes(now,DESTINATION_TIME_ZONE),absolute=Math.abs(difference),hours=Math.floor(absolute/60),minutes=absolute%60,amount=(hours?hours+'시간':'')+(minutes?' '+minutes+'분':'');
+    const difference=timeZoneOffsetMinutes(now,HOME_TIME_ZONE,home)-timeZoneOffsetMinutes(now,DESTINATION_TIME_ZONE,destination);
+    const absolute=Math.abs(difference),hours=Math.floor(absolute/60),minutes=absolute%60,amount=(hours?hours+'시간':'')+(minutes?' '+minutes+'분':'');
     $('#timeGap').innerHTML=difference===0?configEscape(DESTINATION_REFERENCE_LABEL)+'와 '+configEscape(HOME_REFERENCE_LABEL)+'의 시차 없음':configEscape(DESTINATION_REFERENCE_LABEL)+'<span class="gap-reference">는 '+configEscape(HOME_REFERENCE_LABEL)+'보다</span> <b>'+amount+(difference>0?' 느림':' 빠름')+'</b>';
   }
   function selectInitialTab() {

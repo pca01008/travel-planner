@@ -257,9 +257,11 @@ Checklist items optionally persist `data-check-due="YYYY-MM-DD"` on `.prepday .c
 
 Schema 6 remains KRW/USD with its existing state shape and draft keys. New trips use schema 7 and store `currencyCodes: {base, quote}` in every snapshot, draft, version and offline file. Historical field names `amountKrw`/`amountUsd`, source values `krw`/`usd`, and DOM IDs remain storage slots for base/quote, not instructions to reinterpret old money. An unstamped pre-7 document means KRW/USD only; missing schema-7 codes or a mismatched pair stops reads/writes before applying data. Use a fresh trip ID/cache for a new pair. No conversion of existing production data or new SQL is required; the existing RPC schema-downgrade guard protects schema-7 trips from old clients.
 
-`budgetKrw` is still unused compatibility metadata. Existing Daylight remains unchanged and is not a supported client for schema-7 trips.
+Snapshot sync, build and app reads reject a pre-7 document labeled with another currency pair, even if its label matches the new trip. `budgetKrw` is still unused compatibility metadata. Existing Daylight remains unchanged and is not a supported client for schema-7 trips.
 
 ### State functions and import protection
+
+Working-copy import checks both version declarations before migration or a public read. The embedded version may be older than the HTML wrapper. It defaults to the wrapper version when absent and cannot exceed it. From schema 6, working copies require an expense array, a nonempty category list and one boolean per PREP label. Check types before migration and verify the count against the sanitized markup.
 
 `captureState()` clones `<main>`, strips `TRANSIENT_MARKUP_SELECTOR` editor-only tools, empties generated ledger lists/summaries, and collects HTML, expenses, categories, rates, budget, and checks.
 
@@ -317,7 +319,7 @@ An input event captures the document once for dirty checking and immediate draft
 
 The session caches the normalized fingerprint of its private baseline and current undo entry. Baseline changes, history navigation, and history reconciliation invalidate those keys.
 
-`buildDiff()` matches events by stable ID and compares their day index as well as content (including detail notes, reference links, and legacy `.tour-costs` blocks) and flattened order. Across-day moves show the configured old date → new date, even when overall order is unchanged. Within-day reordering remains an order change. Versions, imports and save conflicts share this comparison.
+`buildDiff()` matches events by stable ID and compares day index, content (including detail notes, reference links and legacy `.tour-costs` blocks) and flattened order. Across-day moves show the configured old date → new date even when overall order is unchanged. Versions, imports and save conflicts compare the relative order of surviving schedule, PREP, expense and category IDs separately from additions and deletions.
 
 Photo summaries compare full-image and thumbnail resources separately from IDs, captions, alt text and order. Decoded embedded bytes use synchronous SHA-256 to match immutable Storage filenames without network reads. Public Storage URL query/fragment changes are ignored. Asset and legacy-path exports record their source plus embedded digest; the source remains equivalent only while the bytes match. Replaced bytes invalidate that link. Old asset-only exports without this link may show an image change because their original bytes cannot be inferred locally. See the [F5 verification record](archive/2026-10-26-photo-comparison.md).
 
@@ -328,6 +330,8 @@ Idle warning occurs at 29 minutes; at 30, `scheduleSessionTimers()` or expiry in
 <a id="ledger-timetable"></a>
 
 ## Ledger and timetable
+
+Clock and timetable controllers reuse `Intl.DateTimeFormat` instances per zone. They compute offsets and zone labels for each timestamp or itinerary date so daylight changes remain visible.
 
 Imported expenses normalize impossible dates to blank. ID repair reserves normalized IDs and assigns deterministic unused IDs to duplicates without changing expense amounts.
 
@@ -341,7 +345,7 @@ Each schema-5-or-earlier document, draft baseline, or version converts using its
 
 `assertSupportedSchema` rejects future formats before normalization. Compatibility errors reading shared documents/drafts set `documentWriteBlock`, blocking shared/PREP saves and draft write/delete. Daylight remains schema 5 and rejects loading and writing schema-6 shared data with a refresh notice. RPC locks the document/checks revision before rejecting lower-schema writes. Follow [deployment order](OPERATIONS.md#ledger-schema-6).
 
-The expense array holds ID, name, both amounts, source/rate, date/category; its order is display order. Total spending sums all stored base amounts and breaks them down into base-only (`krw`) plus quote-paid (`usd`/`both`) payments. Category deletion moves entries to `deleted`. CSV includes unsaved data/current array order and escapes formula-like prefixes.
+The expense array stores ID, name, both amounts, source, rate, date and category in display order. Rendering groups items by category once per refresh and uses the array index for move controls. Total spending sums all stored base amounts and breaks them down into base-only (`krw`) plus quote-paid (`usd`/`both`) payments. Category deletion moves entries to `deleted`. CSV includes unsaved data/current array order and escapes formula-like prefixes.
 
 Ledger entry inputs/selects have a 44px minimum height. Row actions use at least 44×44px with 4px gaps across desktop/mobile; large amounts wrap above actions on narrow screens.
 
@@ -353,9 +357,11 @@ Timetable is a read-only projection. `timetable-core.js` provides `scheduleInser
 
 `showDialog()` records the trigger before showing a modal. Only the top dialog accepts focus. `#authDialog` stacks above all other dialogs (`z-index: 1450`) so re-authentication remains visible over open settings/editors. The stack applies `inert` to sibling regions and restores their previous attributes on close. Tab stays in the top dialog and Escape closes it. Non-composing Enter submits single-line inputs in `.add-expense`, `#expenseDialog`, `#categoryDialog`, `#mapDialog`, `#referenceDialog`, `#photoEditDialog`, `#scheduleTimeDialog`, `#settingsExchangeRate`, and `#noticeInput`. A child returns focus to its parent. Trigger selectors resolve replacement expense/category/time/photo/reference controls after rendering. The mutation observer handles closes, including simultaneous closes on sign-out. Schedule creation releases the dialog and its inert background before adding editable content so its focused title accepts typing in WebKit. Export cloning restores original inert attributes and hides dialogs.
 
-Settings rate input stays separate from the ledger until Apply and close, Enter, or Escape validates and applies it; if the shared rate (live or deferred remote) changed since the dialog opened, a conflict prompt displays both values before overwriting. Category rename and delete also verify the opened category snapshot against live and deferred remote state. Blur validates without applying; rendering preserves edited input. Invalid submission retains the input, shows a local alert and focuses the field. Revert rate restores the current rate without closing or undoing category edits. Rate parsing rejects decimal values that lose precision on JSON Number round trips; exact fractions and trailing zeros remain supported. Unchanged application leaves the rate timestamp/history untouched.
+Rate edits apply on Apply and close, Enter or Escape. Blur only validates. An untouched input follows live updates. Once typing starts, compare against the last displayed rate and recheck the shared value before overwriting. Reverting or retyping the starting value preserves the current rate, timestamp and history. Parsing rejects precision loss on a JSON number round trip.
 
-Category name, edited expense name, map and reference link inputs use local `role="alert"` errors with `aria-describedby` and `aria-invalid`. Invalid submission focuses the first invalid field; input and reopening clear stale errors through `setFieldError()`. `#checklistDialog` uses auto-sizing single-row textareas with header count/close and footer add/save controls, tracks focus on the moved row across button/keyboard/desktop-handle reordering, advances/adds on non-composing `Enter` (`Ctrl`/`Cmd+Enter` saves), and marks blank rows with `aria-invalid` until edited.
+Expense changes and category actions check the current target and pending shared changes. Category deletion also checks the affected IDs. Stale expense edits and category deletions show an alert in the active dialog because the background status is inert. Reopening clears the alert.
+
+Expense and category edit/delete buttons include the item name in their accessible label. Category name, edited expense name, map and reference link inputs use local `role="alert"` errors with `aria-describedby` and `aria-invalid`. Invalid submission focuses the first invalid field; input and reopening clear stale errors through `setFieldError()`. `#checklistDialog` uses auto-sizing single-row textareas with header count/close and footer add/save controls, tracks focus on the moved row across button/keyboard/desktop-handle reordering, advances/adds on non-composing `Enter` (`Ctrl`/`Cmd+Enter` saves), and marks blank rows with `aria-invalid` until edited.
 
 <a id="media"></a>
 
@@ -364,7 +370,7 @@ Category name, edited expense name, map and reference link inputs use local `rol
 Attached photos use Storage; repository accommodation/map assets use Pages. Browser compression avoids transferring multi-megabyte phone originals to every viewer:
 
 1. Select an event's photos; reject originals above 20MB each.
-2. Decode and resize to at most 1600px on the long edge; verify WebP output or fall back to JPEG with white behind transparency.
+2. Decode and resize to at most 1600px on the long edge. Release the bitmap after drawing, including canvas setup failures. Verify WebP output or fall back to JPEG with white behind transparency.
 3. Create at most 480px thumbnails likewise; reject compressed files above 5MB.
 4. Convert both images to data URLs and stage them in the draft. Check cancellation after each encode and conversion. Create the gallery when the first photo attaches.
 5. Final confirmed Save hashes the compressed bytes and uploads to hash paths, then replaces staged items with Storage paths/public URLs in the saved version.
@@ -375,7 +381,7 @@ Discarding before upload leaves no server objects. Upload UI provides progress/c
 
 The pinned SDK's upload does not pass cancellation, so authenticated session/public-key requests directly POST to the same Storage endpoint, retaining MIME, one-year cache, `x-upsert: false`, and INSERT policy. Authentication waiting counts toward timeout; late authentication after cancellation sends nothing. No automatic retry.
 
-For generic download MIME types, the exporter checks the PNG, JPEG or WebP signature before embedding. A saved file clears `data-staged` so the pending-upload badge no longer covers its photos. Import prepares embedded bytes for upload again.
+Unreadable upload replies report the HTTP status and leave the draft intact. The exporter rejects empty downloads and checks the PNG, JPEG or WebP signature for generic MIME types before embedding. A saved file clears `data-staged` so the pending-upload badge no longer covers its photos. Import prepares embedded bytes for upload again.
 
 There is no fixed photo-count limit; more photos consume more Storage, export size, and memory.
 

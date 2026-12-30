@@ -20,9 +20,11 @@ function createCurrencyPolicy(CONFIG) {
   const CURRENCY_CODES={base:LEDGER_CURRENCIES.krw.code,quote:LEDGER_CURRENCIES.usd.code};
   function currencyMetadata(){return Number(CONFIG.schemaVersion)>=7?{currencyCodes:{...CURRENCY_CODES}}:{};}
   function assertCurrencyPair(raw){
-    // Unstamped legacy documents can only be interpreted as the legacy pair.
-    const codes=raw?.currencyCodes||(Number(raw?.schemaVersion||0)<7?{base:'KRW',quote:'USD'}:null);
-    if(!codes||codes.base!==CURRENCY_CODES.base||codes.quote!==CURRENCY_CODES.quote){
+    // Even a matching stamp cannot change the meaning of pre-7 amounts.
+    const legacy=Number(raw?.schemaVersion??0)<7;
+    const codes=raw?.currencyCodes??(legacy?{base:'KRW',quote:'USD'}:null);
+    if(!codes||codes.base!==CURRENCY_CODES.base||codes.quote!==CURRENCY_CODES.quote||
+        (legacy&&(codes.base!=='KRW'||codes.quote!=='USD'))){
       const error=new Error('저장본과 여행 설정의 통화가 다릅니다. 기존 통화를 복구하거나 새 여행으로 시작해 주세요.');
       error.code='DOCUMENT_CURRENCY';throw error;
     }
