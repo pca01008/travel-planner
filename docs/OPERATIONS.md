@@ -91,12 +91,53 @@ Use `npm run trip:edit -- <area> <action> --trip <slug> ...`. For machine output
 | All | `list` shows saved order, IDs and fields. Filter with `--query` or `--date YYYY-MM-DD` (PREP due date, itinerary date or expense date). |
 | Schedule, PREP, ledger | `add`, `update --id ID`, `delete --id ID`, `move --id ID --before ID` or `--after ID`. Omitted update fields stay unchanged except for the amount rules below. |
 | `schedule` | Add with `--date` and `--title`. Optional `--detail`, `--start HH:MM`, `--end HH:MM`, `--zone`, `--label` instead of clocks, `--kind auto/activity/food/transit/stay/other`. Update with `--clear-detail`, `--clear-time`, `--clear-end` or `--clear-zone` to remove values. A new start retains an existing end unless cleared. Use `move --to-date YYYY-MM-DD` to change days. Without an anchor the new day uses [time order](USER_GUIDE.md#itinerary-and-time-input). Deletion removes the entire card including links and attachment references. |
+| `schedule attach-photos` | Use [`--manifest <file.json>`](#attach-photos) for one or more existing rows. The file supplies each target ID and date. |
 | `prep` | Add with `--text`. Use `--due YYYY-MM-DD` or update with `--clear-due`. Use `check --id ID` or `uncheck --id ID` for [completion and grouping](USER_GUIDE.md#prep-checklist). |
 | `ledger` | Add with `--name`, `--category ID`, `--date` or `--undated`, and amounts. Any amount edit replaces the whole pair. `--base` alone clears the quote, `--quote` alone calculates the base at the saved rate, both flags set manual amounts. [Currency rules](USER_GUIDE.md#ledger) apply. The JSON keys `amountKrw` and `amountUsd` mean base and quote for the displayed pair. |
 | `category` | `add --name NAME`, `update --id ID` with name or `--icon`, `delete --id ID`. Deletion transfers affected expenses to the deleted category. System categories are protected. |
 | `rate` | `update --value RATE` sets the base price of one quote unit for future conversions. |
 
-Use the web editor for uploading photos or changing rich card content. A stale preview or confirmed revision conflict requires a new preview with the same request and UUID. An unchanged operation creates no version. A verified receipt reports the saved version and whether the public document advanced. On exit 2, run `status` with the same UUID and check [version history](USER_GUIDE.md#versions-and-restoration). Do not reissue the edit. If the local receipt is missing and version metadata is unavailable or expired, the outcome may remain unknown. Keep the per-trip request directory across reconnects.
+A stale preview or confirmed revision conflict requires a new preview with the same request and UUID. An unchanged operation creates no version. A verified receipt reports the saved version and whether the public document advanced. On exit 2, run `status` with the same UUID and check [version history](USER_GUIDE.md#versions-and-restoration). Do not reissue the edit. If the local receipt is missing and version metadata is unavailable or expired, the outcome may remain unknown. Keep the per-trip request directory across reconnects.
+
+For operations outside the CLI, check existing functions and APIs that preserve these safeguards. Check the authorized Windows editor connection before requesting manual login. Use the web editor via `ego-browser` for explicit browser requests or when no safe programmatic option exists.
+
+### Attach photos
+
+Use `schedule attach-photos` for one photo or a batch across several cards. Keep the UTF-8 JSON manifest and its images outside tracked files, e.g. in `work/photos/`. Only select images authorized for public sharing. Run `npm ci` after updating the lockfile to install the pinned Sharp encoder.
+
+1. Run `npm run trip:edit -- schedule list --trip us-west-2027`. Copy each exact row ID and date. For Bali use `bali-2027` throughout.
+2. Create `work/photos/photos.json`. Replace the example ID, date and image. Repeat an ID for multiple photos on that card. Use relative paths inside the manifest directory, with `/` for subdirectories.
+
+```json
+{
+  "trip": "us-west-2027",
+  "photos": [
+    {
+      "id": "row-from-list",
+      "date": "2027-01-22",
+      "file": "bryce.jpg",
+      "caption": "브라이스 캐니언",
+      "alt": "주황빛 돌기둥이 층층이 늘어선 협곡"
+    }
+  ]
+}
+```
+
+3. Preview, review each target and the `added` flags, then apply the authorized change with the returned preview ID.
+
+```powershell
+$requestId = [guid]::NewGuid().ToString()
+$batch = @('schedule','attach-photos','--trip','us-west-2027',
+           '--manifest','work/photos/photos.json','--request-id',$requestId)
+npm run trip:edit -- @batch
+npm run trip:edit -- @batch --apply --preview-id '<preview-id>'
+# Check a lost or unverified result without uploading again
+npm run trip:edit -- status --trip us-west-2027 --request-id $requestId
+```
+
+Preview reads local still JPEG, PNG or WebP files (up to 20 MiB and 100 megapixels each). Captions and alt text are required (100 and 160 characters maximum). Preview performs no storage writes. The preview binds the revision, targets, captions, source hashes and converted bytes. Identical full-size WebP content already on the same card is skipped, preserving its caption. A batch with only duplicates creates no version.
+
+Apply uploads metadata-stripped WebP images and thumbnails (longest side 1600 and 480 px, each at most 5 MiB). It checks the stored bytes and re-reads the revision before one versioned document save. Public objects may remain after a failed upload or conflict. For a confirmed pre-save failure, correct the cause and preview the same request again. Existing objects are reused. For an uncertain save, use only `status`. It checks the saved version, published revision and media hashes without needing the local files.
 
 <a id="updates"></a>
 
