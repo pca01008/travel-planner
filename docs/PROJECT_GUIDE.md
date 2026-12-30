@@ -289,6 +289,8 @@ The [local itinerary CLI](OPERATIONS.md#ai-itinerary-cli) uses this same [Supaba
 
 The [publisher](../scripts/trip-edit-publish.mjs) claims a per-trip UUID before sending and stores a separate receipt. Version summaries include the UUID and operation, note and content fingerprints alongside the AI area counts. Recovery checks the receipt or matching version metadata and the saved snapshot, then reads the latest document. Old servers support direct receipt verification but may lack evidence for a lost response. Unknown outcomes keep the local claim.
 
+The [photo CLI](../scripts/trip-edit-photos.mjs) converts [manifest entries](OPERATIONS.md#attach-photos) with Sharp and uses the app's immutable storage service with the Windows editor session. The HTML editor appends figures at source offsets. Photo IDs include the request UUID and manifest index. The saved proof records the photo count so recovery can verify both image sizes from the saved version. Public object uploads and the revision-checked document RPC are separate operations.
+
 Baseline state/revision must describe the same moment, including recovered drafts. Legacy drafts without a baseline do not adopt a newer revision merely because checklist saving succeeded; remote changes require conflict review.
 
 After photo preparation, document saving has a 12-second timeout followed by a latest-document read to verify uncertain results. [Photo limits](#media) are independent; 12 seconds is not the whole operation limit. Unverified saves retain the draft without automatic retry. Exceptions clear busy state. Applying a successful save preserves the next expense input/focus.

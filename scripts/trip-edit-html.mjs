@@ -110,7 +110,7 @@ function schedule(html, settings) {
   structure(all.filter(matches('timeline-row')).length === rows.length &&
     all.filter(n => attribute(n, 'data-row-id') !== undefined).length === rows.length);
   validateIds(rows.map(row => row.item));
-  return {days, rows};
+  return {root, days, rows};
 }
 
 function checklist(content) {
@@ -190,6 +190,55 @@ function eventMarkup(html, row, item) {
 
 function positionRows(items) {
   return items.map((item, index) => ({...item, position: index + 1}));
+}
+
+function photoFigure(p) {
+  return '<figure class="schedule-photo" data-photo-id="' + escapeText(p.photoId) +
+    '" data-full-path="' + escapeText(p.fullPath) + '" data-thumb-path="' + escapeText(p.thumbPath) +
+    '"><img alt="' + escapeText(p.alt) + '" decoding="async" fetchpriority="low" loading="lazy" src="' +
+    escapeText(p.thumbUrl) + '" data-full-url="' + escapeText(p.fullUrl) +
+    '" tabindex="0" role="button" aria-label="' + escapeText(p.caption) + ' 크게 보기"><figcaption>' +
+    escapeText(p.caption) + '</figcaption></figure>';
+}
+
+export function attachPhotos(content, photos, settings) {
+  const {root, rows} = schedule(content.html, settings);
+  const byId = new Map(rows.map(row => [row.item.id, row]));
+  const groups = new Map(), items = [], paths = new Set(), changes = [];
+  const ids = new Set([...elements(root)].map(n => attribute(n,'data-photo-id')).filter(Boolean));
+  for (const p of photos) {
+    const row = byId.get(p.id);
+    requireValue(row && row.item.date === p.date, '사진의 일정 ID와 날짜를 확인해 주세요.');
+    if (!groups.has(row)) {
+      const card = row.heading.parentNode;
+      const galleries = [...elements(card)].filter(matches('schedule-gallery'));
+      structure(galleries.length <= 1 && (!galleries.length || galleries[0].parentNode === card));
+      const figures = [...elements(card)].filter(matches('schedule-photo'));
+      structure(figures.every(n => n.parentNode === galleries[0]));
+      groups.set(row, {card, gallery:galleries[0], figures, added:[]});
+    }
+    const group = groups.get(row);
+    const exists = group.figures.some(n => attribute(n, 'data-full-path') === p.fullPath ||
+      children(n).some(child => attribute(child, 'data-full-url') === p.fullUrl));
+    const duplicate = exists || group.added.some(other => other.fullPath === p.fullPath);
+    items.push({id:p.id, date:p.date, title:row.item.title, file:p.file, caption:p.caption, alt:p.alt, added:!duplicate});
+    if (duplicate) continue;
+    requireValue(!ids.has(p.photoId), '이미 사용한 사진 ID입니다. 기존 요청의 상태를 확인해 주세요.');
+    ids.add(p.photoId);
+    group.added.push(p);
+    paths.add(p.fullPath);
+    paths.add(p.thumbPath);
+  }
+  for (const [row, {card, gallery, added}] of groups) {
+    if (!added.length) continue;
+    const markup = added.map(photoFigure).join('');
+    const pos = bounds(gallery ?? card).endTag.startOffset;
+    changes.push([pos, pos, gallery ? markup : '<div class="schedule-gallery">' + markup + '</div>']);
+    row.item.attachments.photos += added.length;
+  }
+  const html = spliceHtml(content.html, changes);
+  structure(isDeepStrictEqual(rows.map(r => r.item), htmlItems({html}, 'schedule', settings)));
+  return {content:{...content, html}, items, paths};
 }
 
 export function editSchedule(content, command, settings) {

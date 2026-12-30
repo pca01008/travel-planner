@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {validatePublished} from './trip-add.mjs';
-import {editPrep, editSchedule, htmlItems} from './trip-edit-html.mjs';
+import {attachPhotos, editPrep, editSchedule, htmlItems} from './trip-edit-html.mjs';
+import {preparePhotos} from './trip-edit-photos.mjs';
 import {editLedger, ledgerState} from './trip-edit-ledger.mjs';
 import {requireValue} from './trip-edit-items.mjs';
 
@@ -32,6 +33,11 @@ const names = {schedule:'일정', prep:'준비', ledger:'지출', category:'카�
 const actions = {add:'추가', update:'수정', move:'이동', delete:'삭제', check:'완료', uncheck:'미완료'};
 
 function versionInfo(command, change) {
+  if (command.action === 'attach-photos') {
+    const added = change.items.filter(item => item.added);
+    const count = new Set(added.map(item => item.id)).size;
+    return {note:'AI · 일정 ' + count + '곳에 사진 ' + added.length + '장 추가', areas:{schedule:count}};
+  }
   const {before, after, affected = 0} = change;
   const item = after ?? before;
   const title = item.title ?? item.text ?? item.name ?? item.rate;
@@ -61,10 +67,17 @@ async function verify(writer, readPublished, record, receipt, status) {
     !!snapshot.content && digest(snapshot.content) === record.resultHash;
   if (current.value) {
     result.currentRevision = current.value.revision;
+    if (current.value.updated_at) result.updatedAt = current.value.updated_at;
     if (result.currentRevision === revision && digest(current.value.content) === record.resultHash) result.current = 'exact';
     if (result.currentRevision > revision) result.current = 'later';
   }
-  if (result.versionVerified && result.current !== 'unknown') result.status = status;
+  if (record.photoCount && result.versionVerified) {
+    try {
+      await writer.verifyPhotos(snapshot.content, record.requestId, record.photoCount);
+      result.photosVerified = true;
+    } catch { result.photosVerified = false; }
+  }
+  if (result.versionVerified && result.current !== 'unknown' && result.photosVerified !== false) result.status = status;
   return result;
 }
 
@@ -90,18 +103,31 @@ async function reconcile(ctx, record, match) {
   return verify(writer, readPublished, proof, {version_id: match.id, revision: match.revision}, 'already-saved');
 }
 
-async function publish(ctx, changed, command, revision) {
+async function publish(ctx, changed, command, revision, batch) {
   const {writer, attempts, requestId, operation, readPublished} = ctx;
   const {note, areas} = versionInfo(command, changed);
   const content = command.area === 'rate' ? {...changed.content, exchangeRateUpdated: new Date().toISOString()} : changed.content;
   requireValue(Buffer.byteLength(JSON.stringify(content)) <= 4194304, '공유본이 4 MiB를 초과합니다.');
   const proof = {operation, noteHash: digest(note), resultHash: digest(content)};
+  if (batch) Object.assign(proof, {requestId, photoCount:changed.items.filter(item => item.added).length});
   const summary = {source:'ai', areas, requestId, ...proof};
   const record = {...proof, revision};
   if (!await attempts.claim(requestId, revision, proof)) {
     const existing = await attempts.read(requestId);
     sameOperation(existing, operation);
     return reconcile(ctx, existing);
+  }
+  if (batch) {
+    // No document RPC has run yet. Immutable objects can be reused after a partial upload.
+    try {
+      await writer.uploadPhotos(batch.paths, batch.blobs);
+      const latest = await readPublished();
+      requireValue(latest.revision === revision && digest(latest.content) === batch.baseHash,
+        '사진 준비 중 공유본이 변경되었습니다. 같은 요청 ID로 다시 미리보기해 주세요.');
+    } catch (error) {
+      await attempts.release(requestId);
+      throw error;
+    }
   }
   let saved;
   try {
@@ -127,7 +153,8 @@ export async function runEdit(command, settings, {readPublished, openWriter, att
   const requestId = args['request-id'];
   const identity = {trip: settings.slug, area: args.area, action: args.action, requestId};
   const status = args.area === 'status';
-  const operation = status ? null : digest(args);
+  const batch = args.action === 'attach-photos' ? await preparePhotos(args, settings) : null;
+  const operation = status ? null : digest(batch ? {...args, photos:batch.items} : args);
   let ctx;
   if (apply || status) {
     const record = await attempts.read(requestId);
@@ -144,12 +171,15 @@ export async function runEdit(command, settings, {readPublished, openWriter, att
     requireValue(settings.dates.includes(args.date), '여행에 등록된 날짜를 선택해 주세요.');
   }
   if (args.action === 'list') return {...identity, status:'list', revision, ...list(content, args, settings)};
-  const change = editors[args.area](content, args, settings);
-  const {content: next, ...details} = change;
+  const change = batch ? attachPhotos(content, batch.items, settings) : editors[args.area](content, args, settings);
+  const {content: next, paths, ...details} = change;
+  const baseHash = digest(content);
   const resultHash = digest(next);
   const previewId = digest({operation, revision, resultHash});
   if (apply) requireValue(preview === previewId, '미리보기와 일치하지 않습니다. 최신 공유본을 다시 미리보기해 주세요.');
-  if (digest(content) === resultHash) return {...identity, status:'unchanged', revision, ...details};
+  if (baseHash === resultHash) return {...identity, status:'unchanged', revision, ...details};
+  if (batch && !apply) requireValue(Buffer.byteLength(JSON.stringify(next)) <= 4194304, '공유본이 4 MiB를 초과합니다.');
   if (!apply) return {...identity, status:'preview', revision, previewId, ...details};
-  return {...identity, ...await publish(ctx, change, args, revision)};
+  const uploads = batch && {baseHash, paths, blobs:batch.blobs};
+  return {...identity, ...await publish(ctx, change, args, revision, uploads)};
 }

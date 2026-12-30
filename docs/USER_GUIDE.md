@@ -94,6 +94,8 @@ Draft-storage failure means recent edits may exist only in the current tab. Save
 
 ## Photos and maps
 
+The [photo CLI](OPERATIONS.md#attach-photos) can add pictures to multiple events in one shared version. The connected Windows editor can preview and publish without signing in through the browser. Browser drafts remain private.
+
 - Maps and reference links store a label and a valid HTTPS URL with a hostname. Missing names or invalid links show an error beside the input and focus the field. Valid queries, fragments and short links are retained; malformed imported links are disabled. Reference links can be added, edited (**수정**), or deleted (**삭제**) in editing mode. Links remain visible offline; opening them needs internet.
 - Photo count is unlimited. New photos stay in drafts until final save. Uploads use WebP at up to 1600px full size/480px thumbnails, with JPEG fallback if WebP encoding is unsupported. Compressed files must be at most 5MB; thumbnails load lazily. Select original files up to 20MB each.
 - Photo description and alt text cannot be blank. Apply shows errors beside each invalid field and focuses the first; correcting a field clears its error.

@@ -47,6 +47,7 @@ export async function loadTripConfiguration(slug = DEFAULT_TRIP_SLUG) {
     zone: config.clocks?.destination?.timeZone,
     editorEmail: config.editorEmail,
     origin: new URL(config.supabase.url).origin,
+    mediaBucket: config.supabase.mediaBucket || 'trip-media',
     publicKey: config.supabase.publishableKey
   };
 }

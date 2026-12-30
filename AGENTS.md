@@ -24,7 +24,11 @@
 
 ## Trip data edits
 
-Prefer [`trip:edit`](docs/OPERATIONS.md#trip-edit) for user-authorized itinerary, PREP and ledger changes. Use the web editor via `ego-browser` for unsupported edits. Resolve the trip and IDs with `list`. Clarify ambiguous targets, dates or time zones.
+For user-authorized trip data changes, follow this order.
+
+1. Use [`trip:edit`](docs/OPERATIONS.md#trip-edit) for itinerary, PREP and ledger changes, including [`schedule attach-photos`](docs/OPERATIONS.md#attach-photos) for one or many photos. Resolve the trip and IDs with `list`. Clarify ambiguous targets, dates or time zones.
+2. If a CLI operation is missing, check existing application functions and APIs. Reuse the connected Windows editor and the same preview, revision, recovery and verification safeguards. Never bypass authorization or expose credentials.
+3. Use the web editor via `ego-browser` when the user requests it or no safe programmatic option covers the task. Check existing authorized connections before requesting manual login.
 
 Preview each change with a fresh UUID. Apply the same arguments and preview ID. On uncertain saves use `status` with that UUID. Never repeat via another command or the browser. Report the version ID and publish verification. Keep [`trip:add`](docs/OPERATIONS.md#ai-itinerary-cli) requests on their original workflow.
 
