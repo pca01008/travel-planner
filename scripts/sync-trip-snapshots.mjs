@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import vm from 'node:vm';
 import { TRIPS, findTrip } from '../src/trips/registry.mjs';
-import { build } from './build-app.mjs';
+import { build, validateSnapshotCurrency } from './build-app.mjs';
 
 const defaultRoot = path.resolve(import.meta.dirname, '..');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -74,12 +74,13 @@ export async function loadTripConfig(slug, root = defaultRoot) {
 }
 
 export function validatePublishedRow(row, config) {
-  if (!row) return null;
-  if (row.trip_id && row.trip_id !== config.tripId) {
+  if (row == null) return null;
+  if (row.trip_id !== config.tripId) {
     throw new Error(`Fetched trip_id (${row.trip_id}) does not match ${config.tripId}.`);
   }
-  const revision = Number(row.revision);
-  if (!Number.isInteger(revision) || revision < 0) {
+  const revision = typeof row.revision === 'string' && /^\d+$/.test(row.revision)
+    ? Number(row.revision) : row.revision;
+  if (!Number.isSafeInteger(revision) || revision < 0) {
     throw new Error(`${config.tripId}: invalid revision (${row.revision}).`);
   }
   const content = row.content;
@@ -91,13 +92,7 @@ export function validatePublishedRow(row, config) {
   if (!Number.isInteger(contentSchema) || contentSchema < 0 || contentSchema > maxSchema) {
     throw new Error(`${config.tripId}: unsupported content schemaVersion (${content.schemaVersion}) for app schema ${maxSchema}.`);
   }
-  if (maxSchema === 7) {
-    const expected = config.ledger?.currencies;
-    const actual = content.currencyCodes;
-    if (!actual || actual.base !== expected?.base || actual.quote !== expected?.quote) {
-      throw new Error(`${config.tripId}: schema-7 currencyCodes mismatch.`);
-    }
-  }
+  validateSnapshotCurrency(content, config, maxSchema, config.tripId);
   return {
     tripId: config.tripId,
     schemaVersion: contentSchema || maxSchema,
@@ -137,10 +132,11 @@ export async function fetchPublishedTripRow(config, { timeoutMs = DEFAULT_FETCH_
       throw new Error(`${config.tripId}: Supabase read failed with HTTP ${response.status}.`);
     }
     const rows = await response.json();
-    if (!Array.isArray(rows)) {
+    if (!Array.isArray(rows) || rows.length > 1 ||
+        rows.some(row => !row || typeof row !== 'object' || Array.isArray(row))) {
       throw new Error(`${config.tripId}: unexpected Supabase response format.`);
     }
-    return rows[0] || null;
+    return rows[0] ?? null;
   } finally {
     clearTimeout(timer);
   }
@@ -167,7 +163,7 @@ export async function syncTripSnapshots({
 } = {}) {
   const syncedAt = (now instanceof Date ? now : new Date(now)).toISOString();
   const results = [];
-  let updatedCount = 0;
+  const changes = [];
 
   for (const slug of slugs) {
     const { config } = await loadTripConfig(slug, root);
@@ -205,11 +201,7 @@ export async function syncTripSnapshots({
       content: validated.content
     };
 
-    if (!dryRun) {
-      await mkdir(path.dirname(snapshotPath), { recursive: true });
-      await writeFile(snapshotPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
-    }
-    updatedCount++;
+    changes.push({ snapshotPath, text: JSON.stringify(payload, null, 2) + '\n' });
     results.push({
       slug,
       status: dryRun ? 'would-update' : 'updated',
@@ -219,11 +211,16 @@ export async function syncTripSnapshots({
     });
   }
 
-  if (updatedCount > 0 && !dryRun && rebuild) {
-    await build({ check: false });
+  // Finish every remote read and validation before touching either local snapshot.
+  if (!dryRun && changes.length) {
+    for (const { snapshotPath, text } of changes) {
+      await mkdir(path.dirname(snapshotPath), { recursive: true });
+      await writeFile(snapshotPath, text, 'utf8');
+    }
+    if (rebuild) await build({ check: false });
   }
 
-  return { updatedCount, results };
+  return { updatedCount: changes.length, results };
 }
 
 function parseCliArgs(args) {

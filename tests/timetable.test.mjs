@@ -387,6 +387,93 @@ test('여행 시작·마지막·짧은 여행에서도 표시 범위가 벗어�
   assert.deepEqual(plain(windowRange(11, 10, '1')), { start: 10, count: 1, end: 11 });
 });
 
+test('reused timetable formatters still select the zone abbreviation for each date', () => {
+  let created = 0;
+  const countedIntl = { DateTimeFormat: class extends Intl.DateTimeFormat {
+    constructor(...args) { super(...args); created++; }
+  }};
+  const table = loadFactory('timetableController', { DESTINATION_TIME_ZONE:'America/Los_Angeles' },
+    { Intl: countedIntl, window: { matchMedia: () => ({matches:false}) } });
+  assert.equal(table.timetableZoneName('2027-01-21'),'PST');
+  assert.equal(table.timetableZoneName('2027-06-21'),'PDT');
+  assert.equal(table.timetableZoneName('2027-12-21'),'PST');
+  assert.equal(created,1);
+  const clocks = loadFactory('clocks', {
+    $:()=>({}), HOME_TIME_ZONE:'Asia/Seoul', DESTINATION_TIME_ZONE:'America/Los_Angeles',
+    configEscape:String, PREVIEW_NOW:Date.parse('2027-01-21T15:00:00Z')
+  }, { Intl: countedIntl });
+  clocks.updateWorldClocks();
+  const firstTick = created;
+  clocks.updateWorldClocks();
+  assert.equal(created,firstTick);
+});
+
+test('world clocks track daylight gaps and repeated local hours without a page reload', () => {
+  let now;
+  const fields = {};
+  const $ = id => fields[id] ??= {};
+  const destination = 'America/Los_Angeles';
+  const clocks = loadFactory('clocks', {
+    $, DESTINATION_TIME_ZONE: destination, HOME_TIME_ZONE:'Asia/Seoul',
+    DESTINATION_REFERENCE_LABEL:'LA', HOME_REFERENCE_LABEL:'한국', configEscape:String
+  }, { Date: class extends Date { static now() { return now; } } });
+  for (const [instant, local, offset, gap] of [
+    ['2027-03-14T09:59:59.999Z','01:59',-480,17],
+    ['2027-03-14T10:00:00.000Z','03:00',-420,16],
+    ['2027-11-07T08:30:00.000Z','01:30',-420,16],
+    ['2027-11-07T09:30:00.000Z','01:30',-480,17]
+  ]) {
+    now = Date.parse(instant);
+    clocks.updateWorldClocks();
+    assert.equal($('#destinationClock').textContent, local);
+    assert.equal(clocks.timeZoneOffsetMinutes(now, destination), offset);
+    assert.ok($('#timeGap').innerHTML.includes(gap+'시간 느림'));
+  }
+});
+
+test('world clocks preserve fractional offsets, midnight and matching time zones', () => {
+  for (const [zone, local, offset, gap] of [
+    ['Asia/Kathmandu','20:45',345,'3시간 15분 느림'],
+    ['Australia/Adelaide','01:30',630,'1시간 30분 빠름'],
+    ['Asia/Seoul','00:00',540,'시차 없음']
+  ]) {
+    const fields = {};
+    const $ = id => fields[id] ??= {};
+    const now = Date.parse('2027-01-21T15:00:00Z');
+    const clocks = loadFactory('clocks', {
+      $, PREVIEW_NOW:now, DESTINATION_TIME_ZONE:zone, HOME_TIME_ZONE:'Asia/Seoul',
+      DESTINATION_REFERENCE_LABEL:zone, HOME_REFERENCE_LABEL:'한국', configEscape:String
+    });
+    clocks.updateWorldClocks();
+    assert.equal($('#homeClock').textContent,'00:00');
+    assert.equal($('#destinationClock').textContent,local);
+    assert.equal(clocks.timeZoneOffsetMinutes(now,zone),offset);
+    assert.ok($('#timeGap').innerHTML.includes(gap));
+  }
+});
+
+test('initial tabs follow visitor midnight and retain the last scheduled day across gaps', () => {
+  const days = [{ date: '2027-01-21' }, { date: '2027-01-23' }];
+  for (const [instant, visitor, expected] of [
+    ['2027-01-21T07:59:59Z', 'America/Los_Angeles', 'prep'],
+    ['2027-01-21T07:59:59Z', 'Asia/Seoul', 'd1'],
+    ['2027-01-21T08:00:00Z', 'America/Los_Angeles', 'd1'],
+    ['2027-01-22T08:00:00Z', 'America/Los_Angeles', 'd1'],
+    ['2027-01-24T07:59:59Z', 'America/Los_Angeles', 'd2'],
+    ['2027-01-24T08:00:00Z', 'America/Los_Angeles', 'money']
+  ]) {
+    const tabs = { prep:{}, d1:{}, d2:{}, money:{} }, remembered = [];
+    const clocks = loadFactory('clocks', {
+      TRIP_DAYS: days, TRIP_FIRST_DATE: days[0].date, TRIP_LAST_DATE: days.at(-1).date,
+      VISITOR_TIME_ZONE: visitor, HOME_TIME_ZONE: 'Asia/Seoul', PREVIEW_NOW: Date.parse(instant),
+      rememberScheduleDay: id => remembered.push(id)
+    }, { document: { getElementById: id => tabs[id] } });
+    clocks.selectInitialTab();
+    assert.deepEqual(Object.keys(tabs).filter(id => tabs[id].checked), [expected]);
+    assert.deepEqual(remembered, expected.startsWith('d') ? [expected] : []);
+  }
+});
+
 test('여행 진행률은 분 단위 타이머로 출발·도착 경계를 새로고침 없이 반영한다', () => {
   const start = Date.parse('2027-01-21T21:00:00+09:00');
   const end = Date.parse('2027-01-31T05:10:00+09:00');
@@ -407,7 +494,7 @@ test('여행 진행률은 분 단위 타이머로 출발·도착 경계를 새�
     HOME_REFERENCE_LABEL: '한국', HOME_TIME_ZONE: 'Asia/Seoul', PREVIEW_NOW: NaN,
     TRIP_DAYS: [{ date: '2027-01-21' }, { date: '2027-01-31' }],
     TRIP_END: end, TRIP_FIRST_DATE: '2027-01-21', TRIP_LAST_DATE: '2027-01-31',
-    TRIP_START: start, VISITOR_TIME_ZONE: 'Asia/Seoul',
+    TRIP_START: start, VISITOR_TIME_ZONE: 'America/Los_Angeles',
     configEscape: value => value, rememberScheduleDay: () => {}
   }, {
     Date: FakeDate,
@@ -415,6 +502,13 @@ test('여행 진행률은 분 단위 타이머로 출발·도착 경계를 새�
     setInterval: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearInterval: () => {}
   });
+  now = Date.parse('2027-01-20T14:59:59Z');
+  clocks.updateTripProgress();
+  assert.equal($('#tripProgressLabel').textContent, 'D-1');
+  now += 1000;
+  clocks.updateTripProgress();
+  assert.equal($('#tripProgressLabel').textContent, 'D-DAY');
+  now = start - 1000;
   clocks.updateTripProgress();
   assert.equal($('#tripProgressLabel').textContent, 'D-DAY');
   assert.equal($('#tripProgressMeta').textContent, '인천 출발까지');

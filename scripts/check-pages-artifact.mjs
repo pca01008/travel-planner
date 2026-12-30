@@ -50,10 +50,13 @@ for (const name of required) {
   assert.ok(actual.equals(expected), `Published asset differs: ${name} (${actual.length}/${expected.length} bytes)`);
 }
 
-const forbidden = new Set(['docs', 'work', 'src', 'scripts', 'tests', 'node_modules', 'vendor', 'migrations', 'supabase', 'AGENTS.md', 'PRODUCT.md', 'package.json', 'package-lock.json', 'trip-config.template.js', 'supabase_setup.sql', 'register_trip.sql']);
+const forbidden = new Set(['docs', 'work', 'src', 'scripts', 'tests', 'node_modules', 'vendor', 'migrations', 'supabase', 'AGENTS.md', 'PRODUCT.md', 'OVERNIGHT_BACKLOG.md', 'OVERNIGHT_REPORT.md', 'package.json', 'package-lock.json', 'trip-config.template.js', 'supabase_setup.sql', 'register_trip.sql']);
 async function inspect(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
-    assert.ok(!entry.isSymbolicLink() && !forbidden.has(entry.name) && !entry.name.startsWith('.') && !entry.name.endsWith('.log'), `Unexpected publication: ${path.join(dir, entry.name)}`);
+    const localCopy = /_(?:EDITABLE|VIEW_ONLY)_.*\.html$/i.test(entry.name) ||
+      /_EXPENSES_.*\.csv$/i.test(entry.name);
+    assert.ok(!entry.isSymbolicLink() && !forbidden.has(entry.name) && !localCopy &&
+      !entry.name.startsWith('.') && !entry.name.endsWith('.log'), `Unexpected publication: ${path.join(dir, entry.name)}`);
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) await inspect(file);
     else {

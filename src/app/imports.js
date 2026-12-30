@@ -20,12 +20,29 @@ async function readImportFile(file){
       if(!isCurrentImportRequest(request))return;
       const doc=new DOMParser().parseFromString(source,'text/html');
       if(doc.documentElement.dataset.tripId!==TRIP_ID||doc.documentElement.dataset.offline!=='true')throw new Error('이 여행에서 만든 오프라인 작업본이 아닙니다.');
-      const validateVersion=value=>{const version=Number(value);if(!Number.isInteger(version)||version<1)throw new Error('파일 버전을 확인할 수 없습니다.');if(version>SCHEMA_VERSION)throw new Error('더 새로운 버전에서 만든 파일입니다. 온라인 페이지를 먼저 업데이트해 주세요.');return version;};
+      const validateVersion=value=>{
+        const version=typeof value==='string'&&/^\d+$/.test(value)?Number(value):value;
+        if(!Number.isSafeInteger(version)||version<1)throw new Error('파일 버전을 확인할 수 없습니다.');
+        if(version>SCHEMA_VERSION)throw new Error('더 새로운 버전에서 만든 파일입니다. 온라인 페이지를 먼저 업데이트해 주세요.');
+        return version;
+      };
       const fileVersion=validateVersion(doc.documentElement.dataset.schemaVersion);
       const embedded=doc.querySelector('#offlineEmbeddedState');if(!embedded)throw new Error('편집 데이터가 없습니다.');
-      const raw=JSON.parse(embedded.textContent);
+      let raw;
+      try{raw=JSON.parse(embedded.textContent);}
+      catch{throw new Error('편집 데이터가 손상되었습니다. 원본에서 작업본을 다시 내려받아 주세요.');}
       if(!raw||typeof raw!=='object'||Array.isArray(raw)||typeof raw.html!=='string'||!raw.html.trim())throw new Error('편집 데이터가 없습니다.');
       const schemaVersion=raw.schemaVersion===undefined?fileVersion:validateVersion(raw.schemaVersion);
+      if(schemaVersion>fileVersion)throw new Error('작업본보다 데이터 버전이 높습니다. 원본에서 작업본을 다시 내려받아 주세요.');
+      // Check the unmodified payload before legacy migration can coerce check values.
+      if(schemaVersion>=6){
+        if(!Array.isArray(raw.checks)||raw.checks.some(value=>typeof value!=='boolean')){
+          throw new Error('준비 항목의 완료 상태가 손상되었습니다. 작업본을 다시 내려받아 주세요.');
+        }
+        if(!Array.isArray(raw.expenses)||!Array.isArray(raw.categories)||!raw.categories.length){
+          throw new Error('가계부 목록이 손상되었습니다. 작업본을 다시 내려받아 주세요.');
+        }
+      }
       const incoming=normalizeState(migratePublishedState({...raw,schemaVersion}),true),published=await fetchPublishedState();
       if(!isCurrentImportRequest(request))return;
       const current=normalizeState(published?.content?.html?migratePublishedState(published.content):documentSession.snapshot().lastSavedState),groups=buildDiff(current,incoming);

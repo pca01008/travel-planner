@@ -30,6 +30,20 @@ test('date moves, within-day order and metadata are independent comparison dimen
   assert.equal(api.compareSummaries(before,structuredClone(before)).length,0);
 });
 
+for(const [field, make, order] of [
+  ['schedules',id=>event(id),'일정 표시 순서 변경'],
+  ['checks',id=>({id,text:id,checked:false}),'체크리스트 순서 변경'],
+  ['expenses',id=>({id,name:id,amountKrw:1000}),'내역 표시 순서 변경']
+])test(field+' compare the relative order of surviving IDs alongside additions and deletions',()=>{
+  const state=ids=>({...summary([]),[field]:ids.map(make)});
+  const before=state(['a','retired','b']);
+  const changes=ids=>Array.from(api.compareSummaries(before,state(ids))[0].items);
+  assert.deepEqual(changes(['b','new','a']).filter(item=>item.includes('순서 변경')),[order]);
+  assert.equal(changes(['new','a','b']).includes(order),false);
+  assert.equal(changes(['a']).includes(order),false);
+  assert.equal(changes(['b','a']).includes(order),true);
+});
+
 test('same-ID photo resource changes produce concise entries without image data',()=>{
   const before=summary([{...event('a'),photos:[{id:'photo',caption:'same',alt:'same',full:'sha256:old',thumb:'sha256:thumb'}]}]);
   for(const slot of ['full','thumb']){
@@ -53,6 +67,18 @@ test('photo captions, alt text, order, additions and deletions remain visible',(
 test('unused legacy budgetKrw metadata is intentionally omitted from comparison diffs',()=>{
   const before={...summary([]),budgetKrw:1000000},after={...summary([]),budgetKrw:2000000};
   assert.deepEqual(Array.from(api.compareSummaries(before,after)),[]);
+});
+
+test('category order alone is a restorable ledger change',()=>{
+  const state=ids=>({...summary([]),categories:ids.map(id=>({id,name:id,icon:'📦'}))});
+  const before=state(['food','transit','misc']);
+  const changes=api.compareSummaries(before,state(['transit','food','misc']));
+  assert.equal(changes.length,1);
+  assert.equal(changes[0].title,'가계부 카테고리');
+  assert.deepEqual(Array.from(changes[0].items),['카테고리 표시 순서 변경']);
+  assert.equal(api.summarizeDiffAreas(changes).areas.ledger,1);
+  assert.equal(api.compareSummaries(before,state(['food','new','transit','misc']))[0].items.length,1);
+  assert.equal(api.compareSummaries(before,structuredClone(before)).length,0);
 });
 
 test('ledger comparison omits null quote on base-only expenses and reports quote transitions',()=>{

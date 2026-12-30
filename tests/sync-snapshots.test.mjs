@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   evaluateSyncSchedule,
+  fetchPublishedTripRow,
   validatePublishedRow,
   hasSnapshotChanged,
   syncTripSnapshots
@@ -23,11 +24,11 @@ const usWestConfig = {
 const baliConfig = {
   tripId: 'bali-2027',
   schemaVersion: 7,
-  tripStart: '2027-10-02T09:00:00+09:00',
-  tripEnd: '2027-10-07T22:00:00+09:00',
+  tripStart: '2027-06-20T16:10:00+09:00',
+  tripEnd: '2027-06-27T07:55:00+09:00',
   clocks: { home: { timeZone: 'Asia/Seoul' } },
   ledger: { currencies: { base: 'KRW', quote: 'IDR' } },
-  days: [{ date: '2027-10-02' }, { date: '2027-10-07' }]
+  days: [{ date: '2027-06-20' }, { date: '2027-06-27' }]
 };
 
 test('evaluateSyncSchedule runs weekly on Sunday and daily from 14 days before start through 1 day after end', () => {
@@ -45,12 +46,21 @@ test('evaluateSyncSchedule runs weekly on Sunday and daily from 14 days before s
   assert.equal(evaluateSyncSchedule(usWestConfig, '2027-01-25T04:00:00+09:00').reason, 'daily-window');
   assert.equal(evaluateSyncSchedule(usWestConfig, '2027-02-01T04:00:00+09:00').reason, 'daily-window');
   assert.equal(evaluateSyncSchedule(usWestConfig, '2027-02-02T04:00:00+09:00').due, false);
+});
 
-  // Bali window (2027-10-02 .. 2027-10-07): 2027-09-18 .. 2027-10-08
-  assert.equal(evaluateSyncSchedule(baliConfig, '2027-09-17T04:00:00+09:00').due, false);
-  assert.equal(evaluateSyncSchedule(baliConfig, '2027-09-18T04:00:00+09:00').reason, 'daily-window');
-  assert.equal(evaluateSyncSchedule(baliConfig, '2027-10-08T04:00:00+09:00').reason, 'daily-window');
-  assert.equal(evaluateSyncSchedule(baliConfig, '2027-10-09T04:00:00+09:00').due, false);
+test('Bali sync starts at Sunday midnight KST and includes the day after the return flight', () => {
+  // June 6 is both a Sunday and the start of the daily window.
+  for (const [instant, today, reason] of [
+    ['2027-06-05T14:59:59.999Z', '2027-06-05', 'not-scheduled-today'],
+    ['2027-06-05T15:00:00.000Z', '2027-06-06', 'daily-window'],
+    ['2027-06-28T14:59:59.999Z', '2027-06-28', 'daily-window'],
+    ['2027-06-28T15:00:00.000Z', '2027-06-29', 'not-scheduled-today'],
+    ['2027-07-03T15:00:00.000Z', '2027-07-04', 'weekly-sunday']
+  ]) {
+    const expected = { today, timeZone: 'Asia/Seoul', reason, due: reason !== 'not-scheduled-today' };
+    assert.deepEqual(evaluateSyncSchedule(baliConfig, instant), expected);
+    assert.deepEqual(evaluateSyncSchedule({ ...baliConfig, days: [] }, instant), expected);
+  }
 });
 
 test('validatePublishedRow accepts valid schema 6/7 full payloads and rejects mismatches', () => {
@@ -80,6 +90,48 @@ test('validatePublishedRow accepts valid schema 6/7 full payloads and rejects mi
   }, baliConfig), /currencyCodes mismatch/);
 });
 
+test('snapshot currency stamps cannot reassign legacy amounts to another pair', () => {
+  const read = (config, schemaVersion, currencyCodes) => validatePublishedRow({
+    trip_id: config.tripId, revision: 1, content: { html: '<p>test</p>', schemaVersion, currencyCodes }
+  }, config);
+  const usd = usWestConfig.ledger.currencies;
+  const idr = baliConfig.ledger.currencies;
+  assert.equal(read(usWestConfig, 5).schemaVersion, 5);
+  assert.equal(read(usWestConfig, 6, usd).schemaVersion, 6);
+  assert.throws(() => read(usWestConfig, 6, idr), /currencyCodes mismatch/);
+  assert.throws(() => read(baliConfig, 6, idr), /currencyCodes mismatch/);
+  assert.throws(() => read(baliConfig, 7), /currencyCodes mismatch/);
+});
+
+test('snapshot rows require an exact trip ID and a nonnegative safe revision', () => {
+  const row = { trip_id: usWestConfig.tripId, revision: 0, content: { html: '<p>v0</p>' } };
+  for (const trip_id of [undefined, '', null]) {
+    assert.throws(() => validatePublishedRow({ ...row, trip_id }, usWestConfig), /does not match/);
+  }
+  for (const revision of [null, true, '', ' ', '1e2', -1, 1.2, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => validatePublishedRow({ ...row, revision }, usWestConfig), /invalid revision/);
+  }
+  assert.equal(validatePublishedRow(row, usWestConfig).revision, 0);
+  assert.equal(validatePublishedRow({ ...row, revision: '15' }, usWestConfig).revision, 15);
+});
+
+const publicConfig = {
+  ...usWestConfig,
+  supabase: { url: 'https://fixture.supabase.co', publishableKey: 'fixture' }
+};
+
+test('a public snapshot response must contain zero or one document row', async () => {
+  const read = rows => fetchPublishedTripRow(publicConfig, {
+    fetchImpl: async () => ({ ok: true, json: async () => rows })
+  });
+  const row = { trip_id: publicConfig.tripId, revision: 12 };
+  assert.equal(await read([]), null);
+  assert.equal(await read([row]), row);
+  for (const rows of [[row, row], [null], [false], [[]], {}]) {
+    await assert.rejects(read(rows), /unexpected Supabase response/);
+  }
+});
+
 test('hasSnapshotChanged ignores syncedAt while detecting revision, timestamp and content changes', () => {
   const base = {
     tripId: 'us-west-2027', revision: 10, updatedAt: '2026-12-16T00:00:00Z', syncedAt: '2026-12-16T01:00:00Z',
@@ -88,6 +140,76 @@ test('hasSnapshotChanged ignores syncedAt while detecting revision, timestamp an
   assert.equal(hasSnapshotChanged(base, { ...base, syncedAt: '2026-12-17T01:00:00Z' }), false);
   assert.equal(hasSnapshotChanged(base, { ...base, revision: 11 }), true);
   assert.equal(hasSnapshotChanged(base, { ...base, content: { ...base.content, expenses: [{ id: 'e1', amountKrw: 6000 }] } }), true);
+});
+
+async function snapshotFixture(t) {
+  const root = await mkdtemp(path.join(tmpdir(), 'westbound-sync-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = slug => path.join(root, 'src', 'trips', slug, 'snapshot.json');
+  const configs = [usWestConfig, baliConfig];
+  for (const config of configs) {
+    const slug = config.tripId;
+    await mkdir(path.join(root, slug));
+    await writeFile(path.join(root, slug, 'trip-config.js'), 'window.TRIP_CONFIG = ' + JSON.stringify(config));
+    await mkdir(path.dirname(file(slug)), { recursive: true });
+    await writeFile(file(slug), JSON.stringify({ tripId: slug, revision: 3 }));
+  }
+  const row = config => ({
+    trip_id: config.tripId, revision: 4,
+    content: { html: '<p>new</p>', schemaVersion: config.schemaVersion, currencyCodes: config.ledger.currencies }
+  });
+  return { options: { root, slugs: configs.map(c => c.tripId), rebuild: false, fetchRow: row }, file, row };
+}
+
+test('a later snapshot read or validation failure leaves both files untouched', async t => {
+  const { options, file, row } = await snapshotFixture(t);
+  const readBoth = () => Promise.all(options.slugs.map(slug => readFile(file(slug), 'utf8')));
+  const before = await readBoth();
+  for (const [second, error] of [
+    [() => { throw new Error('offline'); }, /offline/],
+    [config => ({ ...row(config), revision: 2 }), /downgrade/],
+    [config => ({ ...row(config), trip_id: 'other' }), /does not match/]
+  ]) {
+    await assert.rejects(syncTripSnapshots({
+      ...options, fetchRow: config => config.tripId === baliConfig.tripId ? second(config) : row(config)
+    }), error);
+    assert.deepEqual(await readBoth(), before);
+  }
+  const summary = await syncTripSnapshots(options);
+  assert.equal(summary.updatedCount, 2);
+  assert.deepEqual((await readBoth()).map(data => JSON.parse(data).revision), [4, 4]);
+});
+
+test('dry-run reports both prospective revisions without changing files or the sync timestamp', async t => {
+  const { options, file } = await snapshotFixture(t);
+  const readBoth = () => Promise.all(options.slugs.map(slug => readFile(file(slug), 'utf8')));
+  const before = await readBoth();
+  const dry = await syncTripSnapshots({ ...options, dryRun: true });
+  assert.equal(dry.updatedCount, 2);
+  assert.deepEqual(dry.results.map(({ slug, status, previousRevision, revision }) =>
+    [slug, status, previousRevision, revision]), options.slugs.map(slug => [slug, 'would-update', 3, 4]));
+  assert.deepEqual(await readBoth(), before);
+  await syncTripSnapshots({ ...options, now: '2027-01-11T00:00:00Z' });
+  const saved = await readBoth();
+  const same = await syncTripSnapshots({ ...options, dryRun: true, now: '2027-01-12T00:00:00Z' });
+  assert.equal(same.updatedCount, 0);
+  assert.deepEqual(same.results.map(item => item.status), ['unchanged', 'unchanged']);
+  assert.deepEqual(await readBoth(), saved);
+});
+
+test('snapshot timeout aborts both the initial request and a stalled JSON read without retry', async () => {
+  for (const stage of ['headers', 'body']) {
+    let calls = 0;
+    const fetchImpl = async (_url, {signal}) => {
+      calls++;
+      const stalled = () => new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+      return stage === 'headers' ? stalled() : { ok: true, json: stalled };
+    };
+    await assert.rejects(fetchPublishedTripRow(publicConfig, { fetchImpl, timeoutMs: 5 }), { name: 'AbortError' });
+    assert.equal(calls, 1);
+  }
 });
 
 test('syncTripSnapshots respects schedule, skips unchanged writes, and blocks downgrades unless forced', async () => {

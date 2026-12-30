@@ -3,8 +3,10 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Exported offline travel backups contain user data.
-/*_EDITABLE_*.html
+# Downloaded trip copies and expense exports can contain unsaved data.
+*_EDITABLE_*.html
+*_VIEW_ONLY_*.html
+*_EXPENSES_*.csv
 
 # Local design references and raw source assets (not deployed)
 /.codex-remote-attachments/

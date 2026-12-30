@@ -64,6 +64,32 @@ test('JPEG 변환까지 실패하거나 빈 결과가 나오면 잘못된 파일
   }
 });
 
+test('a failed decode suggests another photo without attempting a resize', async () => {
+  const a = app();
+  const cause = new Error('decode failed');
+  a.context.createImageBitmap = async () => { throw cause; };
+  await assert.rejects(a.context.compressImage({}, 480), error => error.cause === cause && /사진.*다시/.test(error.message));
+  assert.equal(a.closed, 0);
+  assert.equal(a.encodes.length, 0);
+});
+
+test('failed canvas setup or drawing releases the decoded bitmap exactly once', async () => {
+  for (const step of ['canvas', 'context', 'draw']) {
+    const a = app();
+    a.context.document.createElement = () => {
+      if (step === 'canvas') throw new Error('allocation failed');
+      return { getContext: () => step === 'context' ? null : {
+        drawImage() { throw new Error('draw failed'); }
+      }};
+    };
+    const failure = await a.context.compressImage({}, 480).catch(error => error);
+    assert.equal(a.closed, 1, step);
+    assert.match(failure.message, /사진.*다시/);
+    assert.equal(a.encodes.length, 0);
+    assert.equal(a.uploads.length, 0);
+  }
+});
+
 test('실제 Blob 형식으로 원본과 썸네일의 확장자 및 MIME을 각각 결정한다', async () => {
   const a = app(), full = new Blob(['full'], { type: 'image/jpeg' }), thumb = new Blob(['thumb'], { type: 'image/webp' });
   const result = await a.context.uploadPhotoBlobs(full, thumb);
@@ -140,6 +166,24 @@ test('취소 후 인증 응답이 늦게 와도 사진 업로드를 시작하지
   release({data:{session:{access_token:'test-session-token'}}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(a.uploads.length,0);
+});
+
+test('unreadable photo upload responses retain HTTP context and never trigger a second POST', async () => {
+  const blob = new Blob(['photo'], {type:'image/jpeg'});
+  for (const [status, body] of [[502, '<html>bad gateway</html>'], [503, 'null'], [403, ''], [200, '']]) {
+    const methods = [];
+    const { context } = app({fetchPhoto: async (_url, options) => {
+      methods.push(options.method);
+      return options.method === 'HEAD' ? new Response(null, {status:404}) : new Response(body, {status});
+    }});
+    await assert.rejects(context.uploadImmutableBlob('photo.jpg', blob), new RegExp('사진.*HTTP ' + status));
+    assert.deepEqual(methods, ['HEAD','POST']);
+  }
+});
+
+test('an empty download cannot be embedded even with an image MIME type', async () => {
+  const {context}=app({fetchPhoto:async()=>new Response(null,{headers:{'Content-Type':'image/jpeg'}})});
+  await assert.rejects(context.fetchAsDataUrl('/empty.jpg'),/사진.*비어/);
 });
 
 test('offline photos keep their bytes when the server omits the image type', async () => {

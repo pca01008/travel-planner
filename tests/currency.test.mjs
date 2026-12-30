@@ -29,9 +29,32 @@ test('new trip currencies use their actual minor units and exact half-up convers
   assert.deepEqual(JSON.parse(JSON.stringify(yen.calculateExpenseInput(baseOnlyForm,10).money)),{amountKrw:15000,amountUsd:null,amountSource:'krw',appliedExchangeRate:null});
   assert.equal(yen.formatLedgerSum([{amountKrw:15000,amountUsd:null},{amountKrw:1000,amountUsd:100}],'usd'),'¥100');
 });
+test('Bali preserves whole rupiah payments, half-up won rounding and the original rate',()=>{
+  const bali=runtime('KRW','IDR');
+  const form=usd=>({...bali.emptyExpenseInput(),usd});
+  const quote=usd=>bali.calculateExpenseInput(form(usd),0.09);
+  assert.equal(quote('5').money.amountKrw,0);
+  assert.equal(quote('50').money.amountKrw,5);
+  assert.match(quote('100.50').errors.usd,/정수/);
+  const original=quote('100,050').money;
+  assert.deepEqual({...original},{amountSource:'usd',amountKrw:9005,amountUsd:100050,appliedExchangeRate:0.09});
+  const unchanged=bali.calculateExpenseInput({...form('100050'),original},0.12);
+  assert.deepEqual({...unchanged.money},{...original});
+  const manual=bali.calculateExpenseInput({...form('25000'),krw:'2250'},0.12).money;
+  const baseOnly=bali.calculateExpenseInput({...form(''),krw:'5000'},0.12).money;
+  const totals=bali.summarizeLedgerTotals([original,manual,baseOnly]);
+  assert.equal(totals.totalBase,'₩16,255');
+  assert.equal(totals.quotePaidBase,'₩11,255');
+  assert.equal(totals.quotePaidQuote,'IDR125,050');
+  const stamp={schemaVersion:7,...bali.currencyMetadata()};
+  assert.doesNotThrow(()=>bali.assertCurrencyPair(stamp));
+  assert.throws(()=>runtime('KRW','USD',6).assertCurrencyPair(stamp),{code:'DOCUMENT_CURRENCY'});
+});
+
 test('currency mismatch cannot reinterpret old data, drafts, or offline imports',()=>{
   const yen=runtime();
   assert.throws(()=>yen.assertCurrencyPair({schemaVersion:6}),{code:'DOCUMENT_CURRENCY'});
+  assert.throws(()=>yen.assertCurrencyPair({schemaVersion:6,currencyCodes:{base:'KRW',quote:'JPY'}}),{code:'DOCUMENT_CURRENCY'});
   assert.throws(()=>yen.assertCurrencyPair({schemaVersion:7}),{code:'DOCUMENT_CURRENCY'});
   assert.throws(()=>yen.assertCurrencyPair({schemaVersion:7,currencyCodes:{base:'JPY',quote:'KRW'}}),{code:'DOCUMENT_CURRENCY'});
   assert.doesNotThrow(()=>yen.assertCurrencyPair({schemaVersion:7,currencyCodes:{base:'KRW',quote:'JPY'}}));

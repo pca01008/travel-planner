@@ -12,11 +12,18 @@ function photoExtension(blob){
   }
 
 async function compressImage(file,maxSide,quality=.8){
-    const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas');
-    const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
-    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-    const context=canvas.getContext('2d');
-    try{context.drawImage(bitmap,0,0,canvas.width,canvas.height);}finally{bitmap.close();}
+    let bitmap,canvas,context;
+    try{
+      bitmap=await createImageBitmap(file);
+      canvas=document.createElement('canvas');
+      const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      context=canvas.getContext('2d');
+      if(!context)throw new Error('Canvas 2D unavailable');
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    }catch(cause){
+      throw new Error('사진을 처리할 수 없습니다. 더 작은 사진이나 다른 파일로 다시 시도해 주세요.',{cause});
+    }finally{bitmap?.close();}
     const encode=type=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('이미지 압축 실패')),type,quality));
     let blob=await encode('image/webp');
     if(blob.type!=='image/webp'){
@@ -72,7 +79,16 @@ async function uploadImmutableBlob(path,blob,signal=operationSignal()){
         method:'POST',signal:requestSignal,
         headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+data.session.access_token,'Content-Type':blob.type,'Cache-Control':'max-age=31536000','x-upsert':'false'},body:blob
       });
-      const result=await response.json();requestSignal.throwIfAborted();
+      let result;
+      try{result=await response.json();}
+      catch(error){
+        requestSignal.throwIfAborted();
+        if(error.name!=='SyntaxError')throw error;
+      }
+      requestSignal.throwIfAborted();
+      if(!result||typeof result!=='object'||Array.isArray(result)){
+        throw new Error('사진 업로드 결과를 확인할 수 없습니다 · HTTP '+response.status);
+      }
       if(!response.ok&&!isDuplicateUpload(result))throw new Error(result.message||result.error||'사진 업로드 실패 · HTTP '+response.status);
     },60000,'사진 업로드',signal);
   }
@@ -84,6 +100,7 @@ async function fetchAsDataUrl(url){
       const absolute=new URL(url,location.href).href,response=await fetch(absolute,{cache:'force-cache',signal});
       if(!response.ok)throw new Error('사진 다운로드 실패 · HTTP '+response.status);
       const blob=await response.blob();
+      if(!blob.size)throw new Error('다운로드한 사진이 비어 있습니다. 다시 시도해 주세요.');
       if(/^image\/(jpeg|png|webp)$/.test(blob.type))return blobToDataUrl(blob);
       // A generic Content-Type would produce a data URL discarded on document load.
       const header=String.fromCharCode(...new Uint8Array(await blob.slice(0,12).arrayBuffer()));

@@ -7,6 +7,8 @@ exclude:
   - src
   - PRODUCT.md
   - AGENTS.md
+  - OVERNIGHT_BACKLOG.md
+  - OVERNIGHT_REPORT.md
   - scripts
   - tests
   - package.json

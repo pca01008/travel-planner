@@ -132,6 +132,13 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
     await copyFile(path.join(root,critical),path.join(site,critical));
   }
   await writeFile(path.join(site,'index.html'),'wrong commit');assert.notEqual(check(),0);await copyFile(path.join(root,'index.html'),path.join(site,'index.html'));
+  const exclusions = (await readFile(path.join(root, '_config.yml'), 'utf8')).split(/\r?\n/).map(line => line.trim());
+  for (const file of ['OVERNIGHT_BACKLOG.md', 'OVERNIGHT_REPORT.md']) {
+    assert.ok(exclusions.includes('- ' + file));
+    await writeFile(path.join(site, file), 'internal notes');
+    assert.notEqual(check(), 0, file + ' must stay outside Pages');
+    await rm(path.join(site, file));
+  }
   for (const folder of ['docs', 'work']) {
     const dir = path.join(site, folder);
     await mkdir(dir);
@@ -141,7 +148,7 @@ test('artifact checker rejects omitted/modified assets and leaked authoring path
   }
 });
 
-test('Pages checks declared slide bytes outside the worker and rejects retired files', async t => {
+test('Pages checks slide bytes and rejects retired slides and local trip copies', async t => {
   const root = await mkdtemp(path.join(tmpdir(), 'westbound-pages-slides-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const site = path.join(root, 'site');
@@ -173,6 +180,16 @@ test('Pages checks declared slide bytes outside the worker and rejects retired f
     }
   }
   check();
+  for (const file of [
+    'Trip_EDITABLE_2027-01-21.html',
+    'trip/Trip_VIEW_ONLY_2027-01-21 (1).html',
+    'Trip_EXPENSES_2027-01-21.csv',
+    'trip/Trip_EXPENSES_2027-01-21 (1).csv'
+  ]) {
+    await writeFile(path.join(site, file), 'private local copy');
+    check(/Unexpected publication/);
+    await rm(path.join(site, file));
+  }
   for (const file of [deck, asset, thumb]) {
     await rm(path.join(site, file));
     check(/ENOENT/);
