@@ -40,7 +40,7 @@ These instructions describe this branch's existing-app refinement. See the [impl
 
 Use the [US West app](https://pca01008.github.io/travel-planner/us-west-2027/) for the US West trip (schema 6) and the [Bali app](https://pca01008.github.io/travel-planner/bali-2027/) for Bali (schema 7). Separate trips have isolated data, versions, photos, drafts, theme preferences, and PWA installations, while sharing same-browser authentication when signed in (so signing out of one affects the other). Paused [Daylight](https://pca01008.github.io/travel-planner/daylight/) remains pinned to schema 5 and rejects loading or editing schema-6 shared documents (showing only a refresh notice). `ui-preview` examples do not connect to actual data.
 
-Viewing requires no login; editing requires a designated Supabase editor account. Login distinguishes password errors from server connection failures. Retry later after connection failures; failed login does not delete drafts.
+Viewing requires no login. Editing requires a designated Supabase editor account. If you reach the login limit or the server is unavailable, wait before trying again. Check your password only for a password error. Follow the email confirmation prompt or contact the administrator if additional verification is required. Failed login attempts preserve drafts.
 
 - Choose itinerary, PREP, or ledger in the fixed left sidebar on desktop (1024px and wider — including trip summary, D-day, live section counts, and status), or bottom navigation on smaller screens.
 - The initial screen follows the device date. It opens PREP before travel, the day's itinerary during travel and the ledger afterward. A gap in the dates opens the most recent scheduled day. The countdown uses the home time zone.

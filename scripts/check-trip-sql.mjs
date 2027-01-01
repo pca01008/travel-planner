@@ -116,11 +116,55 @@ async function snapshot(db) {
 }
 const rejected = (action, code) => assert.rejects(action, error => error.code === code);
 
+const permissions = await source('migrations/20270101_trip_permissions.sql');
+const health = await source('migrations/20261005_db_healthcheck.sql');
+async function checkPermissions(db, withMetadata = true) {
+  const tables = ['trip_documents', 'trip_editors', 'trip_document_versions', 'healthcheck'];
+  const rls = await db.query("select tablename from pg_tables where schemaname='public' and rowsecurity");
+  assert.deepEqual(rls.rows.map(r => r.tablename).sort(), [...tables].sort());
+  for (const role of ['anon', 'authenticated']) {
+    const loggedIn = role === 'authenticated';
+    // Check effective privileges. RLS and foreign keys can mask a stray grant in a failed write test.
+    for (const table of tables) {
+      const { rows: [rights] } = await db.query(`
+        select has_table_privilege($1,$2,'SELECT') as readable,
+               has_table_privilege($1,$2,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+                 or has_any_column_privilege($1,$2,'INSERT,UPDATE,REFERENCES') as extra,
+               array(select attname::text from pg_attribute
+                     where attrelid=$2::regclass and attnum>0 and not attisdropped
+                       and has_column_privilege($1,$2,attnum,'SELECT') order by attnum) as columns`,
+        [role, 'public.' + table]);
+      const expected = {
+        trip_documents: ['trip_id', 'content', 'revision', 'updated_at'],
+        trip_editors: [],
+        trip_document_versions: loggedIn ? versionColumns.split(', ').slice(0, withMetadata ? 8 : 6) : [],
+        healthcheck: loggedIn ? [] : ['id']
+      };
+      assert.equal(rights.readable, table === 'trip_documents', role + ' ' + table);
+      assert.equal(rights.extra, false, role + ' ' + table);
+      assert.deepEqual(rights.columns.sort(), expected[table].sort(), role + ' ' + table);
+    }
+    const { rows: [access] } = await db.query(`
+      select has_sequence_privilege($1,pg_get_serial_sequence('public.trip_document_versions','id'),'USAGE,SELECT,UPDATE') as seq,
+             has_function_privilege($1,'public.set_trip_document_updated_at()','EXECUTE') as trigger_fn,
+             has_function_privilege($1,'public.is_trip_editor(text)','EXECUTE') as editor,
+             has_function_privilege($1,$2,'EXECUTE') as save`,
+      [role, withMetadata ? 'public.save_trip_document(text,jsonb,bigint,text,jsonb)' : 'public.save_trip_document(text,jsonb,bigint,text)']);
+    assert.deepEqual(access, { seq: false, trigger_fn: false, editor: loggedIn, save: loggedIn });
+  }
+}
+
 async function checkFreshInstall(autoGrants, t) {
   await isolated(autoGrants, async (db, open) => {
     await db.query(setup);
     await db.query(register());
     await db.query(register(OTHER, 'editor-b@example.invalid'));
+
+    await t.test('new installs restrict table, column, sequence and function grants, including health', async () => {
+      await db.query(health);
+      await checkPermissions(db);
+      assert.deepEqual((await asUser(db, null, () => db.query('select id from public.healthcheck'))).rows, [{id: 1}]);
+    });
 
     await t.test('normal save increments once and stores the exact document and metadata', async () => {
       const content = document('첫 저장');
@@ -139,6 +183,23 @@ async function checkFreshInstall(autoGrants, t) {
       const bytes = (await db.query('select octet_length(convert_to($1::jsonb::text, \'UTF8\')) as size', [JSON.stringify(content)])).rows[0].size;
       assert.equal(version.content_size, bytes);
       await save(db, B, OTHER, document('다른 여행 버전'), 0);
+    });
+
+    await t.test('permission upgrade removes old grants twice without changing trip or version data', async () => {
+      const before = await snapshot(db);
+      await db.query(`
+        grant all on public.trip_documents to anon, authenticated;
+        grant select on public.trip_editors to public;
+        grant select (created_by) on public.trip_document_versions to authenticated;
+        grant all on sequence public.trip_document_versions_id_seq to anon, authenticated;
+        grant execute on function public.save_trip_document(text,jsonb,bigint,text,jsonb) to public;
+        grant execute on function public.is_trip_editor(text) to anon;
+        grant execute on function public.set_trip_document_updated_at() to authenticated;`);
+      for (let run = 0; run < 2; run++) {
+        await db.query(permissions);
+        await checkPermissions(db);
+        assert.deepEqual(await snapshot(db), before);
+      }
     });
 
     await t.test('anonymous, non-editor, missing identity and another trip editor cannot save or read private versions', async () => {
@@ -398,3 +459,20 @@ for (const autoGrants of [true, false]) {
   test(`legacy upgrade (${mode}) preserves schedules, versions and editor links through repeated SQL`,
     { timeout: 30000 }, () => checkLegacyUpgrade(autoGrants));
 }
+
+test('permission upgrade also supports the pre-metadata four-argument save function', async () => {
+  await isolated(true, async db => {
+    await db.query(setup);
+    await db.query(health);
+    await db.query(register());
+    await db.query(`
+      drop function public.save_trip_document(text,jsonb,bigint,text,jsonb);
+      alter table public.trip_document_versions drop column revision, drop column summary;`);
+    await db.query(await source('migrations/20261024_ledger_schema_guard.sql'));
+    await db.query('grant execute on function public.save_trip_document(text,jsonb,bigint,text) to anon');
+    await db.query(permissions);
+    await checkPermissions(db, false);
+    assert.equal((await save(db, A, TRIP, document('old client'), 0)).revision, 1);
+    await rejected(() => save(db, null, TRIP, document('rejected'), 1), '42501');
+  });
+});

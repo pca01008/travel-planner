@@ -469,7 +469,7 @@ There is one current row per trip. Private `public.trip_editors` maps trip ID to
 
 Registration follows setup. An existing trip ID preserves content and editor mapping and stops with a message; ownership changes require explicit administrative SQL.
 
-Current-document RLS permits `SELECT` to `anon`/`authenticated` with `using (true)`; direct authenticated UPDATE is withheld. All saving goes through the controlled RPC.
+Current-document RLS permits `SELECT` to `anon` and `authenticated` with `using (true)`. Setup clears inherited project defaults on the trip tables before granting read access. Neither client role needs direct access to the version identity sequence, the timestamp trigger function or the editor mapping. Only `authenticated` can call the editor check and save RPCs through the app. See [existing-project updates](OPERATIONS.md#updates).
 
 ### Versions
 

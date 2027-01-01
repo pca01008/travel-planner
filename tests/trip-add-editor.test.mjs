@@ -40,7 +40,10 @@ test('connection uses the console while login captures the token in a private pi
 });
 
 test('missing credentials, identity, auth, role and network failures remain distinct and redact output', async () => {
-  for (const [code, match] of [[11, /증명이 없습니다/], [12, /계정에서 열 수 없습니다/], [13, /만료/], [14, /편집 권한/], [15, /네트워크/]]) {
+  for (const [code, match] of [
+    [11, /증명이 없습니다/], [12, /계정에서 열 수 없습니다/], [13, /만료/], [14, /편집 권한/], [15, /네트워크/],
+    [18, /로그인 시도가 너무 많습니다/], [19, /추가 인증/], [20, /이메일 인증/], [21, /비밀번호/]
+  ]) {
     await assert.rejects(runEditorHelper(settings, 'Token', {
       platform: 'win32', launch: fakeChild(code, () => {})
     }), error => match.test(error.message) && !error.message.includes(token));

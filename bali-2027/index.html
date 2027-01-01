@@ -4959,6 +4959,16 @@ async function showInactivityWarning(){dialogs.startNoticeCountdown();const dirt
   async function discardDraft(message='수정 내용을 폐기했습니다.'){if(!await clearDraftRecord())return false;if(documentSession.snapshot().previewReturnState)closePreview();if(documentSession.snapshot().lastSavedState)applyState(documentSession.snapshot().lastSavedState);initializeHistory();setEditingUI(false);closeEditorDialogs();resetInactivityTimer();setStatus(message);return true;}
   async function discardAndLogout(message='수정 내용을 폐기하고 로그아웃했습니다.'){if(!await discardDraft(message)){resetInactivityTimer();return false;}closeNotice('timeout');await signOutEditor();setStatus(message);return true;}
 
+function loginErrorMessage(error){
+  const code=error?.code;
+  if(error?.status===429||code==='over_request_rate_limit')return '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+  if(error?.status>=500||error?.name==='AuthRetryableFetchError')return '로그인 서버에 연결하지 못했습니다.';
+  if(code==='captcha_failed'||code==='insufficient_aal'||code==='reauthentication_needed')return '추가 인증이 필요합니다. 관리자에게 문의해 주세요.';
+  if(code==='email_not_confirmed')return '이메일 인증을 완료한 후 다시 시도해 주세요.';
+  if(code==='invalid_credentials')return '비밀번호를 확인해 주세요.';
+  return '로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+}
+
 function bindAuthentication(){
   $('#authCancel').onclick=invalidateEditorEntry;
   $('#authForm').onsubmit=async event=>{
@@ -4969,11 +4979,14 @@ function bindAuthentication(){
       const {error}=await client.auth.signInWithPassword({email:EDITOR_EMAIL,password:$('#editorPassword').value});
       // The SDK may retain a successful login after Cancel; its requested action stays canceled.
       if(generation!==editorEntryGeneration)return;
-      if(error){$('#authError').textContent=error.status>=500||error.name==='AuthRetryableFetchError'?'로그인 서버에 연결하지 못했습니다.':'비밀번호를 확인해 주세요.';return;}
+      if(error){$('#authError').textContent=loginErrorMessage(error);return;}
       const session=await getEditorSession();if(generation!==editorEntryGeneration)return;
       if(!session){$('#authError').textContent='로그인 세션을 확인하지 못했습니다.';return;}
       $('#authDialog').hidden=true;await runPurpose(purpose,generation);
-    }catch(error){if(generation===editorEntryGeneration){console.error(error);$('#authError').textContent='로그인 서버에 연결하지 못했습니다.';}}
+    }catch(error){
+      if(generation!==editorEntryGeneration)return;
+      $('#authError').textContent=(error?.status||error?.code)?loginErrorMessage(error):'로그인 서버에 연결하지 못했습니다.';
+    }
     finally{if(generation===editorEntryGeneration)submit.disabled=false;}
   };
 }
