@@ -37,7 +37,7 @@ Checks: `npm test`, `node scripts/check-ledger-browser.mjs`, `node scripts/check
 ## Initial setup
 
 1. Create/clone repositories in normal PowerShell under the user's account, never in the elevated Windows sandbox.
-2. Create a Supabase project and editor Authentication account.
+2. Create a Supabase project and editor Authentication account. Set [Auth access](#repository-security) for existing users only.
 3. Set URL, publishable key, trip ID, and editor email in `trip-config.js`; see [reuse](#new-trip).
 4. Run all of [supabase_setup.sql](../supabase_setup.sql) in SQL Editor.
 5. Match trip ID/email in [register_trip.sql](../register_trip.sql), then run it. Existing IDs preserve data/editor mapping; inspect messages.
@@ -64,6 +64,7 @@ Use the example only as a command template. Match a configured local date and cl
 Each request uses one UUID. Reuse the exact UUID and fields to check or retry that request. The receipt includes the saved version number and current revision when known. Exit code 2 means the result could not be verified. Inspect the latest itinerary and [version history](USER_GUIDE.md#versions-and-restoration) before retrying, and keep the UUID if the result is uncertain. If the history has aged out, use the web editor to review the trip before treating it as a new request.
 
 - **Reconnect** when the password changes, authentication expires, or the Windows user or computer changes. Run `npm run trip:connect` again after verifying the web login and editor role.
+- **Login throttling** (HTTP 429) calls for a pause before retrying. Keep the stored credential. Complete email confirmation if requested. Contact the administrator for additional verification prompts. Neither password client provides a CAPTCHA or MFA challenge.
 - **Network or access errors** require the configured Supabase project's network access. The save must run as the same Windows user who configured the credential. If PowerShell blocks the helper, check the effective execution policy and local checkout before retrying.
 - **Remove local access** with `Remove-Item -LiteralPath "$env:LOCALAPPDATA\WestboundTrip\us-west-2027\editor.credential.xml"`. Keep the adjacent `requests` directory to retain retry protection after reconnecting. These records contain a starting revision and timestamp, with the UUID as the filename.
 
@@ -145,6 +146,7 @@ Apply uploads metadata-stripped WebP images and thumbnails (longest side 1600 an
 
 - Review SQL/migrations, target project, preserved data, execution results, especially `drop table`, `delete`, `truncate`.
 - Apply current setup SQL before deploying to older structures. It preserves content but updates functions/grants/bucket policies.
+- For an existing shared schema, run [20270101_trip_permissions.sql](../migrations/20270101_trip_permissions.sql) in the intended project's SQL Editor to reset client privileges. Run the entire transaction. It supports the four- and five-argument save RPCs, preserves rows and policies, and keeps published documents public. No registration or health migration is needed for this change. Verify public reads, editor version access and the next authorized save. Fresh installs already include these permissions.
 - For version-management metadata (`revision` and `summary` on `trip_document_versions`, plus optional 5th `p_version_summary` parameter on `save_trip_document`), apply [20261216_version_metadata.sql](../migrations/20261216_version_metadata.sql) in Supabase SQL Editor. The migration is additive and idempotent; until it is applied, the web app and AI CLI automatically fall back to 4-column metadata reads and 4-argument RPC saves.
 - For pre-JPEG servers, first apply [20260920_photo_jpeg_fallback.sql](../migrations/20260920_photo_jpeg_fallback.sql): MIME/upload policies change; trips/photos/editor mappings remain.
 - Health-table changes need migrations; function changes need deployment. Git push does neither.
@@ -282,6 +284,8 @@ docker stop trip-sql-test
 
 Only loopback is accepted; app settings/`DATABASE_URL` are ignored. Fresh/upgrade cases run under automatic `public` table/sequence grants and explicit-only grants, creating/dropping random databases. Absent anon/authenticated roles are temporary; existing roles are untouched. Discard the disposable server after forced termination. Never connect/forward production.
 
+The SQL suite checks RLS on all four tables, effective client privileges on tables, columns, functions and the version sequence, and repeated upgrades from excess grants. It verifies that both save signatures work on their respective schema versions. This runs in the Validate workflow against disposable PostgreSQL.
+
 Coverage: control reads/identity sequence confirm grant modes; explicit-only catches missing grants associated with October 30, 2026 changes. Check anonymous/noneditor/other-trip save/history denial, direct document/version/editor write denial, successful revision/content/metadata, conflicts/invalid JSON/UTF-8 4 MiB boundary with preserved history, real two-connection lock contention, 50-version/equal-time ordering/trip isolation, install/upgrade/rerun preservation, path-scoped INSERT and duplicate/overwrite/delete restrictions, bucket size/MIME/public settings.
 
 [Fixtures](../tests/fixtures/trip-sql-bootstrap.sql) minimally emulate auth/Storage. Real JWT, Storage HTTP upload/download/size/MIME enforcement, and Realtime delivery remain outside scope. Test-only read policies ensure overwrite/delete denial is not merely unreadability. Separate from browser mocks/[health SQL](#db-health).
@@ -386,6 +390,12 @@ Bump the trip's `swVersion` for changes to the cache list, strategy or cached ic
 Update `iconVersion` and `swVersion` together when replacing install artwork or fixing SW caching. For raster-master trips like Bali, keep `src/trips/<slug>/icons/icon.svg` and its matching 512px `icon-512.png` together and run `./scripts/generate-icons.ps1 -Slug <slug>` to normalize `icon-512.png` to standard 8-bit sRGB PNG and resize to 180 and 192 pixels. US West uses the polygon SVG directly with `-Slug us-west-2027`. Run `npm run build` and `npm test` afterward, then verify real Android Chrome installation after deployment; see [the December 2026 PWA install record](archive/2026-12-22-chrome-pwa-install-fix.md).
 
 ### Repository security
+
+In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up** and anonymous sign-ins. Keep **Confirm email** and the Email provider on. Test both password clients before changing CAPTCHA or MFA requirements.
+
+- `npm run check` and `npm test` run offline credential checks. The scan uses Git's tracked and non-ignored working files, skipping symlinks and common binary assets. It flags Supabase secret keys, personal access tokens and legacy service-role JWTs. Remove any reported private credential and rotate it if exposed. The scan does not cover history.
+- `npm run check:security` also reads `GET /auth/v1/settings` once per configured project with its publishable key. It requires public sign-up and anonymous sign-in disabled, email confirmation required and email login enabled. Failed or incomplete checks exit with an error. No user account, administrator credential or trip data is needed.
+- The [Supabase security workflow](../.github/workflows/supabase-security.yml) runs that command daily at 08:23 Asia/Seoul once on the default branch. Use **Actions → Supabase security → Run workflow** for a manual check. Review failures there. Check deployed DB grants, administrator MFA, rate limits and notifications separately in Supabase.
 
 Keep GitHub secret scanning, repository push protection, Dependabot alerts and Dependabot security updates enabled. Verify these settings separately when moving or copying the repository. Review security PRs through the normal validation and deployment gates. Secret scanning covers supported credentials and cannot ensure that travel details are safe to publish.
 

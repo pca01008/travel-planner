@@ -65,6 +65,7 @@ begin
 end;
 $$;
 
+revoke all on function public.set_trip_document_updated_at() from public, anon, authenticated;
 drop trigger if exists trip_documents_set_updated_at on public.trip_documents;
 create trigger trip_documents_set_updated_at
 before update on public.trip_documents
@@ -73,9 +74,9 @@ for each row execute function public.set_trip_document_updated_at();
 alter table public.trip_documents enable row level security;
 alter table public.trip_editors enable row level security;
 
+-- Older projects may grant TRUNCATE, REFERENCES and TRIGGER by default.
+revoke all on public.trip_documents, public.trip_editors from public, anon, authenticated;
 grant select on public.trip_documents to anon, authenticated;
-revoke insert, update, delete on public.trip_documents from anon, authenticated;
-revoke all on public.trip_editors from anon, authenticated;
 
 drop policy if exists "anyone can read the shared trip" on public.trip_documents;
 create policy "anyone can read the shared trip"
@@ -98,7 +99,7 @@ as $$
   );
 $$;
 
-revoke all on function public.is_trip_editor(text) from public, anon;
+revoke all on function public.is_trip_editor(text) from public, anon, authenticated;
 grant execute on function public.is_trip_editor(text) to authenticated;
 
 create table if not exists public.trip_document_versions (
@@ -126,10 +127,21 @@ on public.trip_document_versions (trip_id, revision desc)
 where revision is not null;
 
 alter table public.trip_document_versions enable row level security;
-revoke all on public.trip_document_versions from anon;
+revoke all on public.trip_document_versions from public, anon;
 revoke all on public.trip_document_versions from authenticated;
 grant select (id, trip_id, content, note, content_size, created_at, revision, summary)
 on public.trip_document_versions to authenticated;
+
+-- Only the save function's owner needs the version identity sequence.
+do $sequence$
+declare
+  version_sequence regclass := pg_get_serial_sequence('public.trip_document_versions', 'id');
+begin
+  if version_sequence is not null then
+    execute format('revoke all on sequence %s from public, anon, authenticated', version_sequence);
+  end if;
+end;
+$sequence$;
 
 drop policy if exists "only the editor can read trip versions" on public.trip_document_versions;
 create policy "only the editor can read trip versions"
@@ -242,7 +254,7 @@ begin
 end;
 $$;
 
-revoke all on function public.save_trip_document(text, jsonb, bigint, text, jsonb) from public, anon;
+revoke all on function public.save_trip_document(text, jsonb, bigint, text, jsonb) from public, anon, authenticated;
 grant execute on function public.save_trip_document(text, jsonb, bigint, text, jsonb) to authenticated;
 
 -- Photos are immutable WebP or JPEG objects. Viewers use public object URLs, while only

@@ -15,6 +15,7 @@ Work now focuses on the existing app. Further Daylight development and productio
 | Use the app | [Traveler guide](docs/USER_GUIDE.md) · [Ledger and currencies](docs/USER_GUIDE.md#ledger) · [Trip data](docs/USER_GUIDE.md#planning-policy) |
 | Change the app | [Source map](docs/PROJECT_GUIDE.md#source-modules) · [Directory guide](docs/DIRECTORY_PLAN.md) |
 | Build and publish | [Local setup](#getting-started) · [Validation](docs/OPERATIONS.md#validation) · [Deployment](docs/OPERATIONS.md#deployment) |
+| Check Supabase security | [Auth settings and credential checks](docs/OPERATIONS.md#repository-security) · [Permission upgrades](docs/OPERATIONS.md#updates) |
 | Review work | [Reference index](#reference-index) · [Dated records](docs/archive/2026-12-19-project-review.md) · [Validation TODO](docs/VALIDATION_TODO.md) |
 
 Edit `src/`. The build generates the hub and trip directories. Use `work/` for local checks and `work/logs/` for logs. See [maintenance](docs/OPERATIONS.md#maintenance).

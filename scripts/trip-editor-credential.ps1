@@ -58,7 +58,21 @@ try {
     $login = Invoke-RestMethod -Uri ($ProjectUrl + '/auth/v1/token?grant_type=password') -Body $loginBody @requestOptions
 } catch {
     $status = [int]$_.Exception.Response.StatusCode
-    if ($status -in 400, 401, 403, 422) { exit 13 }
+    if ($status -eq 429) { exit 18 }
+    if ($status -in 400, 401, 403, 422) {
+        # Only classify known codes. Never forward an Auth response or a token.
+        $authCode = $null
+        try {
+            $details = $_.ErrorDetails.Message | ConvertFrom-Json -ErrorAction Stop
+            $authCode = $details.code
+            if (-not $authCode) { $authCode = $details.error_code }
+        } catch { }
+        if ($authCode -eq 'over_request_rate_limit') { exit 18 }
+        if ($authCode -in 'captcha_failed', 'insufficient_aal', 'reauthentication_needed') { exit 19 }
+        if ($authCode -eq 'email_not_confirmed') { exit 20 }
+        if ($authCode -eq 'invalid_credentials') { exit 21 }
+        exit 13
+    }
     exit 15
 } finally {
     $loginBody = $null
@@ -71,6 +85,7 @@ try {
     $editor = Invoke-RestMethod -Uri ($ProjectUrl + '/rest/v1/rpc/is_trip_editor') -Body $editorBody @requestOptions
 } catch {
     $status = [int]$_.Exception.Response.StatusCode
+    if ($status -eq 429) { exit 18 }
     if ($status -eq 401) { exit 13 }
     if ($status -eq 403) { exit 14 }
     exit 15

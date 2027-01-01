@@ -48,6 +48,8 @@ const server = createServer(async (req, res) => {
         if (url.searchParams.get('grant_type') === 'password') {
           assert.equal(body.email, email);
           if (passwordMode === 'outage') return json(res, 503, { message: 'Fixture auth unavailable' });
+          if (passwordMode === 'limited') return json(res, 429, { message: 'Unexpected server detail' });
+          if (passwordMode === 'captcha') return json(res, 400, { code: 'captcha_failed', msg: 'Unexpected server detail' });
           if (body.password === 'wrong') return json(res, 400, { code: 'invalid_credentials', msg: 'Invalid login credentials' });
           return json(res, 200, session(passwordMode === 'non-editor' ? 'viewer@example.test' : email));
         }
@@ -280,6 +282,14 @@ try {
     await submit(page, 'wrong');
     assert.match(await page.locator('#authError').textContent(), /비밀번호/);
     await assertProtected(page, savedDraft);
+    for (const [mode, message] of [['limited', /로그인 시도가 너무 많습니다/], ['captcha', /추가 인증/]]) {
+      passwordMode = mode;
+      await submit(page);
+      const error = await page.locator('#authError').textContent();
+      assert.match(error, message);
+      assert.doesNotMatch(error, /비밀번호|Unexpected server detail/);
+      await assertProtected(page, savedDraft);
+    }
     passwordMode = 'outage'; await submit(page);
     assert.match(await page.locator('#authError').textContent(), /로그인 서버/);
     await assertProtected(page, savedDraft);
@@ -291,7 +301,7 @@ try {
     await recoverAndSave(page, 'SDK 인증 실패에도 보존할 초안');
     assert.ok(requests.some(request => request.path === '/auth/v1/logout'));
     await diagnostics.close(context);
-    console.log('Auth: SDK cross-tab sign-out, reload, invalid password, HTTP 503, non-editor session, retry, draft recovery and save passed.');
+    console.log('Auth: SDK cross-tab sign-out, reload, invalid password, HTTP 429, CAPTCHA, HTTP 503, non-editor session, retry, draft recovery and save passed.');
   }
   for (const expired of [false, true]) {
     const { context, page } = await setup(`token refresh / ${expired ? "expired" : "success"}`);
